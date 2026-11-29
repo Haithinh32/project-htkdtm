@@ -40,7 +40,18 @@ def extract_price(text):
 
     if match:
         return int(match.group(1)) * 1000
+    # Nhan dien gia tien day du
+    # Vi du: 7.500.000 dong, 3500000d
+    match = re.search(
+        r"giá\s*(?:thuê\s*)?[:=]?\s*"
+        r"(\d{1,3}(?:\.\d{3})+|\d+)"
+        r"\s*(?:vnđ|vnd|đồng|đ)(?!\w)",
+        text
+    )
 
+    if match:
+        value = match.group(1).replace(".", "")
+        return int(value)
     return None
 
 

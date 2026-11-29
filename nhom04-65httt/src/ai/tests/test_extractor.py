@@ -75,3 +75,25 @@ def test_missing_information():
     assert result["price_vnd"] is None
     assert result["area_m2"] is None
     assert result["phone"] is None
+def test_price_full_format():
+    result = extract_information(
+        "Giá 7.500.000 đồng/tháng"
+    )
+
+    assert result["price_vnd"] == 7500000
+
+
+def test_price_vnd():
+    result = extract_information(
+        "Giá 5.000.000 VNĐ"
+    )
+
+    assert result["price_vnd"] == 5000000
+
+
+def test_price_without_separator():
+    result = extract_information(
+        "Giá 3500000đ/tháng"
+    )
+
+    assert result["price_vnd"] == 3500000
