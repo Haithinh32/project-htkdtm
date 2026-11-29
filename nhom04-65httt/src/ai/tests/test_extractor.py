@@ -5,6 +5,7 @@ from extractor import extract_information
 from preprocessing import normalize_text
 
 
+# Kiem thu chuan hoa van ban
 def test_normalize():
     result = normalize_text("CCMN 2PN 1WC 35m²")
 
@@ -14,41 +15,54 @@ def test_normalize():
     )
 
 
+# Kiem thu gia thue viet tat
 def test_price_short():
     result = extract_information("Giá 7tr5/tháng")
+
     assert result["price_vnd"] == 7500000
 
 
 def test_price_decimal():
     result = extract_information("Giá 3,5 triệu/tháng")
+
     assert result["price_vnd"] == 3500000
 
 
 def test_price_thousand():
     result = extract_information("Giá 750k/tháng")
+
     assert result["price_vnd"] == 750000
 
 
+# Kiem thu dien tich
 def test_area():
     result = extract_information("Diện tích 45m²")
+
     assert result["area_m2"] == 45.0
 
 
+# Kiem thu so phong ngu
 def test_bedrooms():
     result = extract_information("Căn hộ 2PN")
+
     assert result["bedrooms"] == 2
 
 
+# Kiem thu so nha ve sinh
 def test_bathrooms():
     result = extract_information("Căn hộ 2PN 1WC")
+
     assert result["bathrooms"] == 1
 
 
+# Kiem thu loai bat dong san
 def test_property_type():
     result = extract_information("Cho thuê CCMN")
+
     assert result["property_type"] == "chung cư mini"
 
 
+# Kiem thu so dien thoai
 def test_phone():
     example = phonenumbers.example_number_for_type(
         "VN", phonenumbers.PhoneNumberType.MOBILE
@@ -69,12 +83,16 @@ def test_phone():
     assert result["phone"] == expected
 
 
+# Kiem thu du lieu bi thieu
 def test_missing_information():
     result = extract_information("Cho thuê nhà")
 
     assert result["price_vnd"] is None
     assert result["area_m2"] is None
     assert result["phone"] is None
+
+
+# Commit 05 - Kiem thu gia tien day du
 def test_price_full_format():
     result = extract_information(
         "Giá 7.500.000 đồng/tháng"
@@ -97,3 +115,79 @@ def test_price_without_separator():
     )
 
     assert result["price_vnd"] == 3500000
+
+
+# Commit 06 - Kiem thu khoang gia
+def test_price_range_short():
+    result = extract_information(
+        "Giá 3-5tr/tháng"
+    )
+
+    assert result["price_min_vnd"] == 3000000
+    assert result["price_max_vnd"] == 5000000
+    assert result["price_vnd"] is None
+
+
+def test_price_range_full_unit():
+    result = extract_information(
+        "Giá 3tr - 5tr"
+    )
+
+    assert result["price_min_vnd"] == 3000000
+    assert result["price_max_vnd"] == 5000000
+
+
+def test_price_range_from_to():
+    result = extract_information(
+        "Giá từ 4 đến 6 triệu"
+    )
+
+    assert result["price_min_vnd"] == 4000000
+    assert result["price_max_vnd"] == 6000000
+
+
+def test_price_range_decimal():
+    result = extract_information(
+        "Giá 3,5 - 4,5 triệu"
+    )
+
+    assert result["price_min_vnd"] == 3500000
+    assert result["price_max_vnd"] == 4500000
+
+
+def test_price_range_abbreviation():
+    result = extract_information(
+        "Giá 7tr5 - 9tr"
+    )
+
+    assert result["price_min_vnd"] == 7500000
+    assert result["price_max_vnd"] == 9000000
+
+
+def test_price_range_thousand():
+    result = extract_information(
+        "Giá 800k - 950k"
+    )
+
+    assert result["price_min_vnd"] == 800000
+    assert result["price_max_vnd"] == 950000
+
+
+def test_invalid_price_range():
+    result = extract_information(
+        "Giá 8tr - 3tr"
+    )
+
+    assert result["price_min_vnd"] is None
+    assert result["price_max_vnd"] is None
+    assert result["price_vnd"] is None
+
+
+def test_fixed_price_compatibility():
+    result = extract_information(
+        "Giá 5tr/tháng"
+    )
+
+    assert result["price_vnd"] == 5000000
+    assert result["price_min_vnd"] is None
+    assert result["price_max_vnd"] is None
