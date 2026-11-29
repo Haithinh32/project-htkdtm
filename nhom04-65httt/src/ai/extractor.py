@@ -10,7 +10,6 @@ from preprocessing import normalize_text
 def convert_price_amount(amount, default_unit=None):
     amount = amount.strip()
 
-    # Vi du: 7tr5, 7tr500
     match = re.fullmatch(
         r"(\d+)\s*tr(\d{1,3})",
         amount
@@ -24,7 +23,6 @@ def convert_price_amount(amount, default_unit=None):
             (millions + fraction) * 1000000
         )
 
-    # Vi du: 3,5 trieu, 800k
     match = re.fullmatch(
         r"(\d+(?:[.,]\d+)?)\s*"
         r"(triệu|tr|k|nghìn|ngàn)?",
@@ -74,7 +72,6 @@ def extract_price_range(text):
     low = match.group("low")
     high = match.group("high")
 
-    # Xac dinh don vi tien te cua gia cao
     unit_match = re.search(
         r"(triệu|tr|k|nghìn|ngàn)"
         r"(?:\d{1,3})?\s*$",
@@ -94,7 +91,6 @@ def extract_price_range(text):
         high, default_unit
     )
 
-    # Kiem tra khoang gia hop le
     if min_price is None or max_price is None:
         return None, None
 
@@ -107,7 +103,6 @@ def extract_price_range(text):
 # 1. Trich xuat gia thue
 def extract_price(text):
 
-    # Khong tra ve gia co dinh neu la khoang gia
     if extract_price_range(text) is not None:
         return None
 
@@ -151,7 +146,6 @@ def extract_price(text):
         return int(match.group(1)) * 1000
 
     # Nhan dien gia tien day du
-    # Vi du: 7.500.000 dong, 3500000d
     match = re.search(
         r"giá\s*(?:thuê\s*)?[:=]?\s*"
         r"(\d{1,3}(?:\.\d{3})+|\d+)"
@@ -161,29 +155,103 @@ def extract_price(text):
 
     if match:
         value = match.group(1).replace(".", "")
-
         return int(value)
 
     return None
 
 
-# 2. Trich xuat dien tich
+# 2. Chuyen doi dien tich
+def convert_area(value):
+
+    try:
+        area = float(value.replace(",", "."))
+
+        if area <= 0:
+            return None
+
+        return area
+
+    except ValueError:
+        return None
+
+
+# Cac dinh dang don vi dien tich
+AREA_NUMBER = r"\d+(?:[.,]\d+)?"
+
+AREA_UNIT = r"(?:m2|m²|m\s*\^\s*2|mét\s+vuông)"
+
+
+# 3. Trich xuat khoang dien tich
+def extract_area_range(text):
+
+    # Vi du: 30-40m2
+    # Vi du: 30m2 - 45m2
+    # Vi du: 25 den 35 met vuong
+    pattern = (
+        rf"(?<![\w.,])(?P<low>{AREA_NUMBER})"
+        rf"\s*(?:{AREA_UNIT})?\s*"
+        r"(?:-|–|—|đến|tới)\s*"
+        rf"(?P<high>{AREA_NUMBER})"
+        rf"\s*{AREA_UNIT}(?!\w)"
+    )
+
+    match = re.search(pattern, text)
+
+    if not match:
+        return None
+
+    min_area = convert_area(
+        match.group("low")
+    )
+
+    max_area = convert_area(
+        match.group("high")
+    )
+
+    if min_area is None or max_area is None:
+        return None, None
+
+    if min_area > max_area:
+        return None, None
+
+    return min_area, max_area
+
+
+# 4. Trich xuat dien tich co dinh
 def extract_area(text):
 
+    # Khong tra ve dien tich co dinh
+    # neu tin dang chua khoang dien tich
+    if extract_area_range(text) is not None:
+        return None
+
+    # Vi du: 35m2, 35,5m2, 35 met vuong
     match = re.search(
-        r"(\d+(?:[.,]\d+)?)\s*m2\b",
+        rf"(?<![\w.,])({AREA_NUMBER})"
+        rf"\s*{AREA_UNIT}(?!\w)",
         text
     )
 
     if match:
-        return float(
-            match.group(1).replace(",", ".")
-        )
+        return convert_area(match.group(1))
+
+    # Vi du: Dien tich 35m
+    # Chi chap nhan don vi m neu co ngu canh
+    # dien tich ro rang
+    match = re.search(
+        r"\bdiện tích\s*[:=]?\s*"
+        rf"({AREA_NUMBER})\s*m"
+        r"(?!\w)(?!\s*[x×*\-–—])",
+        text
+    )
+
+    if match:
+        return convert_area(match.group(1))
 
     return None
 
 
-# 3. Trich xuat so phong ngu
+# 5. Trich xuat so phong ngu
 def extract_bedrooms(text):
 
     match = re.search(
@@ -194,7 +262,7 @@ def extract_bedrooms(text):
     return int(match.group(1)) if match else None
 
 
-# 4. Trich xuat so nha ve sinh
+# 6. Trich xuat so nha ve sinh
 def extract_bathrooms(text):
 
     match = re.search(
@@ -205,7 +273,7 @@ def extract_bathrooms(text):
     return int(match.group(1)) if match else None
 
 
-# 5. Trich xuat so dien thoai
+# 7. Trich xuat so dien thoai
 def extract_phone(text):
 
     for match in phonenumbers.PhoneNumberMatcher(
@@ -221,7 +289,7 @@ def extract_phone(text):
     return None
 
 
-# 6. Xac dinh loai bat dong san
+# 8. Xac dinh loai bat dong san
 def extract_property_type(text):
 
     property_types = [
@@ -243,11 +311,12 @@ def extract_property_type(text):
     return None
 
 
-# 7. Tong hop ket qua
+# 9. Tong hop ket qua trich xuat
 def extract_information(text):
 
     normalized = normalize_text(text)
 
+    # Xu ly khoang gia
     price_range = extract_price_range(normalized)
 
     min_price = None
@@ -256,11 +325,22 @@ def extract_information(text):
     if price_range is not None:
         min_price, max_price = price_range
 
+    # Xu ly khoang dien tich
+    area_range = extract_area_range(normalized)
+
+    min_area = None
+    max_area = None
+
+    if area_range is not None:
+        min_area, max_area = area_range
+
     return {
         "price_vnd": extract_price(normalized),
         "price_min_vnd": min_price,
         "price_max_vnd": max_price,
         "area_m2": extract_area(normalized),
+        "area_min_m2": min_area,
+        "area_max_m2": max_area,
         "bedrooms": extract_bedrooms(normalized),
         "bathrooms": extract_bathrooms(normalized),
         "phone": extract_phone(text),
@@ -268,12 +348,13 @@ def extract_information(text):
     }
 
 
-# 8. Chay thu chuong trinh
+# 10. Chay thu chuong trinh
 if __name__ == "__main__":
 
     sample = """
     Chính chủ cho thuê CCMN 2PN 1WC,
-    DT 35m², giá từ 3 đến 5 triệu/tháng.
+    DT từ 30 đến 45 mét vuông,
+    giá từ 3 đến 5 triệu/tháng.
     Không qua trung gian.
     """
 

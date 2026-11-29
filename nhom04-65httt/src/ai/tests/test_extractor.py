@@ -15,55 +15,49 @@ def test_normalize():
     )
 
 
-# Kiem thu gia thue viet tat
+# Kiem thu gia thue
 def test_price_short():
     result = extract_information("Giá 7tr5/tháng")
-
     assert result["price_vnd"] == 7500000
 
 
 def test_price_decimal():
     result = extract_information("Giá 3,5 triệu/tháng")
-
     assert result["price_vnd"] == 3500000
 
 
 def test_price_thousand():
     result = extract_information("Giá 750k/tháng")
-
     assert result["price_vnd"] == 750000
 
 
 # Kiem thu dien tich
 def test_area():
     result = extract_information("Diện tích 45m²")
-
     assert result["area_m2"] == 45.0
 
 
 # Kiem thu so phong ngu
 def test_bedrooms():
     result = extract_information("Căn hộ 2PN")
-
     assert result["bedrooms"] == 2
 
 
 # Kiem thu so nha ve sinh
 def test_bathrooms():
     result = extract_information("Căn hộ 2PN 1WC")
-
     assert result["bathrooms"] == 1
 
 
 # Kiem thu loai bat dong san
 def test_property_type():
     result = extract_information("Cho thuê CCMN")
-
     assert result["property_type"] == "chung cư mini"
 
 
 # Kiem thu so dien thoai
 def test_phone():
+
     example = phonenumbers.example_number_for_type(
         "VN", phonenumbers.PhoneNumberType.MOBILE
     )
@@ -191,3 +185,109 @@ def test_fixed_price_compatibility():
     assert result["price_vnd"] == 5000000
     assert result["price_min_vnd"] is None
     assert result["price_max_vnd"] is None
+
+
+# Commit 07 - Kiem thu dien tich mo rong
+def test_area_with_space():
+    result = extract_information(
+        "Diện tích 35 m2"
+    )
+
+    assert result["area_m2"] == 35.0
+
+
+def test_area_decimal():
+    result = extract_information(
+        "Diện tích 35,5m2"
+    )
+
+    assert result["area_m2"] == 35.5
+
+
+def test_area_full_text():
+    result = extract_information(
+        "Diện tích 35 mét vuông"
+    )
+
+    assert result["area_m2"] == 35.0
+
+
+def test_area_caret():
+    result = extract_information(
+        "Diện tích 35 m^2"
+    )
+
+    assert result["area_m2"] == 35.0
+
+
+def test_area_abbreviation():
+    result = extract_information(
+        "DT: 35m"
+    )
+
+    assert result["area_m2"] == 35.0
+
+
+def test_area_range_short():
+    result = extract_information(
+        "Phòng trọ 30-40m2"
+    )
+
+    assert result["area_min_m2"] == 30.0
+    assert result["area_max_m2"] == 40.0
+    assert result["area_m2"] is None
+
+
+def test_area_range_full_unit():
+    result = extract_information(
+        "Diện tích 30m2 - 45m2"
+    )
+
+    assert result["area_min_m2"] == 30.0
+    assert result["area_max_m2"] == 45.0
+    assert result["area_m2"] is None
+
+
+def test_area_range_from_to():
+    result = extract_information(
+        "Diện tích từ 25 đến 35 mét vuông"
+    )
+
+    assert result["area_min_m2"] == 25.0
+    assert result["area_max_m2"] == 35.0
+
+
+def test_invalid_area_range():
+    result = extract_information(
+        "Diện tích 45-30m2"
+    )
+
+    assert result["area_min_m2"] is None
+    assert result["area_max_m2"] is None
+    assert result["area_m2"] is None
+
+
+def test_fixed_area_compatibility():
+    result = extract_information(
+        "Diện tích 50m2"
+    )
+
+    assert result["area_m2"] == 50.0
+    assert result["area_min_m2"] is None
+    assert result["area_max_m2"] is None
+
+
+def test_distance_not_area():
+    result = extract_information(
+        "Nhà cách đường lớn 35m"
+    )
+
+    assert result["area_m2"] is None
+
+
+def test_dimensions_not_area():
+    result = extract_information(
+        "Diện tích: 5m x 10m"
+    )
+
+    assert result["area_m2"] is None
