@@ -1,0 +1,16 @@
+{
+    "scopeNames": {
+        "LeadStatusLog": "Lịch sử trạng thái lead",
+        "PhoneRevealLog": "Nhật ký xem SĐT"
+    },
+    "scopeNamesPlural": {
+        "LeadStatusLog": "Lịch sử trạng thái lead",
+        "PhoneRevealLog": "Nhật ký xem SĐT"
+    },
+    "dashlets": {
+        "SupersetDashboard": "Dashboard Superset"
+    },
+    "fields": {
+        "url": "URL dashboard (standalone)"
+    }
+}

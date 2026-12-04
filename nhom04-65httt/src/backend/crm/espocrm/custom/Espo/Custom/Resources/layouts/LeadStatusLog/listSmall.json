@@ -1,0 +1,16 @@
+[
+    {
+        "name": "createdAt",
+        "width": 18
+    },
+    {
+        "name": "createdBy",
+        "width": 18
+    },
+    {
+        "name": "fromStatus"
+    },
+    {
+        "name": "toStatus"
+    }
+]

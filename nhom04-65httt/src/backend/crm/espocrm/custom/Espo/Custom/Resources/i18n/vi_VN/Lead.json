@@ -1,0 +1,60 @@
+{
+    "fields": {
+        "ownerScore": "Điểm chính chủ",
+        "ownerReason": "Lý do (Owner Score)",
+        "verifiedGroup": "Nhóm thật (đã xác minh)",
+        "phoneHash": "Mã băm SĐT",
+        "ownerKey": "Mã chủ nhà",
+        "ward": "Phường",
+        "oldDistrict": "Quận cũ",
+        "propertyType": "Loại hình",
+        "rentPrice": "Giá thuê (VNĐ/tháng)",
+        "areaM2": "Diện tích (m²)",
+        "listingCount": "Số tin đã gộp",
+        "listingUrls": "Link tin đăng",
+        "firstPostedAt": "Lần đăng đầu",
+        "lastPostedAt": "Lần đăng gần nhất",
+        "callPriority": "Thứ tự nên gọi",
+        "recommendationNote": "Khuyến nghị tuần",
+        "statusLogs": "Lịch sử trạng thái"
+    },
+    "links": {
+        "statusLogs": "Lịch sử trạng thái"
+    },
+    "labels": {
+        "Reveal Phone": "Liên hệ",
+        "Phone revealed": "Số điện thoại chủ nhà",
+        "Chủ nhà": "Chủ nhà",
+        "Tin đăng đã gộp": "Tin đăng đã gộp",
+        "Ghi chú chăm sóc": "Ghi chú chăm sóc",
+        "Owner Score": "Owner Score"
+    },
+    "options": {
+        "status": {
+            "moi": "Mới",
+            "dang_lien_he": "Đang liên hệ",
+            "xac_minh_chinh_chu": "Xác minh chính chủ",
+            "loai_moi_gioi": "Loại (môi giới)",
+            "da_ky_gui": "Đã ký gửi",
+            "da_cho_thue": "Đã cho thuê"
+        },
+        "verifiedGroup": {
+            "": "",
+            "chinh_chu": "Chính chủ",
+            "moi_gioi": "Môi giới",
+            "pass_phong": "Pass phòng/ở ghép",
+            "van_hanh_mini": "Vận hành CC mini"
+        },
+        "propertyType": {
+            "": "",
+            "nha_nguyen_can": "Nhà nguyên căn",
+            "chung_cu": "Chung cư",
+            "can_ho_mini": "Căn hộ mini/dịch vụ",
+            "phong_tro": "Phòng trọ"
+        }
+    },
+    "tooltips": {
+        "verifiedGroup": "Môi giới chọn nhóm thật sau khi gọi điện; dữ liệu được đồng bộ về kho để đo độ chính xác Owner Score.",
+        "callPriority": "1 = nên gọi trước nhất. Cập nhật tự động mỗi tuần."
+    }
+}

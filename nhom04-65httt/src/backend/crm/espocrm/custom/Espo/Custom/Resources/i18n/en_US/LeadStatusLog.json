@@ -1,0 +1,10 @@
+{
+    "fields": {
+        "lead": "Lead",
+        "fromStatus": "From",
+        "toStatus": "To",
+        "assignedUser": "Assigned user",
+        "createdBy": "Changed by",
+        "createdAt": "Changed at"
+    }
+}
