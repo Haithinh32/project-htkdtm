@@ -41,9 +41,10 @@ class EspoClient:
             raise ValueError("Cần ESPOCRM_API_KEY (job) hoặc ESPOCRM_ADMIN_USERNAME/ESPOCRM_ADMIN_PASSWORD (cấu hình)")
         self.timeout = timeout
 
-    def request(self, method: str, path: str, params: Any = None, json: Any = None) -> Any:
+    def request(self, method: str, path: str, params: Any = None, json: Any = None,
+                headers: dict | None = None) -> Any:
         resp = self.session.request(method, self.base + path.lstrip("/"), params=params, json=json,
-                                    timeout=self.timeout)
+                                    headers=headers, timeout=self.timeout)
         if resp.status_code >= 400:
             reason = resp.headers.get("X-Status-Reason", "")
             raise EspoError(resp.status_code, method, path, f"{reason} {resp.text}")
@@ -78,8 +79,12 @@ class EspoClient:
                           select, max_size=1).get("list", [])
         return items[0] if items else None
 
-    def create(self, entity: str, data: dict) -> dict:
-        return self.request("POST", entity, json=data)
+    def create(self, entity: str, data: dict, skip_duplicate_check: bool = False) -> dict:
+        """skip_duplicate_check: bỏ bước EspoCRM tự dò trùng (theo tên/email/SĐT, trả 409).
+        Job đẩy lead đã chống trùng theo ownerKey/phoneHash, còn nhiều chủ nhà khác nhau
+        có thể trùng tên ("Chính chủ", "Chủ nhà Phường X")."""
+        headers = {"X-Skip-Duplicate-Check": "true"} if skip_duplicate_check else None
+        return self.request("POST", entity, json=data, headers=headers)
 
     def update(self, entity: str, record_id: str, data: dict) -> dict:
         return self.request("PUT", f"{entity}/{record_id}", json=data)

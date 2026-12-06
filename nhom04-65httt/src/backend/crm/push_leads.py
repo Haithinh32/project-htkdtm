@@ -212,7 +212,8 @@ def process(conn, espo: EspoClient, teams: TeamResolver, settings: Settings, row
     if not settings.phone_enc_key:
         raise RuntimeError("thiếu PHONE_ENC_KEY")
     phone = decrypt_phone(conn, row["phone_hash"], settings.phone_enc_key)
-    created = espo.create("Lead", create_payload(row, phone, teams.resolve(row.get("district_old"))))
+    created = espo.create("Lead", create_payload(row, phone, teams.resolve(row.get("district_old"))),
+                          skip_duplicate_check=True)
     remember(conn, created["id"], row)
     result.created += 1
 
