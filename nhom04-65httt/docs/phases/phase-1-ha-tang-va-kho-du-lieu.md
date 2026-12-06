@@ -41,7 +41,7 @@ Bảng Dim: `dim_time`, `dim_location`, `dim_property_type`, `dim_source`, `dim_
 ## Sản phẩm bàn giao
 - `docker-compose.yml`, `.env.example`
 - `src/database/01_schemas.sql` … `05_ops.sql`
-- Sơ đồ Star Schema (ảnh, đặt trong `docs/`)
+- Sơ đồ Star Schema: [`docs/star-schema.md`](../star-schema.md) (Mermaid, xuất PNG cho báo cáo)
 
 ## Tiêu chí hoàn thành
 - `docker compose up -d` chạy được trên máy cả 3 thành viên, gồm PostgreSQL, EspoCRM và Superset.
