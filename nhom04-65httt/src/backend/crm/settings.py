@@ -1,13 +1,15 @@
 """Cấu hình phần CRM / BI / email, đọc từ biến môi trường hoặc file .env của nhóm.
 
-Tên biến theo .env.example ở thư mục nhom04-65httt (POSTGRES_*, PHONE_ENC_KEY, SMTP_*...).
-Khi khung chung src/backend/config.py của phase 2 có, có thể chuyển sang dùng chung.
+Tên biến theo .env.example ở thư mục nhom04-65httt (POSTGRES_*, ESPOCRM_*, SUPERSET_*, PHONE_ENC_KEY,
+SMTP_*...), dùng chung với docker-compose.yml. Tên cũ ESPO_API_KEY, ESPO_ADMIN_USER, ESPO_ADMIN_PASSWORD,
+SUPERSET_ADMIN_USER vẫn được nhận để không làm hỏng file .env đã tạo trước đó.
 """
 from __future__ import annotations
 
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import quote
 
 
 def _load_dotenv() -> None:
@@ -30,6 +32,15 @@ def _env(name: str, default: str | None = None) -> str | None:
     return value if value not in (None, "") else default
 
 
+def _env_any(*names: str, default: str | None = None) -> str | None:
+    """Giá trị của tên đầu tiên có đặt (tên của nhóm trước, tên cũ sau)."""
+    for name in names:
+        value = _env(name)
+        if value is not None:
+            return value
+    return default
+
+
 def _list(name: str) -> list[str]:
     return [x.strip() for x in (_env(name, "") or "").split(",") if x.strip()]
 
@@ -43,6 +54,9 @@ class Settings:
     espo_admin_user: str | None
     espo_admin_password: str | None
     superset_url: str
+    superset_admin_user: str
+    superset_admin_password: str | None
+    superset_dw_uri: str
     smtp_host: str
     smtp_port: int
     smtp_user: str | None
@@ -67,11 +81,17 @@ def load_settings() -> Settings:
     return Settings(
         dsn=dsn,
         phone_enc_key=_env("PHONE_ENC_KEY"),
-        espo_url=(_env("ESPO_URL", "http://localhost:8080") or "").rstrip("/"),
-        espo_api_key=_env("ESPO_API_KEY"),
-        espo_admin_user=_env("ESPO_ADMIN_USER"),
-        espo_admin_password=_env("ESPO_ADMIN_PASSWORD"),
-        superset_url=(_env("SUPERSET_URL", "http://localhost:8088") or "").rstrip("/"),
+        espo_url=_env("ESPO_URL", f"http://localhost:{_env('ESPOCRM_PORT', '8080')}").rstrip("/"),
+        espo_api_key=_env_any("ESPOCRM_API_KEY", "ESPO_API_KEY"),
+        espo_admin_user=_env_any("ESPOCRM_ADMIN_USERNAME", "ESPO_ADMIN_USER"),
+        espo_admin_password=_env_any("ESPOCRM_ADMIN_PASSWORD", "ESPO_ADMIN_PASSWORD"),
+        superset_url=_env("SUPERSET_URL", f"http://localhost:{_env('SUPERSET_PORT', '8088')}").rstrip("/"),
+        superset_admin_user=_env_any("SUPERSET_ADMIN_USERNAME", "SUPERSET_ADMIN_USER", default="admin"),
+        superset_admin_password=_env("SUPERSET_ADMIN_PASSWORD"),
+        # Superset chạy trong Docker nên gọi kho qua tên dịch vụ "postgres", cổng trong mạng compose
+        superset_dw_uri=_env("SUPERSET_DW_URI") or (
+            f"postgresql+psycopg2://{quote(_env('POSTGRES_USER', 'htkdtm'), safe='')}:"
+            f"{quote(_env('POSTGRES_PASSWORD', ''), safe='')}@postgres:5432/{_env('POSTGRES_DB', 'htkdtm')}"),
         smtp_host=_env("SMTP_HOST", "localhost"),
         smtp_port=smtp_port,
         smtp_user=_env("SMTP_USER"),

@@ -38,7 +38,7 @@ class EspoClient:
         elif username and password:
             self.session.auth = (username, password)
         else:
-            raise ValueError("Cần ESPO_API_KEY (job) hoặc ESPO_ADMIN_USER/ESPO_ADMIN_PASSWORD (cấu hình)")
+            raise ValueError("Cần ESPOCRM_API_KEY (job) hoặc ESPOCRM_ADMIN_USERNAME/ESPOCRM_ADMIN_PASSWORD (cấu hình)")
         self.timeout = timeout
 
     def request(self, method: str, path: str, params: Any = None, json: Any = None) -> Any:

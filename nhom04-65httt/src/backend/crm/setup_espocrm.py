@@ -4,10 +4,10 @@ Tạo / cập nhật:
   - Team theo team_map.json
   - Role "Môi giới", "Trưởng nhóm môi giới", "Tích hợp hệ thống"
     (Quản trị viên dùng user loại admin có sẵn của EspoCRM)
-  - API user "htkdtm-sync" cho các job (in API key để điền ESPO_API_KEY)
+  - API user "htkdtm-sync" cho các job (in API key để điền ESPOCRM_API_KEY)
   - --demo-users: moigioi1..4, truongnhom1, quantri1 (admin) để demo 3 vai trò
 
-Cần ESPO_ADMIN_USER / ESPO_ADMIN_PASSWORD. Phần trường, trạng thái, hook, nút "Liên hệ"
+Cần ESPOCRM_ADMIN_USERNAME / ESPOCRM_ADMIN_PASSWORD (như docker-compose). Phần trường, trạng thái, hook, nút "Liên hệ"
 nằm trong thư mục espocrm/ (chép vào EspoCRM rồi Rebuild), xem README.
 """
 from __future__ import annotations
@@ -114,7 +114,7 @@ def run(settings: Settings | None = None, demo_users: bool = False) -> None:
 
     api_id = ensure_user(espo, API_USER, {"type": "api", "authMethod": "ApiKey", "lastName": "Đồng bộ HTKDTM",
                                           "rolesIds": [roles["Tích hợp hệ thống"]]})
-    print(f"API user {API_USER}: ESPO_API_KEY={espo.get(f'User/{api_id}').get('apiKey')}")
+    print(f"API user {API_USER}: ESPOCRM_API_KEY={espo.get(f'User/{api_id}').get('apiKey')}")
 
     if demo_users:
         # Mật khẩu demo: lấy từ ESPO_DEMO_PASSWORD hoặc sinh ngẫu nhiên, in ra 1 lần
