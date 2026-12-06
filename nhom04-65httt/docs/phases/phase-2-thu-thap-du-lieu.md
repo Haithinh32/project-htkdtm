@@ -32,7 +32,9 @@ Lấy tin cho thuê Hà Nội từ hai nguồn chính, lưu nguyên trạng vào
 - API Chợ Tốt là API không chính thức, có thể đổi bất kỳ lúc nào, nên luôn lưu bản thô trước khi xử lý.
 
 ## Sản phẩm bàn giao
-- `src/backend/crawler/phongtro123/` (Scrapy), `src/backend/crawler/chotot.py`
+- `src/backend/crawler/phongtro123.py` (Scrapy), `src/backend/crawler/chotot.py` (httpx)
+- `src/backend/crawler/storage.py`: ghi `raw.*`, `ops.crawl_run`, phát hiện bị chặn
+- `src/backend/crawler/export_label_studio.py`: xuất mẫu gán nhãn (đã che SĐT) ra `data/label_studio/`
 - Dữ liệu thô trong `raw.listing_raw`
 - Tập ~200 tin đã gán nhãn (chính chủ, môi giới, pass phòng/ở ghép, vận hành chung cư mini)
 
@@ -40,6 +42,17 @@ Lấy tin cho thuê Hà Nội từ hai nguồn chính, lưu nguyên trạng vào
 - Mỗi crawler chạy 1–2 trang không lỗi, có bản ghi trong `raw.listing_raw`.
 - Chạy lại lần hai không sinh bản ghi trùng.
 - Có dòng tương ứng trong `ops.crawl_run` cho mỗi lượt.
+
+## Cách chạy
+```powershell
+cd src/backend
+python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m crawler.phongtro123 --max-pages 2 --detail-limit 40
+.venv\Scripts\python -m crawler.chotot --max-pages 2
+.venv\Scripts\python -m crawler.export_label_studio --n 200
+.venv\Scripts\python -m pytest
+```
+Label Studio: tạo project → Settings → Labeling Interface → dán `label_config.xml`; Import → `tasks.json`.
 
 ## Rủi ro (mục 17 đề cương)
 | Rủi ro | Mức | Phương án dự phòng |

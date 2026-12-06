@@ -39,14 +39,15 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Cả 3 thành viên chạy được Docker Compose trên máy mình
 
 ## Phase 2 – Thu thập dữ liệu (Thịnh)
-- [ ] Khung `src/backend/` (`requirements.txt`, `config.py`, `db.py`)
-- [ ] Crawler Phongtro123 (Scrapy, JSON-LD, nạp tăng dần)
-- [ ] Crawler Phongtro123: trang chi tiết (tên, ID, số tin người đăng)
-- [ ] Crawler Chợ Tốt (httpx, API, ~1 req/s, thông tin người đăng)
-- [ ] Ghi `ops.crawl_run`; dừng nguồn khi gặp 403/429/captcha
-- [ ] Cập nhật `raw.listing_seen`
+- [x] Khung `src/backend/` (`requirements.txt`, `config.py`, `db.py`)
+- [x] Crawler Phongtro123 (Scrapy, JSON-LD, nạp tăng dần)
+- [x] Crawler Phongtro123: trang chi tiết (tên, ID, số tin người đăng)
+- [x] Crawler Chợ Tốt (httpx, API, ~1 req/s, thông tin người đăng)
+- [x] Ghi `ops.crawl_run`; dừng nguồn khi gặp 403/429/captcha
+- [x] Cập nhật `raw.listing_seen`
 - [ ] Chạy đợt thu thập đầu tiên
-- [ ] Xuất ~200 tin sang Label Studio
+- [x] Script xuất ~200 tin sang Label Studio (che SĐT)
+- [ ] Xuất ~200 tin sang Label Studio (sau đợt thu thập đầu)
 - [ ] Cả nhóm gán nhãn xong ~200 tin
 
 ## Phase 3 – ETL và nạp kho (Thịnh)
