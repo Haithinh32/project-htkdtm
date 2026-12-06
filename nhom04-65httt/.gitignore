@@ -1,0 +1,4 @@
+# Dữ liệu thật (tin đăng, mẫu gán nhãn) – không commit
+data/
+# Bản lưu raw thật dùng khi mất mạng (có SĐT, tên người đăng) – không commit, xóa sau đồ án
+src/database/data/

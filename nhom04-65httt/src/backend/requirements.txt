@@ -1,0 +1,15 @@
+# Chạy từ thư mục src/backend:  pip install -r requirements.txt
+python-dotenv==1.0.1
+psycopg[binary]==3.2.3
+
+# Thu thập
+scrapy==2.13.3
+twisted==24.11.0          # Twisted 25+ bỏ API nội bộ mà Scrapy 2.13 dùng cho HTTPS
+httpx==0.27.2
+
+# ETL
+phonenumbers==8.13.50
+vietnamadminunits==1.0.4
+
+# Kiểm thử
+pytest==8.3.4

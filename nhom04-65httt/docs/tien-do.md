@@ -31,36 +31,42 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] 3 bảng Fact
 - [x] Bảng `ops`: `crawl_run`, `quality_log`, `etl_watermark`, `contact`, `phone_view_log`; view `v_lead_candidates`
 - [x] Chạy thử `docker compose up -d`, kiểm tra đủ bảng và extension
-- [ ] Thêm container EspoCRM (CSDL riêng) vào Docker Compose
-- [ ] Thêm container Superset vào Docker Compose
+- [x] Thêm container EspoCRM (CSDL riêng) vào Docker Compose
+- [x] Thêm container Superset vào Docker Compose
+- [x] README hướng dẫn chạy
 - [ ] Lộc đăng nhập được EspoCRM và Superset
-- [ ] Vẽ sơ đồ Star Schema cho báo cáo
+- [x] Vẽ sơ đồ Star Schema cho báo cáo ([star-schema.md](star-schema.md))
 - [ ] Cả 3 thành viên chạy được Docker Compose trên máy mình
 
 ## Phase 2 – Thu thập dữ liệu (Thịnh)
-- [ ] Khung `src/backend/` (`requirements.txt`, `config.py`, `db.py`)
-- [ ] Crawler Phongtro123 (Scrapy, JSON-LD, nạp tăng dần)
-- [ ] Crawler Phongtro123: trang chi tiết (tên, ID, số tin người đăng)
-- [ ] Crawler Chợ Tốt (httpx, API, ~1 req/s, thông tin người đăng)
-- [ ] Ghi `ops.crawl_run`; dừng nguồn khi gặp 403/429/captcha
-- [ ] Cập nhật `raw.listing_seen`
-- [ ] Chạy đợt thu thập đầu tiên
-- [ ] Xuất ~200 tin sang Label Studio
+- [x] Khung `src/backend/` (`requirements.txt`, `config.py`, `db.py`)
+- [x] Crawler Phongtro123 (Scrapy, JSON-LD, nạp tăng dần)
+- [x] Crawler Phongtro123: trang chi tiết (tên, ID, số tin người đăng)
+- [x] Crawler Chợ Tốt (httpx, API, ~1 req/s, thông tin người đăng)
+- [x] Ghi `ops.crawl_run`; dừng nguồn khi gặp 403/429/captcha
+- [x] Cập nhật `raw.listing_seen`
+- [x] Chạy đợt thu thập đầu tiên (quét toàn bộ: 4.631 tin Chợ Tốt, 5.013 tin Phongtro123)
+- [x] Script xuất ~200 tin sang Label Studio (che SĐT)
+- [ ] Xuất ~200 tin sang Label Studio (sau đợt thu thập đầu)
 - [ ] Cả nhóm gán nhãn xong ~200 tin
 
 ## Phase 3 – ETL và nạp kho (Thịnh)
-- [ ] Làm sạch: trùng, thiếu giá, ngoài Hà Nội, HTML, Unicode
-- [ ] Chuẩn hóa giá, diện tích (kể cả lấy từ mô tả), giá/m², loại hình
-- [ ] Đổi địa chỉ sang phường mới (`vietnamadminunits`), nạp `dim_location`
-- [ ] SĐT: chuẩn hóa, mã hóa vào `ops.contact`, băm vào `dim_poster`
-- [ ] Gộp chủ nhà (`owner_cluster_id`), tính đặc trưng hành vi
-- [ ] Cờ giá/diện tích bất thường
-- [ ] Đánh dấu tin biến mất, tính số ngày hiển thị
-- [ ] Nạp Dim → Fact, nạp tăng dần theo `etl_watermark`
-- [ ] Ghi `ops.quality_log`
-- [ ] Tích hợp API `/extract`, `/score`
-- [ ] Unit test chuẩn hóa giá, diện tích, SĐT
-- [ ] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
+- [x] Làm sạch: trùng, thiếu giá, ngoài Hà Nội, HTML, Unicode
+- [x] Chuẩn hóa giá, diện tích (kể cả lấy từ mô tả), giá/m², loại hình
+- [x] Đổi địa chỉ sang phường mới (`vietnamadminunits`), nạp `dim_location`
+- [x] SĐT: chuẩn hóa, mã hóa vào `ops.contact`, băm vào `dim_poster`
+- [x] Gộp chủ nhà (`owner_cluster_id`), tính đặc trưng hành vi
+- [x] Cờ giá/diện tích bất thường
+- [x] Đánh dấu tin biến mất, tính số ngày hiển thị
+- [x] Nạp Dim → Fact, nạp tăng dần theo `etl_watermark`
+- [x] Ghi `ops.quality_log`
+- [x] Tích hợp API `/extract`, `/score` (phía ETL; hợp đồng trong [api-ai.md](api-ai.md))
+- [ ] Chạy thử `/extract`, `/score` với API thật của Hiếu
+- [x] Unit test chuẩn hóa giá, diện tích, SĐT
+- [x] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
+- [x] Chạy ETL trên dữ liệu thật: 9.630 tin trong `dw` (4.631 Chợ Tốt + 4.999 Phongtro123)
+- [x] Chia sẻ kho `dw` ẩn danh qua GitHub (`src/database/06_dw_snapshot.sql.gz`, tự nạp khi khởi tạo)
+- [ ] Bổ sung trang chi tiết Phongtro123 cho toàn bộ tin, xuất lại `dw` snapshot
 
 ## Phase 4 – Mô hình AI (Hiếu)
 - [ ] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng
