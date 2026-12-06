@@ -22,7 +22,67 @@ services:
       timeout: 5s
       retries: 5
 
-  # Sẽ thêm sau: espocrm, superset, api (FastAPI), scheduler
+  # CSDL riêng của EspoCRM (tách khỏi kho dữ liệu)
+  espocrm-db:
+    image: mariadb:11.4
+    container_name: htkdtm-espocrm-db
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${ESPOCRM_DB_ROOT_PASSWORD}
+      MARIADB_DATABASE: espocrm
+      MARIADB_USER: espocrm
+      MARIADB_PASSWORD: ${ESPOCRM_DB_PASSWORD}
+    volumes:
+      - espocrm_db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  espocrm:
+    image: espocrm/espocrm:9.0
+    container_name: htkdtm-espocrm
+    restart: unless-stopped
+    depends_on:
+      espocrm-db:
+        condition: service_healthy
+    environment:
+      ESPOCRM_DATABASE_PLATFORM: Mysql
+      ESPOCRM_DATABASE_HOST: espocrm-db
+      ESPOCRM_DATABASE_USER: espocrm
+      ESPOCRM_DATABASE_PASSWORD: ${ESPOCRM_DB_PASSWORD}
+      ESPOCRM_ADMIN_USERNAME: ${ESPOCRM_ADMIN_USERNAME}
+      ESPOCRM_ADMIN_PASSWORD: ${ESPOCRM_ADMIN_PASSWORD}
+      ESPOCRM_SITE_URL: http://localhost:${ESPOCRM_PORT:-8080}
+      ESPOCRM_CONFIG_TIME_ZONE: Asia/Ho_Chi_Minh
+      ESPOCRM_CONFIG_LANGUAGE: vi_VN
+    ports:
+      - "${ESPOCRM_PORT:-8080}:80"
+    volumes:
+      - espocrm_data:/var/www/html
+
+  superset:
+    build: ./src/superset
+    container_name: htkdtm-superset
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SUPERSET_SECRET_KEY: ${SUPERSET_SECRET_KEY}
+      SUPERSET_ADMIN_USERNAME: ${SUPERSET_ADMIN_USERNAME}
+      SUPERSET_ADMIN_PASSWORD: ${SUPERSET_ADMIN_PASSWORD}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "${SUPERSET_PORT:-8088}:8088"
+    volumes:
+      - superset_home:/app/superset_home
+
+  # Sẽ thêm sau: api (FastAPI), scheduler
 
 volumes:
   pgdata:
+  espocrm_db:
+  espocrm_data:
+  superset_home:
