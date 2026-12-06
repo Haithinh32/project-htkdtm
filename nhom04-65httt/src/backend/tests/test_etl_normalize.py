@@ -143,3 +143,12 @@ def test_normalize_location_dia_chi_moi_giu_quan_tu_breadcrumb():
 def test_normalize_location_ngoai_ha_noi():
     assert normalize_location("Phường Bến Nghé, Quận 1, TP Hồ Chí Minh") is None
     assert normalize_location(None) is None
+
+
+@pytest.mark.parametrize("title, hint, expected", [
+    ("Cho nữ thuê phòng Cầu Giấy", None, PHONG_TRO),
+    ("Phòng sạch điều hòa", None, PHONG_TRO),
+    ("Nhà A1 Kim Giang 50m2", "https://phongtro123.com/cho-thue-can-ho-a1-pr1.html", CHUNG_CU),
+])
+def test_classify_tieu_de_thuc_te(title, hint, expected):
+    assert classify_property_type(title, None, hint) == expected

@@ -84,3 +84,14 @@ def test_compute_quality_luot_khong_co_tin_moi_van_co_dong():
     rows = compute_quality([], sources=["chotot", "phongtro123"])
     assert [(r["source"], r["field_name"], r["n_total"]) for r in rows] == [
         ("chotot", "*", 0), ("phongtro123", "*", 0)]
+
+
+def test_tin_ha_noi_chi_co_ten_duong_khong_bi_loai():
+    jl = {**PT_JSONLD, "address": {"streetAddress": "Phố Cự Lộc, Hà Nội", "addressLocality": "Hà Nội"}}
+    rec = transform("phongtro123", "3", [jl])
+    assert rec.reject_reason is None and rec.location is None
+
+    detail = {**PT_DETAIL, "breadcrumb": ["Cho thuê phòng trọ", "Cho thuê phòng trọ Quận Thanh Xuân, Hà Nội"]}
+    rec = transform("phongtro123", "3", [{"jsonld": jl, "detail": detail}])
+    assert rec.location.ward_new == "Chưa xác định"
+    assert rec.location.district_old == "Quận Thanh Xuân"
