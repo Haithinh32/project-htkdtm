@@ -45,7 +45,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Crawler Chợ Tốt (httpx, API, ~1 req/s, thông tin người đăng)
 - [x] Ghi `ops.crawl_run`; dừng nguồn khi gặp 403/429/captcha
 - [x] Cập nhật `raw.listing_seen`
-- [ ] Chạy đợt thu thập đầu tiên
+- [x] Chạy đợt thu thập đầu tiên (quét toàn bộ: 4.631 tin Chợ Tốt, 5.013 tin Phongtro123)
 - [x] Script xuất ~200 tin sang Label Studio (che SĐT)
 - [ ] Xuất ~200 tin sang Label Studio (sau đợt thu thập đầu)
 - [ ] Cả nhóm gán nhãn xong ~200 tin
@@ -64,7 +64,9 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Chạy thử `/extract`, `/score` với API thật của Hiếu
 - [x] Unit test chuẩn hóa giá, diện tích, SĐT
 - [x] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
-- [ ] Chạy ETL trên dữ liệu thật (sau đợt thu thập đầu)
+- [x] Chạy ETL trên dữ liệu thật: 9.630 tin trong `dw` (4.631 Chợ Tốt + 4.999 Phongtro123)
+- [x] Chia sẻ kho `dw` ẩn danh qua GitHub (`src/database/06_dw_snapshot.sql.gz`, tự nạp khi khởi tạo)
+- [ ] Bổ sung trang chi tiết Phongtro123 cho toàn bộ tin, xuất lại `dw` snapshot
 
 ## Phase 4 – Mô hình AI (Hiếu)
 - [ ] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng

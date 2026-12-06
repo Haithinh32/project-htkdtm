@@ -41,6 +41,24 @@ postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@postgres:5432/<POSTGRES_DB>
 
 (Dùng host `postgres`, không phải `localhost`, vì Superset chạy trong cùng mạng Docker.)
 
+## Dữ liệu có sẵn
+
+Lần `docker compose up` đầu tiên tự nạp `src/database/06_dw_snapshot.sql.gz`: kho `dw` đã xử lý
+từ dữ liệu thật (~9.600 tin Phongtro123 + Chợ Tốt), **đã ẩn danh** (không SĐT, không tên người đăng).
+Đủ để làm dashboard (phase 6), thử SQL OLAP, huấn luyện/thử Owner Score trên đặc trưng hành vi.
+
+Không có dữ liệu thô (`raw.*`) và SĐT mã hóa (`ops.contact`). Ai cần thì tự thu thập:
+
+```powershell
+cd src/backend
+python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python -m crawler.chotot --all
+.venv\Scripts\python -m crawler.phongtro123 --all --detail-limit 0
+.venv\Scripts\python -m etl.load
+```
+
+Người giữ dữ liệu thô cập nhật file chia sẻ bằng `python -m etl.dw_snapshot` (tự kiểm tra không còn SĐT/tên).
+
 ## Lưu ý
 - Các file trong `src/database/` chỉ chạy khi volume còn trống. Sửa schema hoặc đổi mật khẩu
   thì phải tạo lại: `docker compose down -v` (**xóa toàn bộ dữ liệu**).
