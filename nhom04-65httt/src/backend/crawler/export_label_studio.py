@@ -7,13 +7,11 @@ Chạy (từ src/backend):  python -m crawler.export_label_studio --n 200
 """
 import argparse
 import json
-import re
 from pathlib import Path
 
 import db
 from config import ROOT_DIR
-
-PHONE_RE = re.compile(r"(?:\+?84|0)(?:[\s.\-]?\d){8,10}")
+from etl.phone import mask_phone
 
 LABEL_CONFIG = """<View>
   <Header value="$title"/>
@@ -27,10 +25,6 @@ LABEL_CONFIG = """<View>
   </Choices>
 </View>
 """
-
-
-def mask_phone(text: str | None) -> str:
-    return PHONE_RE.sub("[SĐT]", text or "")
 
 
 def to_task(row: dict) -> dict:

@@ -51,18 +51,20 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Cả nhóm gán nhãn xong ~200 tin
 
 ## Phase 3 – ETL và nạp kho (Thịnh)
-- [ ] Làm sạch: trùng, thiếu giá, ngoài Hà Nội, HTML, Unicode
-- [ ] Chuẩn hóa giá, diện tích (kể cả lấy từ mô tả), giá/m², loại hình
-- [ ] Đổi địa chỉ sang phường mới (`vietnamadminunits`), nạp `dim_location`
-- [ ] SĐT: chuẩn hóa, mã hóa vào `ops.contact`, băm vào `dim_poster`
-- [ ] Gộp chủ nhà (`owner_cluster_id`), tính đặc trưng hành vi
-- [ ] Cờ giá/diện tích bất thường
-- [ ] Đánh dấu tin biến mất, tính số ngày hiển thị
-- [ ] Nạp Dim → Fact, nạp tăng dần theo `etl_watermark`
-- [ ] Ghi `ops.quality_log`
-- [ ] Tích hợp API `/extract`, `/score`
-- [ ] Unit test chuẩn hóa giá, diện tích, SĐT
-- [ ] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
+- [x] Làm sạch: trùng, thiếu giá, ngoài Hà Nội, HTML, Unicode
+- [x] Chuẩn hóa giá, diện tích (kể cả lấy từ mô tả), giá/m², loại hình
+- [x] Đổi địa chỉ sang phường mới (`vietnamadminunits`), nạp `dim_location`
+- [x] SĐT: chuẩn hóa, mã hóa vào `ops.contact`, băm vào `dim_poster`
+- [x] Gộp chủ nhà (`owner_cluster_id`), tính đặc trưng hành vi
+- [x] Cờ giá/diện tích bất thường
+- [x] Đánh dấu tin biến mất, tính số ngày hiển thị
+- [x] Nạp Dim → Fact, nạp tăng dần theo `etl_watermark`
+- [x] Ghi `ops.quality_log`
+- [x] Tích hợp API `/extract`, `/score` (phía ETL; hợp đồng trong [api-ai.md](api-ai.md))
+- [ ] Chạy thử `/extract`, `/score` với API thật của Hiếu
+- [x] Unit test chuẩn hóa giá, diện tích, SĐT
+- [x] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
+- [ ] Chạy ETL trên dữ liệu thật (sau đợt thu thập đầu)
 
 ## Phase 4 – Mô hình AI (Hiếu)
 - [ ] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng

@@ -12,6 +12,11 @@ from config import settings
 CANDIDATE_RE = re.compile(r"(?:\+?84|0)(?:[\s.\-]?\d){8,10}")
 
 
+def mask_phone(text: str | None) -> str:
+    """Che mọi chuỗi giống SĐT thành [SĐT] (trước khi xuất gán nhãn hoặc gửi sang API/LLM)."""
+    return CANDIDATE_RE.sub("[SĐT]", text or "")
+
+
 def normalize_phone(raw: str | None) -> str | None:
     """Trả về dạng E.164 (+849xxxxxxxx) nếu là số Việt Nam hợp lệ, ngược lại None."""
     if not raw:

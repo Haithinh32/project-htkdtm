@@ -1,5 +1,6 @@
 from crawler.chotot import listing_payload, poster_payload
-from crawler.export_label_studio import mask_phone, to_task
+from crawler.export_label_studio import to_task
+from etl.phone import mask_phone
 
 AD = {
     "ad_id": 1, "list_id": 999, "subject": "Cho thuê phòng", "body": "Gọi 0912 345 678",

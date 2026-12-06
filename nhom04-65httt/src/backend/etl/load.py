@@ -11,10 +11,12 @@ import argparse
 from datetime import date, datetime, timezone
 
 import db
+from etl.ai_client import AIClient
+from etl.normalize import VN_TZ
 from etl.owner_merge import run_post_load
 from etl.phone import upsert_contact
 from etl.quality import compute_quality, write_quality
-from etl.transform import TRANSFORMERS, ListingRecord, transform
+from etl.transform import MISSING_PRICE, OUT_OF_HANOI, TRANSFORMERS, ListingRecord, transform
 
 BATCH = 500
 
@@ -120,10 +122,12 @@ class Loader:
         ).fetchone()["poster_key"]
 
     # ------------------------------------------------------------ Fact
-    def load_listing(self, rec: ListingRecord) -> None:
+    def load_listing(self, rec: ListingRecord) -> int | None:
+        """Nạp một tin; trả về poster_key (để chấm Owner Score)."""
         source_key = self.source_keys[rec.source]
         # SĐT rõ chỉ đi tới ops.contact (mã hóa); kho dw chỉ nhận bản băm
         phone_hash = upsert_contact(self.conn, rec.primary_phone) if rec.primary_phone else None
+        poster_key = self.poster_key(rec, source_key, phone_hash)
         self.conn.execute(
             """
             INSERT INTO dw.fact_listing (
@@ -143,13 +147,14 @@ class Loader:
             """,
             {
                 "sk": source_key, "sid": rec.source_id,
-                "poster": self.poster_key(rec, source_key, phone_hash),
+                "poster": poster_key,
                 "loc": self.location_key(rec), "ptype": rec.property_type_key,
                 "posted": self.date_key(rec.posted_at.date() if rec.posted_at else None),
                 "title": rec.title, "url": rec.url, "price": rec.price_vnd, "area": rec.area_m2,
                 "ppm2": rec.price_per_m2, "bed": rec.bedrooms, "img": rec.n_images,
             },
         )
+        return poster_key
 
 
 def _source_ids_to_process(conn, source: str, full: bool) -> tuple[list[str], int | None]:
@@ -171,10 +176,12 @@ def _source_ids_to_process(conn, source: str, full: bool) -> tuple[list[str], in
     return ids, max_id
 
 
-def run(full: bool = False) -> dict:
+def run(full: bool = False, ai: AIClient | None = None) -> dict:
     etl_run_at = datetime.now(timezone.utc)
-    stats = {"loaded": 0, "rejected": 0}
+    stats = {"loaded": 0, "rejected": 0, "ai_extracted": 0}
     records: list[ListingRecord] = []
+    touched_posters: set[int] = set()
+    ai = ai or AIClient()
     with db.connect() as conn:
         loader = Loader(conn)
         for source in TRANSFORMERS:
@@ -191,11 +198,18 @@ def run(full: bool = False) -> dict:
                     versions.setdefault(r["source_id"], []).append(r["payload"])
                 for sid, payloads in versions.items():
                     rec = transform(source, sid, payloads)
+                    # Tin còn thiếu trường: nhờ /extract (chỉ điền trường trống)
+                    if rec.reject_reason != OUT_OF_HANOI and ai.fill_missing(rec):
+                        stats["ai_extracted"] += 1
+                        if rec.reject_reason == MISSING_PRICE and rec.price_vnd:
+                            rec.reject_reason = None
                     records.append(rec)
                     if rec.reject_reason:
                         stats["rejected"] += 1
                         continue
-                    loader.load_listing(rec)
+                    poster_key = loader.load_listing(rec)
+                    if poster_key:
+                        touched_posters.add(poster_key)
                     stats["loaded"] += 1
             if max_id is not None:
                 conn.execute(
@@ -205,6 +219,10 @@ def run(full: bool = False) -> dict:
         # Luôn ghi nhật ký, kể cả lượt không có dữ liệu mới (n_total = 0)
         write_quality(conn, compute_quality(records, sources=list(TRANSFORMERS)), etl_run_at)
         stats.update(run_post_load(conn))
+        # Chấm sau khi đã có đặc trưng hành vi mới nhất
+        loader.date_key(datetime.now(VN_TZ).date())
+        stats["scored"] = ai.score_posters(conn, sorted(touched_posters))
+        stats["ai_failures"] = ai.failures
     return stats
 
 
