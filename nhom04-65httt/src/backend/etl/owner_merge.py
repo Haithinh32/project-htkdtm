@@ -125,11 +125,38 @@ ON CONFLICT DO NOTHING
 """
 
 
+CONSOLIDATE_LOCATIONS_SQL = """
+-- Phường đã nạp khi chưa biết quận cũ: nếu phường đó chỉ thuộc đúng MỘT quận cũ đã biết
+-- thì chuyển tin sang dòng có quận (để drill-down theo quận không bị hụt)
+WITH m AS (
+    SELECT n.location_key AS from_key, min(d.location_key) AS to_key
+    FROM dw.dim_location n
+    JOIN dw.dim_location d ON d.province = n.province AND d.ward_new = n.ward_new
+                          AND d.district_old IS NOT NULL
+    WHERE n.district_old IS NULL
+    GROUP BY n.location_key
+    HAVING count(DISTINCT d.district_old) = 1
+)
+UPDATE dw.fact_listing f SET location_key = m.to_key
+FROM m WHERE f.location_key = m.from_key
+"""
+
+DROP_ORPHAN_LOCATIONS_SQL = """
+DELETE FROM dw.dim_location n
+WHERE n.district_old IS NULL
+  AND NOT EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.location_key = n.location_key)
+  AND EXISTS (SELECT 1 FROM dw.dim_location d
+              WHERE d.province = n.province AND d.ward_new = n.ward_new AND d.district_old IS NOT NULL)
+"""
+
+
 def run_post_load(conn) -> dict:
-    """Chạy theo thứ tự: tin biến mất -> gộp chủ nhà -> hành vi -> bất thường."""
+    """Chạy theo thứ tự: tin biến mất -> gộp phường -> gộp chủ nhà -> hành vi -> bất thường."""
     stats = {}
     conn.execute(ENSURE_SEEN_DATES_SQL)
-    for name, sql in [("activity", ACTIVITY_SQL), ("merge_owners", MERGE_OWNERS_SQL),
+    for name, sql in [("activity", ACTIVITY_SQL), ("locations", CONSOLIDATE_LOCATIONS_SQL),
+                      ("drop_locations", DROP_ORPHAN_LOCATIONS_SQL),
+                      ("merge_owners", MERGE_OWNERS_SQL),
                       ("behavior", BEHAVIOR_SQL), ("anomaly", ANOMALY_SQL)]:
         stats[name] = conn.execute(sql).rowcount
     return stats

@@ -19,6 +19,17 @@ MISSING_PRICE = "missing_price"
 OUT_OF_HANOI = "out_of_hanoi"
 
 
+UNKNOWN_WARD = "Chưa xác định"
+
+
+def _hanoi_location(address, ward_hint=None, district_hint=None) -> Location | None:
+    """Tin ở Hà Nội: chuẩn hóa phường; không ra phường nhưng biết quận cũ thì để 'Chưa xác định'."""
+    loc = normalize_location(address, ward_hint=ward_hint, district_hint=district_hint)
+    if loc is None and district_hint:
+        loc = Location("Hà Nội", UNKNOWN_WARD, district_hint, None, None)
+    return loc
+
+
 @dataclass
 class PosterInfo:
     source_poster_id: str | None = None
@@ -60,7 +71,8 @@ def _bedrooms(*texts: str | None) -> int | None:
     return None
 
 
-def _finish(rec: ListingRecord, area_raw, extra_text_for_area: str | None) -> ListingRecord:
+def _finish(rec: ListingRecord, area_raw, extra_text_for_area: str | None,
+            in_hanoi: bool) -> ListingRecord:
     rec.area_m2 = parse_area(area_raw)
     if rec.area_m2 is None:
         rec.area_m2 = area_from_description(f"{rec.title or ''}\n{extra_text_for_area or ''}")
@@ -68,7 +80,7 @@ def _finish(rec: ListingRecord, area_raw, extra_text_for_area: str | None) -> Li
     rec.price_per_m2 = price_per_m2(rec.price_vnd, rec.area_m2)
     if rec.price_vnd is None:
         rec.reject_reason = MISSING_PRICE
-    elif rec.location is None:
+    elif not in_hanoi:
         rec.reject_reason = OUT_OF_HANOI
     return rec
 
@@ -95,8 +107,9 @@ def from_phongtro123(source_id: str, versions: list[dict]) -> ListingRecord:
     rec.posted_at = parse_posted_at(detail.get("posted_at_text") or detail.get("date_published"))
     rec.bedrooms = _bedrooms(rec.title, rec.description)
 
-    if is_hanoi(address, jsonld.get("addressLocality")):
-        rec.location = normalize_location(address, district_hint=district_from_text(*breadcrumb))
+    in_hanoi = is_hanoi(address, jsonld.get("addressLocality"))
+    if in_hanoi:
+        rec.location = _hanoi_location(address, district_hint=district_from_text(*breadcrumb))
 
     phones = [normalize_phone(jsonld.get("telephone"))] + extract_phones(rec.description)
     rec.phones = list(dict.fromkeys(p for p in phones if p))
@@ -107,7 +120,7 @@ def from_phongtro123(source_id: str, versions: list[dict]) -> ListingRecord:
         display_name=clean_text(poster.get("name")),
         source_active_ads=poster.get("n_listings"),
     )
-    return _finish(rec, detail.get("area_text"), rec.description)
+    return _finish(rec, detail.get("area_text"), rec.description, in_hanoi)
 
 
 def from_chotot(source_id: str, versions: list[dict]) -> ListingRecord:
@@ -121,8 +134,9 @@ def from_chotot(source_id: str, versions: list[dict]) -> ListingRecord:
     rec.bedrooms = p.get("rooms") or _bedrooms(rec.title, rec.description)
     rec.n_images = p.get("number_of_images")
 
-    if is_hanoi(p.get("region_name")):
-        rec.location = normalize_location(
+    in_hanoi = is_hanoi(p.get("region_name"))
+    if in_hanoi:
+        rec.location = _hanoi_location(
             p.get("street_name"), ward_hint=p.get("ward_name"), district_hint=p.get("area_name")
         )
     # Chợ Tốt che SĐT; chỉ lấy số chủ nhà tự ghi trong mô tả
@@ -132,7 +146,7 @@ def from_chotot(source_id: str, versions: list[dict]) -> ListingRecord:
         display_name=clean_text(p.get("full_name")),
         is_company_ad=bool(p.get("company_ad")),
     )
-    return _finish(rec, p.get("size"), rec.description)
+    return _finish(rec, p.get("size"), rec.description, in_hanoi)
 
 
 TRANSFORMERS = {"phongtro123": from_phongtro123, "chotot": from_chotot}

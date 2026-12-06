@@ -54,6 +54,25 @@ python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 ```
 Label Studio: tạo project → Settings → Labeling Interface → dán `label_config.xml`; Import → `tasks.json`.
 
+### Quét toàn bộ và bổ sung trang chi tiết
+```powershell
+.venv\Scripts\python -m crawler.chotot --all                                 # ~5.000 tin, ~5 phút
+.venv\Scripts\python -m crawler.phongtro123 --all --detail-limit 0           # mọi trang danh mục, ~25 phút
+.venv\Scripts\python -m crawler.phongtro123 --details-only --detail-limit 500 # chạy nhiều lần đến khi đủ
+```
+Trang chi tiết Phongtro123 phải giãn 3–5 giây/lần, nên lấy hết vài nghìn tin mất nhiều giờ:
+chạy `--details-only` theo đợt, mỗi đợt tiếp tục từ tin còn thiếu.
+
+### Bản lưu dự phòng (khi mất mạng hoặc nguồn chặn)
+```powershell
+.venv\Scripts\python -m crawler.snapshot export      # raw.* -> src/database/data/ (sau mỗi đợt thu thập)
+.venv\Scripts\python -m crawler.snapshot import      # nạp lại vào CSDL (máy mới, sau `docker compose down -v`)
+.venv\Scripts\python -m crawler.run_all --etl        # crawl; nguồn nào lỗi/0 tin thì tự nạp bản lưu, rồi chạy ETL
+.venv\Scripts\python -m crawler.run_all --offline --etl   # không crawl, chỉ dùng bản lưu
+```
+Bản lưu là dữ liệu **thật**, có SĐT và tên người đăng: `.gitignore` đã chặn thư mục
+`src/database/data/`; chia sẻ trong nhóm qua kênh riêng (không đưa lên GitHub) và xóa khi kết thúc đồ án.
+
 ## Rủi ro (mục 17 đề cương)
 | Rủi ro | Mức | Phương án dự phòng |
 |---|---|---|

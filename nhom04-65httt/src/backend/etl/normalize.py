@@ -91,7 +91,8 @@ NHA_NGUYEN_CAN, CHUNG_CU, CAN_HO_MINI, PHONG_TRO = 1, 2, 3, 4
 MINI_KW = ("chung cu mini", "ccmn", "can ho mini", "can ho dich vu", "chdv", "studio", "homestay")
 NHA_KW = ("nha nguyen can", "nguyen can", "nha rieng", "nha mat pho", "nha ngo", "cho thue nha")
 CHUNG_CU_KW = ("chung cu", "can ho")
-TRO_KW = ("phong tro", "nha tro", "o ghep", "phong khep kin", "cho thue phong")
+TRO_KW = ("phong tro", "nha tro", "o ghep", "phong khep kin", "cho thue phong", "thue phong")
+ROOM_WORD = re.compile(r"\bphong\b")
 CHOTOT_CATEGORY = {1010: CHUNG_CU, 1020: NHA_NGUYEN_CAN, 1050: PHONG_TRO}
 
 
@@ -108,7 +109,8 @@ def classify_property_type(title: str | None, description: str | None = None,
         return CAN_HO_MINI
     if isinstance(category_hint, int) and category_hint in CHOTOT_CATEGORY:
         return CHOTOT_CATEGORY[category_hint]
-    hint = fold(str(category_hint)) if category_hint else ""
+    # Gợi ý có thể là URL (cho-thue-phong-tro-...): đổi gạch nối thành khoảng trắng
+    hint = fold(str(category_hint)).replace("-", " ") if category_hint else ""
     for text in (hint, head):
         if not text:
             continue
@@ -118,6 +120,9 @@ def classify_property_type(title: str | None, description: str | None = None,
             return CHUNG_CU
         if any(k in text for k in NHA_KW):
             return NHA_NGUYEN_CAN
+    # Cuối cùng: tiêu đề nói "phòng" (cho nữ thuê phòng, phòng sạch...) -> phòng trọ
+    if ROOM_WORD.search(head):
+        return PHONG_TRO
     return None
 
 

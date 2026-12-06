@@ -5,7 +5,10 @@
 - Mở trang chi tiết cho tin mới (tối đa --detail-limit tin/lượt) để lấy giá, diện tích,
   ngày đăng, mô tả đầy đủ và người đăng (ID, tên, số tin, ngày tham gia).
 
-Chạy (từ src/backend):  python -m crawler.phongtro123 --max-pages 2
+Chạy (từ src/backend):
+    python -m crawler.phongtro123 --max-pages 2                 # nạp tăng dần
+    python -m crawler.phongtro123 --all --detail-limit 0        # quét toàn bộ trang danh mục
+    python -m crawler.phongtro123 --details-only --detail-limit 500   # bổ sung trang chi tiết còn thiếu
 """
 import argparse
 import json
@@ -120,17 +123,44 @@ class Phongtro123Spider(scrapy.Spider):
         "LOG_LEVEL": "INFO",
     }
 
-    def __init__(self, run: CrawlRun, conn, max_pages: int, detail_limit: int, **kw):
+    def __init__(self, run: CrawlRun, conn, max_pages: int, detail_limit: int,
+                 all_pages: bool = False, details_only: bool = False, **kw):
         super().__init__(**kw)
         self.run = run
         self.conn = conn
         self.max_pages = max_pages
         self.detail_limit = detail_limit
+        self.all_pages = all_pages          # không dừng khi gặp trang toàn tin đã có
+        self.details_only = details_only
         self.details_requested = 0
         self.blocked: BlockedError | None = None
 
     def start_requests(self):
+        if self.details_only:
+            yield from self._missing_detail_requests()
+            return
         yield scrapy.Request(LIST_URL, cb_kwargs={"page": 1})
+
+    def _missing_detail_requests(self):
+        """Tin đã có JSON-LD nhưng chưa có phiên bản kèm trang chi tiết, mới nhất trước."""
+        rows = self.conn.execute(
+            """
+            SELECT DISTINCT ON (r.source_id) r.source_id, r.payload, r.crawled_at
+            FROM raw.listing_raw r
+            WHERE r.source = %s
+              AND NOT EXISTS (SELECT 1 FROM raw.listing_raw d
+                              WHERE d.source = r.source AND d.source_id = r.source_id
+                                AND d.payload ? 'detail')
+            ORDER BY r.source_id, r.raw_id DESC
+            """,
+            (SOURCE,),
+        ).fetchall()
+        rows.sort(key=lambda r: r["crawled_at"], reverse=True)
+        self.logger.info("%s tin chưa có trang chi tiết, lấy tối đa %s", len(rows), self.detail_limit)
+        for r in rows[: self.detail_limit]:
+            jsonld = r["payload"]
+            yield scrapy.Request(jsonld["url"], callback=self.parse_detail,
+                                 cb_kwargs={"source_id": r["source_id"], "jsonld": jsonld})
 
     def _guard(self, response):
         try:
@@ -162,10 +192,10 @@ class Phongtro123Spider(scrapy.Spider):
 
         if not items:
             return
-        if n_new_on_page == 0 and page > 1:
+        if n_new_on_page == 0 and page > 1 and not self.all_pages:
             self.logger.info("Trang %s toàn tin đã có, dừng (nạp tăng dần)", page)
             return
-        if page < self.max_pages:
+        if self.max_pages is None or page < self.max_pages:
             yield scrapy.Request(
                 f"{LIST_URL}&page={page + 1}", cb_kwargs={"page": page + 1}
             )
@@ -173,6 +203,8 @@ class Phongtro123Spider(scrapy.Spider):
     def parse_detail(self, response, source_id: str, jsonld: dict):
         self._guard(response)
         detail = parse_detail(response.text)
+        if self.details_only:
+            self.run.fetched += 1
         payload = {"jsonld": jsonld, "detail": detail}
         if save_listing(self.conn, self.run.run_id, SOURCE, source_id, payload, url=response.url):
             self.run.new += 1
@@ -181,21 +213,27 @@ class Phongtro123Spider(scrapy.Spider):
         self.conn.commit()
 
 
-def run(max_pages: int = 2, detail_limit: int = 40) -> None:
+def run(max_pages: int | None = 2, detail_limit: int = 40,
+        all_pages: bool = False, details_only: bool = False) -> None:
     with db.connect() as conn, CrawlRun(conn, SOURCE) as crawl:
         process = CrawlerProcess()
-        process.crawl(
-            Phongtro123Spider, run=crawl, conn=conn, max_pages=max_pages, detail_limit=detail_limit
-        )
+        crawler = process.create_crawler(Phongtro123Spider)
+        process.crawl(crawler, run=crawl, conn=conn, max_pages=max_pages, detail_limit=detail_limit,
+                      all_pages=all_pages, details_only=details_only)
         process.start()
-        spider = next(iter(process.crawlers)).spider
-        if spider.blocked:
-            raise spider.blocked
+        if crawler.spider.blocked:
+            raise crawler.spider.blocked
+        errors = crawler.stats.get_value("downloader/exception_count", 0)
+        if crawl.fetched == 0 and errors:
+            # Mất mạng/DNS: Scrapy chỉ ghi log, ở đây báo lỗi để crawl_run = 'failed'
+            raise ConnectionError(f"{errors} request lỗi kết nối, không lấy được tin")
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Crawler Phongtro123 – Hà Nội")
     ap.add_argument("--max-pages", type=int, default=2)
     ap.add_argument("--detail-limit", type=int, default=40, help="số trang chi tiết tối đa mỗi lượt")
+    ap.add_argument("--all", action="store_true", help="quét đến trang cuối, không dừng ở tin đã có")
+    ap.add_argument("--details-only", action="store_true", help="chỉ lấy trang chi tiết còn thiếu")
     args = ap.parse_args()
-    run(args.max_pages, args.detail_limit)
+    run(None if args.all else args.max_pages, args.detail_limit, args.all, args.details_only)

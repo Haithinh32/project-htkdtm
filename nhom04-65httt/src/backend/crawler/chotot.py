@@ -3,7 +3,9 @@
 API không chính thức, có thể đổi bất kỳ lúc nào: luôn lưu bản thô trước khi xử lý.
 SĐT trên Chợ Tốt bị che; KHÔNG tìm cách lấy số đầy đủ.
 
-Chạy (từ src/backend):  python -m crawler.chotot --max-pages 2
+Chạy (từ src/backend):
+    python -m crawler.chotot --max-pages 2    # nạp tăng dần
+    python -m crawler.chotot --all            # lấy đến trang cuối
 """
 import argparse
 import time
@@ -68,12 +70,15 @@ def fetch_page(client: httpx.Client, offset: int) -> list[dict]:
     return resp.json().get("ads", [])
 
 
-def run(max_pages: int = 2) -> None:
+def run(max_pages: int | None = 2, all_pages: bool = False) -> None:
     headers = {"User-Agent": settings.user_agent, "Accept": "application/json"}
     with db.connect() as conn, CrawlRun(conn, SOURCE) as crawl, httpx.Client(
         headers=headers, timeout=20
     ) as client:
-        for page in range(max_pages):
+        page = -1
+        seen_in_run: set = set()
+        while max_pages is None or page + 1 < max_pages:
+            page += 1
             if page:
                 time.sleep(REQUEST_DELAY)
             try:
@@ -83,6 +88,12 @@ def run(max_pages: int = 2) -> None:
                 raise
             if not ads:
                 break
+            # API có thể trả lại cùng một trang khi vượt giới hạn offset -> dừng
+            page_ids = {ad.get("list_id") for ad in ads}
+            if page_ids <= seen_in_run:
+                print(f"[{SOURCE}] trang {page + 1} lặp lại, dừng")
+                break
+            seen_in_run |= page_ids
 
             n_new_on_page = 0
             for ad in ads:
@@ -100,7 +111,7 @@ def run(max_pages: int = 2) -> None:
             conn.commit()
 
             # Nạp tăng dần: tin sắp theo mới nhất (trừ tin ghim), cả trang đã có thì dừng
-            if n_new_on_page == 0 and page > 0:
+            if n_new_on_page == 0 and page > 0 and not all_pages:
                 print(f"[{SOURCE}] trang {page + 1} toàn tin đã có, dừng")
                 break
 
@@ -108,8 +119,9 @@ def run(max_pages: int = 2) -> None:
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Crawler Chợ Tốt – cho thuê Hà Nội")
     ap.add_argument("--max-pages", type=int, default=2)
+    ap.add_argument("--all", action="store_true", help="lấy đến trang cuối, không dừng ở tin đã có")
     args = ap.parse_args()
     try:
-        run(args.max_pages)
+        run(None if args.all else args.max_pages, all_pages=args.all)
     except BlockedError as e:  # CrawlRun đã ghi status = 'blocked'
         print(e)
