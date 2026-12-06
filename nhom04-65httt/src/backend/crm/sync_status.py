@@ -110,7 +110,7 @@ def sync_status_logs(conn, espo: EspoClient, brokers: Brokers, status_keys: dict
             ON CONFLICT (espo_lead_id, changed_at, to_status_key) DO NOTHING
         """, (item["leadId"], lead_poster(conn, espo, item["leadId"]), brokers.key(item.get("assignedUserId")),
               status_keys.get(item.get("fromStatus")), to_key,
-              int(changed_at.astimezone(VN_TZ).strftime("%Y%m%d")), changed_at, hours,
+              db.ensure_date_key(conn, changed_at.astimezone(VN_TZ).date()), changed_at, hours,
               item.get("toStatus") == "da_ky_gui"))
     db.set_state(conn, job, last)
 

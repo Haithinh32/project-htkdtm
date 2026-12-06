@@ -40,6 +40,20 @@ def execute(conn: psycopg.Connection, sql: str, params: Any = None) -> int:
         return cur.rowcount
 
 
+def ensure_date_key(conn: psycopg.Connection, d) -> int:
+    """Thêm ngày vào dw.dim_time nếu chưa có (như etl/load.py), trả về date_key yyyymmdd.
+    Cần vì môi giới đổi trạng thái lead cả vào ngày ETL không chạy."""
+    key = int(d.strftime("%Y%m%d"))
+    execute(conn, """
+        INSERT INTO dw.dim_time (date_key, full_date, day_of_week, iso_week, month, quarter, year, is_weekend)
+        SELECT %(k)s, d, EXTRACT(ISODOW FROM d), EXTRACT(WEEK FROM d), EXTRACT(MONTH FROM d),
+               EXTRACT(QUARTER FROM d), EXTRACT(YEAR FROM d), EXTRACT(ISODOW FROM d) IN (6, 7)
+        FROM (SELECT %(d)s::DATE AS d) x
+        ON CONFLICT DO NOTHING
+    """, {"k": key, "d": d})
+    return key
+
+
 def get_state(conn: psycopg.Connection, job: str) -> str | None:
     row = fetch_one(conn, "SELECT last_value FROM ops.job_state WHERE job = %s", (job,))
     return row["last_value"] if row else None

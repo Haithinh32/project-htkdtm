@@ -2,7 +2,8 @@
 
 - Mỗi chủ nhà (gộp theo dim_poster.owner_cluster_id) = đúng 1 lead. Ánh xạ lưu ở ops.crm_lead_map,
   nên chạy lại không tạo trùng. Nếu mất ánh xạ, tìm lại lead trong CRM theo phoneHash.
-- Lead mới: còn tin đang hiển thị, đăng trong NEW_LEAD_MAX_AGE_DAYS ngày gần nhất.
+- Lead mới: còn tin đang hiển thị, đăng trong NEW_LEAD_MAX_AGE_DAYS ngày tính đến ngày có dữ liệu
+  mới nhất. Tin không có ngày đăng (phần lớn Phongtro123) lấy ngày crawler thấy tin lần đầu.
 - Lead đã có: chỉ cập nhật điểm và thông tin tin đăng khi có lần chấm hoặc tin mới hơn;
   KHÔNG đụng trạng thái, người phụ trách, ghi chú của môi giới.
 - SĐT chỉ được giải mã (pgp_sym_decrypt) đúng lúc tạo lead mới.
@@ -27,7 +28,11 @@ TEAM_MAP_FILE = Path(__file__).with_name("team_map.json")
 MAX_URLS = 10
 
 CANDIDATE_SQL = """
-WITH cand AS (
+WITH ref AS (               -- ngày có dữ liệu mới nhất (crawler chạy hằng ngày thì = hôm nay)
+    SELECT coalesce(max(t.full_date), current_date) AS ref_date
+    FROM dw.fact_listing f
+    JOIN dw.dim_time t ON t.date_key = f.last_seen_date_key
+), cand AS (
     SELECT c.*, CASE WHEN c.owner_cluster_id IS NOT NULL THEN 'c' || c.owner_cluster_id
                      ELSE 'p' || c.poster_key END AS owner_key
     FROM ops.v_lead_candidates c
@@ -47,11 +52,11 @@ WITH cand AS (
            min(t.full_date)                                           AS first_posted,
            max(t.full_date) FILTER (WHERE f.is_active)                AS last_active_posted,
            max(f.updated_at)                                          AS listing_updated_at,
-           (array_agg(f.url ORDER BY f.posted_date_key DESC NULLS LAST)
+           (array_agg(f.url ORDER BY t.full_date DESC NULLS LAST, f.listing_key DESC)
                 FILTER (WHERE f.url IS NOT NULL))[1:%(max_urls)s]     AS urls
     FROM members m
     JOIN dw.fact_listing f ON f.poster_key = m.poster_key
-    LEFT JOIN dw.dim_time t ON t.date_key = f.posted_date_key
+    LEFT JOIN dw.dim_time t ON t.date_key = coalesce(f.posted_date_key, f.first_seen_date_key)
     GROUP BY m.owner_key
 ), latest AS (
     SELECT DISTINCT ON (m.owner_key) m.owner_key, l.ward_new, l.district_old,
@@ -60,7 +65,8 @@ WITH cand AS (
     JOIN dw.fact_listing f ON f.poster_key = m.poster_key
     LEFT JOIN dw.dim_location l ON l.location_key = f.location_key
     LEFT JOIN dw.dim_property_type pt ON pt.property_type_key = f.property_type_key
-    ORDER BY m.owner_key, f.posted_date_key DESC NULLS LAST, f.listing_key DESC
+    ORDER BY m.owner_key, coalesce(f.posted_date_key, f.first_seen_date_key) DESC NULLS LAST,
+             f.listing_key DESC
 )
 SELECT b.owner_key, b.poster_key, b.phone_hash, b.display_name, b.owner_score, b.reasons, b.scored_at,
        lst.listing_count, lst.first_posted, lst.last_active_posted, lst.urls,
@@ -69,9 +75,10 @@ SELECT b.owner_key, b.poster_key, b.phone_hash, b.display_name, b.owner_score, b
 FROM best b
 JOIN lst    ON lst.owner_key = b.owner_key
 JOIN latest ON latest.owner_key = b.owner_key
+CROSS JOIN ref
 LEFT JOIN ops.crm_lead_map map ON map.owner_key = b.owner_key
 WHERE (map.espo_lead_id IS NULL
-       AND lst.last_active_posted >= current_date - %(max_age)s)
+       AND lst.last_active_posted >= ref.ref_date - %(max_age)s)
    OR (map.espo_lead_id IS NOT NULL
        AND GREATEST(b.scored_at, lst.listing_updated_at) > map.last_pushed_at)
 ORDER BY b.owner_score DESC
@@ -153,8 +160,17 @@ class TeamResolver:
         self.team_map = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         self.ids = {t["name"]: t["id"] for t in espo.iter_all("Team", select=["id", "name"])} if self.team_map else {}
 
+    @staticmethod
+    def district_key(district_old: str | None) -> str:
+        """'Quận Cầu Giấy' / 'Huyện Gia Lâm' / 'Thị xã Sơn Tây' (như trong kho) -> 'Cầu Giấy'."""
+        name = (district_old or "").strip()
+        for prefix in ("Quận ", "Huyện ", "Thị xã "):
+            if name.startswith(prefix):
+                return name[len(prefix):]
+        return name
+
     def resolve(self, district_old: str | None) -> str | None:
-        name = self.team_map.get(district_old or "", self.team_map.get("*"))
+        name = self.team_map.get(self.district_key(district_old), self.team_map.get("*"))
         return self.ids.get(name) if name else None
 
 
