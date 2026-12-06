@@ -31,10 +31,11 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] 3 bảng Fact
 - [x] Bảng `ops`: `crawl_run`, `quality_log`, `etl_watermark`, `contact`, `phone_view_log`; view `v_lead_candidates`
 - [x] Chạy thử `docker compose up -d`, kiểm tra đủ bảng và extension
-- [ ] Thêm container EspoCRM (CSDL riêng) vào Docker Compose
-- [ ] Thêm container Superset vào Docker Compose
+- [x] Thêm container EspoCRM (CSDL riêng) vào Docker Compose
+- [x] Thêm container Superset vào Docker Compose
+- [x] README hướng dẫn chạy
 - [ ] Lộc đăng nhập được EspoCRM và Superset
-- [ ] Vẽ sơ đồ Star Schema cho báo cáo
+- [x] Vẽ sơ đồ Star Schema cho báo cáo ([star-schema.md](star-schema.md))
 - [ ] Cả 3 thành viên chạy được Docker Compose trên máy mình
 
 ## Phase 2 – Thu thập dữ liệu (Thịnh)
