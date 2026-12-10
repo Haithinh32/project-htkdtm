@@ -1,0 +1,9 @@
+{
+    "fields": {
+        "lead": "Lead",
+        "phoneHash": "Mã băm SĐT",
+        "ipAddress": "Địa chỉ IP",
+        "createdBy": "Người xem",
+        "createdAt": "Thời điểm"
+    }
+}

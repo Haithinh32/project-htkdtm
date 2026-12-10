@@ -1,0 +1,36 @@
+{
+    "view": "custom:views/dashlets/superset-dashboard",
+    "options": {
+        "fields": {
+            "title": {
+                "type": "varchar",
+                "required": true
+            },
+            "url": {
+                "type": "varchar",
+                "required": true,
+                "maxLength": 500
+            }
+        },
+        "defaults": {
+            "title": "Dashboard thị trường",
+            "url": "http://localhost:8088/superset/dashboard/thi-truong/?standalone=2"
+        },
+        "layout": [
+            {
+                "rows": [
+                    [
+                        {
+                            "name": "title"
+                        }
+                    ],
+                    [
+                        {
+                            "name": "url"
+                        }
+                    ]
+                ]
+            }
+        ]
+    }
+}

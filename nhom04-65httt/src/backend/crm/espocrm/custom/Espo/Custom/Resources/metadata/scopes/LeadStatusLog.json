@@ -1,0 +1,21 @@
+{
+    "entity": true,
+    "object": false,
+    "layouts": false,
+    "tab": false,
+    "acl": true,
+    "aclLevelList": [
+        "all",
+        "no"
+    ],
+    "aclActionList": [
+        "read"
+    ],
+    "customizable": false,
+    "importable": false,
+    "notifications": false,
+    "stream": false,
+    "disabled": false,
+    "module": "Custom",
+    "isCustom": true
+}

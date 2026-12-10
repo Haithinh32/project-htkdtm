@@ -1,0 +1,7 @@
+[
+    {
+        "route": "/Lead/:id/revealPhone",
+        "method": "post",
+        "actionClassName": "Espo\\Custom\\Api\\Lead\\RevealPhone"
+    }
+]

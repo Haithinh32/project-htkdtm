@@ -1,0 +1,22 @@
+{
+    "entity": true,
+    "object": false,
+    "layouts": true,
+    "tab": true,
+    "acl": true,
+    "aclLevelList": [
+        "all",
+        "team",
+        "no"
+    ],
+    "aclActionList": [
+        "read"
+    ],
+    "customizable": false,
+    "importable": false,
+    "notifications": false,
+    "stream": false,
+    "disabled": false,
+    "module": "Custom",
+    "isCustom": true
+}
