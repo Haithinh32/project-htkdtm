@@ -105,9 +105,19 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] So sánh độ bao phủ trước và sau cải tiến
 - [x] Xây dựng evaluate_price.py để đánh giá kết quả
 - [x] Đối chiếu kết quả bóc tách với giá trong DW
-- [ ] Kiểm thử hồi quy toàn bộ module AI sau commit 09
+- [x] Kiểm thử hồi quy toàn bộ module AI sau commit 09
 - [ ] Phân tích 89 trường hợp giá không khớp với DW
-- [ ] Chuẩn hóa đầu ra theo hợp đồng API AI - ETL
+- [x] Chuẩn hóa đầu ra theo hợp đồng API AI - ETL
+  - [x] Xây dựng module api_contract.py
+  - [x] Chuẩn hóa 4 mã loại hình bất động sản
+  - [x] Kết hợp tiêu đề và nội dung tin đăng
+  - [x] Kiểm tra kiểu dữ liệu đầu ra
+  - [x] Loại bỏ các trường ngoài hợp đồng API
+  - [x] Kiểm thử tương thích ngược với Regex
+  - [x] Bổ sung 21 trường hợp kiểm thử
+  - [x] Kiểm thử hồi quy toàn bộ module AI
+  - [x] Thực nghiệm trên 9.630 tin đăng
+
 - [ ] Hoàn thiện nhận diện loại hình và số phòng ngủ
 
 #### Tầng 2 – Xử lý ngôn ngữ tự nhiên
