@@ -429,6 +429,63 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Đánh giá trên tập test độc lập
 - [ ] So sánh Logistic Regression với baseline
 
+
+#### Commit 20 - Đánh giá và so sánh mô hình Owner Score
+
+- [x] Xây dựng evaluate_owner_models.py
+  - [x] Xây dựng cơ chế khôi phục tập test từ split.json
+  - [x] Xây dựng kiểm tra fingerprint của manifest
+  - [x] Xây dựng kiểm tra fingerprint của tập gold
+  - [x] Xây dựng kiểm tra fingerprint của tập nhãn yếu
+  - [x] Xây dựng kiểm tra tính toàn vẹn train/test
+  - [x] Xây dựng kiểm tra trùng lặp cụm người đăng
+  - [x] Xây dựng kiểm tra rò rỉ nhãn yếu
+  - [x] Xây dựng kiểm tra phiên bản scikit-learn
+  - [x] Xây dựng kiểm tra metadata mô hình
+  - [x] Xây dựng chức năng đọc mô hình Joblib
+
+- [x] Xây dựng chương trình tính chỉ số đánh giá
+  - [x] Accuracy
+  - [x] Precision theo từng lớp
+  - [x] Recall theo từng lớp
+  - [x] F1-score theo từng lớp
+  - [x] Macro Precision
+  - [x] Macro Recall
+  - [x] Macro F1
+  - [x] Classification Coverage
+  - [x] Classified-only Accuracy
+  - [x] Confusion Matrix
+  - [x] Xử lý dự đoán unclassified
+  - [x] Xử lý tập đánh giá thiếu lớp
+
+- [x] Xây dựng chương trình so sánh
+  - [x] So sánh Baseline với LR1
+  - [x] So sánh Baseline với LR1B
+  - [x] So sánh Baseline với LR2
+  - [x] Xây dựng phép so sánh ảnh hưởng company_ad
+  - [x] Xây dựng phép so sánh ảnh hưởng nhãn yếu
+  - [x] Xây dựng chức năng đánh giá theo nguồn
+  - [x] Phân tích ngưỡng tin cậy 0,5
+  - [x] Phân tích ngưỡng tin cậy 0,7
+  - [x] Phân tích ngưỡng tin cậy 0,9
+  - [x] Xây dựng chức năng xuất báo cáo JSON
+
+- [x] Xây dựng 18 trường hợp kiểm thử
+- [x] Chạy thành công chương trình đánh giá trong Docker
+- [x] Đánh giá 4 mô hình trên 12 mẫu test giả lập
+- [x] Thực hiện 5 phép so sánh mô hình
+- [x] Kiểm tra điều kiện huấn luyện thực tế
+- [x] Xác nhận 277 ứng viên nhãn yếu
+- [ ] Xác nhận kết quả pytest
+- [ ] Xác nhận kiểm thử End-to-End
+- [ ] Kiểm thử hồi quy toàn bộ Owner Score
+- [ ] Hoàn thiện tập nhãn thủ công
+- [ ] Huấn luyện trên dữ liệu thật
+- [ ] Đánh giá trên tập test thực tế
+- [ ] Kiểm chứng hiệu quả của nhãn yếu
+- [ ] Xác nhận Logistic Regression tốt hơn baseline
+- [ ] Lựa chọn mô hình và ngưỡng bằng validation độc lập
+
 - [ ] Xác nhận kiểm thử hồi quy toàn bộ module AI
 - [ ] Thống nhất quy tắc gán nhãn với nhóm
 - [ ] Triển khai Label Studio
@@ -862,6 +919,87 @@ File owner_weak.json đã được xuất thành công.
 - Chưa so sánh chất lượng với Keyword Baseline.
 - Chưa có file mô hình thực tế.
 - Nguyên nhân lỗi import SciPy trên Windows chưa được xác định.
+
+
+#### Kết quả thực nghiệm Commit 20 - Đánh giá Owner Score
+
+**Môi trường thực nghiệm:**
+
+- Docker Linux.
+- Python 3.11.
+- Docker Image: htkdtm-owner-ml:local.
+
+**Dữ liệu thử nghiệm:**
+
+- 48 mẫu giả lập.
+- 36 mẫu train.
+- 12 mẫu test.
+- Mỗi lớp có 3 mẫu test.
+- 8 mẫu nhãn yếu giả lập bổ sung cho LR2.
+- 4 mô hình được đánh giá.
+- 5 phép so sánh mô hình.
+- Thời gian chạy demo: 0,0492 giây.
+
+**Kết quả đánh giá trên dữ liệu giả lập:**
+
+| Chỉ tiêu | Baseline | LR1 | LR1B | LR2 |
+|---|---:|---:|---:|---:|
+| Số mẫu test | 12 | 12 | 12 | 12 |
+| Dự đoán đúng | 12 | 12 | 12 | 12 |
+| Accuracy | 100% | 100% | 100% | 100% |
+| Macro Precision | 100% | 100% | 100% | 100% |
+| Macro Recall | 100% | 100% | 100% | 100% |
+| Macro F1 | 100% | 100% | 100% | 100% |
+| Coverage | 100% | 100% | 100% | 100% |
+
+**Kết quả phân tích ngưỡng tin cậy:**
+
+| Ngưỡng | LR1 | LR1B | LR2 |
+|---|---:|---:|---:|
+| 0,5 | 100% | 100% | 100% |
+| 0,7 | 100% | 100% | 100% |
+| 0,9 | 100% | 100% | 100% |
+
+Các giá trị trong bảng là Classification Coverage
+trên tập dữ liệu giả lập.
+
+**Kết quả so sánh:**
+
+- Chênh lệch Accuracy giữa các mô hình: 0 điểm phần trăm.
+- Chênh lệch Macro F1: 0 điểm phần trăm.
+- Chênh lệch Coverage: 0 điểm phần trăm.
+- Chưa chứng minh được ưu thế của Logistic Regression.
+- Chưa chứng minh được hiệu quả bổ sung nhãn yếu.
+
+**Kiểm tra điều kiện huấn luyện thực tế:**
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Cụm dành cho gán nhãn thủ công | 200 |
+| Nhãn thủ công đã xác nhận | 0 |
+| Ứng viên nhãn yếu | 277 |
+| Số nhãn tối thiểu mỗi lớp để chạy pilot | 5 |
+| owner_gold.json tồn tại | False |
+| Đủ điều kiện huấn luyện pilot | False |
+| Đủ điều kiện huấn luyện LR2 | False |
+| Mô hình thực tế đã huấn luyện | 0 |
+
+**Nhận xét:**
+
+- Hoàn thành chương trình đánh giá và so sánh mô hình.
+- Hoàn thành thực nghiệm kỹ thuật trên dữ liệu giả lập.
+- Chương trình hoạt động trong môi trường Docker Linux.
+- Các chỉ số đánh giá được tổng hợp theo đúng cấu trúc.
+- Cơ chế kiểm tra điều kiện huấn luyện hoạt động đúng.
+
+**Hạn chế:**
+
+- Dữ liệu giả lập có đặc điểm phân lớp rõ ràng.
+- Chưa có tập nhãn thủ công thực tế.
+- Chưa đánh giá được chất lượng mô hình trên dữ liệu thật.
+- Chưa kiểm chứng hiệu quả của nhãn yếu.
+- Chưa lựa chọn được ngưỡng tin cậy triển khai.
+- Không sử dụng mô hình demo cho dữ liệu thực tế.
 
 
 ## Phase 5 – CRM EspoCRM (Lộc)
