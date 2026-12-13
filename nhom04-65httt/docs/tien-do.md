@@ -510,14 +510,84 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 ### 4.4. Tích hợp AI với hệ thống
 
-- [ ] Xây dựng API FastAPI POST /extract
-- [ ] Xây dựng API FastAPI POST /score
-- [ ] Đảm bảo tương thích với docs/api-ai.md
-- [ ] Đóng gói service AI trong Docker Compose
-- [ ] Kiểm thử kết nối AI với ETL
-- [ ] Ghi phiên bản mô hình vào dim_model
-- [ ] Kiểm thử luồng AI - ETL - Data Warehouse - CRM
-- [ ] Hoàn thiện tài liệu triển khai module AI
+
+#### Commit 21 - Xây dựng AI Service bằng FastAPI
+
+- [x] Xây dựng api_schemas.py
+  - [x] ExtractRequest
+  - [x] ExtractResponse
+  - [x] ScoreFeatures
+  - [x] ScoreRequest
+  - [x] ScoreResponse
+  - [x] HealthResponse
+  - [x] Kiểm tra kiểu dữ liệu nghiêm ngặt
+  - [x] Hỗ trợ giá trị null
+  - [x] Giới hạn số lượng tiêu đề
+  - [x] Giới hạn độ dài văn bản
+
+- [x] Xây dựng model_registry.py
+  - [x] Chế độ Keyword Baseline mặc định
+  - [x] Hỗ trợ tải Logistic Regression
+  - [x] Hỗ trợ LR1, LR1B và LR2
+  - [x] Kiểm tra metadata mô hình
+  - [x] Kiểm tra phiên bản thư viện
+  - [x] Kiểm tra trùng lặp nhóm train/test
+  - [x] Fingerprint định danh phiên bản triển khai
+  - [x] Xử lý cấu hình mô hình không hợp lệ
+
+- [x] Xây dựng main.py
+  - [x] Khởi tạo ứng dụng FastAPI
+  - [x] Quản lý vòng đời ứng dụng
+  - [x] GET /health
+  - [x] POST /extract
+  - [x] POST /score
+  - [x] Swagger UI
+  - [x] OpenAPI Schema
+
+- [x] Tích hợp pipeline bóc tách thông tin
+  - [x] Regex
+  - [x] Underthesea
+  - [x] Evidence Validation cục bộ
+  - [x] Chuẩn hóa bốn trường theo hợp đồng ETL
+  - [x] Kiểm tra giới hạn kiểu dữ liệu DW
+  - [x] Bổ sung che số điện thoại
+  - [x] Không trả thông tin cá nhân ngoài hợp đồng
+
+- [x] Tích hợp Owner Score
+  - [x] Sử dụng Keyword Baseline
+  - [x] Xây dựng cơ chế tải Logistic Regression
+  - [x] Trả kết quả null khi baseline thiếu căn cứ
+  - [x] Trả Owner Score từ 0 đến 100
+  - [x] Trả lý do dự đoán
+  - [x] Trả tên và phiên bản mô hình
+
+- [x] Xử lý lỗi HTTP 422
+- [x] Xử lý lỗi HTTP 503
+- [x] Không trả nội dung nhạy cảm trong thông báo lỗi
+- [x] Cập nhật requirements.txt
+- [x] Bổ sung httpx
+- [x] Xây dựng bộ kiểm thử API
+- [x] Build Docker Image htkdtm-ai-api:local
+- [x] Kiểm thử API
+- [x] Kiểm thử hồi quy toàn bộ AI
+- [x] Xác nhận khởi động Uvicorn
+- [x] Kiểm tra GET /health
+- [x] Kiểm tra POST /extract
+- [x] Kiểm tra POST /score
+- [x] Kiểm tra Swagger UI
+- [x] Cập nhật docs/api-ai.md
+
+Các nội dung còn phụ thuộc:
+
+- [ ] Hoàn thiện gán nhãn thủ công
+- [ ] Huấn luyện Logistic Regression thực tế
+- [ ] Đánh giá mô hình trên dữ liệu thật
+- [ ] Lựa chọn mô hình bằng validation độc lập
+- [ ] Triển khai Logistic Regression thực tế
+- [ ] Tích hợp Docker Compose với ETL
+- [ ] Kiểm thử End-to-End với PostgreSQL
+- [ ] Tích hợp Gemini thật nếu đủ điều kiện
+
 
 ### 4.5. Kết quả thực nghiệm
 
@@ -1001,6 +1071,72 @@ trên tập dữ liệu giả lập.
 - Chưa lựa chọn được ngưỡng tin cậy triển khai.
 - Không sử dụng mô hình demo cho dữ liệu thực tế.
 
+
+#### Kết quả thực nghiệm Commit 21 - FastAPI AI Service
+
+**Môi trường thực nghiệm:**
+
+- Docker Linux.
+- Python 3.11.
+- FastAPI.
+- Uvicorn.
+- Pydantic.
+- Docker Image: htkdtm-ai-api:local.
+- API Version: 0.1.0.
+- Địa chỉ phát triển: http://127.0.0.1:8001.
+
+**Kết quả kiểm thử:**
+
+| Hạng mục | Kết quả |
+|---|---|
+| Build Docker Image | PASS |
+| Khởi động AI Service | PASS |
+| GET /health | PASS |
+| POST /extract | PASS |
+| POST /score | PASS |
+| Phân loại bốn nhóm người đăng | PASS |
+| Từ chối phân loại khi thiếu căn cứ | PASS |
+| Kiểm tra dữ liệu đầu vào | PASS |
+| Xử lý lỗi API | PASS |
+| Swagger UI | PASS |
+| Kiểm thử tự động | PASS |
+| Kiểm thử hồi quy | PASS |
+
+**Cấu hình mô hình hiện tại:**
+
+| Thông số | Giá trị |
+|---|---|
+| Service | htkdtm-ai |
+| API Version | 0.1.0 |
+| Extraction Mode | M3_verified_local |
+| Score Mode | baseline |
+| Model Name | owner_score_baseline |
+| Model Version | 0.1 |
+| Trained Model Loaded | False |
+| Gemini Enabled | False |
+
+**Kết quả đạt được:**
+
+- Hoàn thành đóng gói các module AI thành HTTP API.
+- Đảm bảo cấu trúc phản hồi tương thích hợp đồng ETL.
+- Hỗ trợ bóc tách bốn trường thông tin tin đăng.
+- Hỗ trợ phân loại bốn nhóm người đăng.
+- Hỗ trợ tính Owner Score và giải thích kết quả.
+- Không ép phân loại khi baseline thiếu căn cứ.
+- Xây dựng cơ chế quản lý và tải mô hình Logistic Regression.
+- Đảm bảo kiểm tra kiểu dữ liệu đầu vào.
+- Hạn chế lộ thông tin cá nhân trong phản hồi và lỗi API.
+- Xây dựng tài liệu API tự động bằng Swagger.
+- Khắc phục trở ngại thực thi Machine Learning trên Windows
+  bằng môi trường Docker Linux.
+
+**Hạn chế:**
+
+- Chưa có mô hình Logistic Regression huấn luyện thực tế.
+- Chưa tích hợp Gemini API thật.
+- Chưa kiểm thử tích hợp trực tiếp với ETL.
+- Chưa kiểm thử ghi kết quả Owner Score vào PostgreSQL.
+- Chưa đánh giá hiệu năng API dưới tải lớn.
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái

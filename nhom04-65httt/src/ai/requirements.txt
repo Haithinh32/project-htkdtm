@@ -1,6 +1,7 @@
+
 fastapi
 uvicorn
-pydantic
+pydantic>=2,<3
 pandas
 numpy
 scikit-learn
@@ -10,3 +11,4 @@ python-dotenv
 pytest
 psycopg[binary]==3.2.3
 underthesea==9.5.0
+httpx
