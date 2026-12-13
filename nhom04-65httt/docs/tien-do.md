@@ -379,6 +379,56 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Hoàn thiện tập nhãn thủ công
 - [ ] Huấn luyện Logistic Regression
 
+
+#### Commit 19 - Huấn luyện Logistic Regression
+
+- [x] Xây dựng owner_model.py
+  - [x] Xây dựng Logistic Regression đa lớp
+  - [x] Xây dựng LR1 với 24 đặc trưng
+  - [x] Xây dựng LR1B với 22 đặc trưng
+  - [x] Xây dựng LR2 kết hợp nhãn yếu
+  - [x] Áp dụng VarianceThreshold
+  - [x] Áp dụng StandardScaler
+  - [x] Chỉ fit preprocessing trên train chính
+  - [x] Xử lý mất cân bằng lớp
+  - [x] Giới hạn trọng số nhãn yếu
+  - [x] Tính xác suất của 4 nhóm
+  - [x] Tính Owner Score
+  - [x] Giải thích kết quả dự đoán
+  - [x] Quản lý phiên bản mô hình
+
+- [x] Xây dựng train_owner_model.py
+  - [x] Xây dựng kiểm tra dữ liệu manifest
+  - [x] Xây dựng kiểm tra nhãn thủ công
+  - [x] Xây dựng kiểm tra schema nhãn yếu
+  - [x] Xây dựng điều kiện tối thiểu của 4 lớp
+  - [x] Chia train/test theo cụm người đăng
+  - [x] Phân tầng theo lớp
+  - [x] Cố định random seed
+  - [x] Xây dựng cơ chế chống rò rỉ dữ liệu
+  - [x] Xây dựng cơ chế lưu fingerprint
+  - [x] Xây dựng chức năng lưu mô hình bằng Joblib
+  - [x] Xây dựng chức năng xuất báo cáo huấn luyện
+
+- [x] Phát hiện lỗi import SciPy trên Windows
+- [x] Thử nghiệm hai phiên bản SciPy
+- [x] Kiểm tra bằng môi trường ảo độc lập
+- [x] Xây dựng môi trường Machine Learning trên Docker Linux
+- [x] Huấn luyện thành công 3 cấu hình trên dữ liệu giả lập
+- [x] Kiểm chứng cơ chế lọc đặc trưng
+- [x] Kiểm chứng cơ chế cân bằng trọng số
+- [x] Kiểm chứng cách tính Owner Score
+- [x] Xây dựng 19 trường hợp kiểm thử
+- [ ] Xác nhận kết quả pytest
+- [ ] Kiểm thử hồi quy toàn bộ module AI
+- [ ] Xác nhận lưu và đọc lại Joblib
+- [ ] Kiểm tra điều kiện huấn luyện thực tế
+- [ ] Hoàn thành tập nhãn thủ công
+- [ ] Huấn luyện mô hình trên dữ liệu thật
+- [ ] Lưu mô hình được huấn luyện thực tế
+- [ ] Đánh giá trên tập test độc lập
+- [ ] So sánh Logistic Regression với baseline
+
 - [ ] Xác nhận kiểm thử hồi quy toàn bộ module AI
 - [ ] Thống nhất quy tắc gán nhãn với nhóm
 - [ ] Triển khai Label Studio
@@ -748,6 +798,70 @@ File owner_weak.json đã được xuất thành công.
 - Chưa đánh giá Precision, Recall và F1 thực tế.
 - company_ad phụ thuộc nguồn dữ liệu.
 - Chưa sử dụng nội dung RAW đầy đủ.
+
+
+#### Kết quả thực nghiệm Commit 19 - Logistic Regression
+
+**Môi trường thực nghiệm:**
+
+- Docker Linux.
+- Python 3.11.
+- SciPy 1.16.3.
+- Scikit-learn.
+- Docker Image: htkdtm-owner-ml:local.
+
+**Dữ liệu thử nghiệm:**
+
+- 48 mẫu giả lập thuộc 4 lớp.
+- 36 mẫu train.
+- 12 mẫu test.
+- 8 mẫu nhãn yếu giả lập bổ sung cho LR2.
+- Random seed: 42.
+
+| Chỉ tiêu | LR1 | LR1B | LR2 |
+|---|---:|---:|---:|
+| Đặc trưng đầu vào | 24 | 22 | 22 |
+| Đặc trưng giữ lại | 11 | 10 | 10 |
+| Đặc trưng bị loại | 13 | 12 | 12 |
+| Mẫu train chính | 36 | 36 | 36 |
+| Mẫu nhãn yếu | 0 | 0 | 8 |
+| Tổng mẫu train | 36 | 36 | 44 |
+| Số vòng lặp hội tụ | 12 | 11 | 12 |
+| Accuracy giả lập | 100% | 100% | 100% |
+| Macro F1 giả lập | 100% | 100% | 100% |
+
+**Kiểm chứng trọng số LR2:**
+
+- Số mẫu môi giới trong train: 17.
+- Trọng số cơ sở mỗi mẫu nhãn yếu: 0,25.
+- Tổng trọng số cơ sở nhãn yếu: 2,0.
+- Tổng trọng số hiệu dụng của mỗi lớp: 9,0.
+
+**Kết quả dự đoán minh họa:**
+
+| Mô hình | Nhóm dự đoán | Owner Score |
+|---|---|---:|
+| LR1 | van_hanh_mini | 0,96 |
+| LR1B | van_hanh_mini | 1,12 |
+| LR2 | van_hanh_mini | 0,88 |
+
+**Nhận xét:**
+
+- Cả ba cấu hình Logistic Regression hội tụ thành công.
+- VarianceThreshold loại bỏ đặc trưng không có phương sai.
+- StandardScaler hoạt động trên dữ liệu huấn luyện.
+- Cơ chế kiểm soát trọng số nhãn yếu hoạt động đúng.
+- Chương trình trả xác suất, Owner Score và lý do dự đoán.
+- Docker Linux cung cấp môi trường thực thi thay thế Windows.
+
+**Hạn chế:**
+
+- Kết quả chỉ được xác nhận trên dữ liệu giả lập.
+- Chưa huấn luyện trên dữ liệu thật.
+- Chưa chứng minh hiệu quả của nhãn yếu.
+- Chưa so sánh chất lượng với Keyword Baseline.
+- Chưa có file mô hình thực tế.
+- Nguyên nhân lỗi import SciPy trên Windows chưa được xác định.
 
 
 ## Phase 5 – CRM EspoCRM (Lộc)
