@@ -1,0 +1,127 @@
+"""Gọi API AI của phase 4 (POST /extract, POST /score). Hợp đồng: docs/api-ai.md.
+
+- AI_API_URL trống -> bỏ qua (ETL vẫn chạy, chưa có Owner Score).
+- API lỗi/timeout -> ghi cảnh báo và bỏ qua, KHÔNG làm hỏng lượt ETL.
+- SĐT luôn được che thành [SĐT] trước khi gửi đi.
+"""
+import json
+import logging
+
+import httpx
+
+from config import settings
+from etl.normalize import parse_area, parse_price
+from etl.phone import mask_phone
+from etl.transform import ListingRecord
+
+log = logging.getLogger(__name__)
+
+PROPERTY_TYPE_CODES = {"nha_nguyen_can": 1, "chung_cu": 2, "can_ho_mini": 3, "phong_tro": 4}
+GROUPS = {"chinh_chu", "moi_gioi", "pass_phong", "van_hanh_mini"}
+MAX_TEXTS_PER_POSTER = 5
+
+
+class AIClient:
+    def __init__(self, base_url: str | None = None, transport: httpx.BaseTransport | None = None):
+        self.base_url = (settings.ai_api_url if base_url is None else base_url).rstrip("/")
+        self.enabled = bool(self.base_url)
+        self._client = (
+            httpx.Client(base_url=self.base_url, timeout=30, transport=transport)
+            if self.enabled else None
+        )
+        self.failures = 0
+
+    def _post(self, path: str, body: dict) -> dict | None:
+        if not self.enabled:
+            return None
+        try:
+            resp = self._client.post(path, json=body)
+            resp.raise_for_status()
+            return resp.json()
+        except (httpx.HTTPError, ValueError) as e:
+            self.failures += 1
+            log.warning("AI API %s lỗi: %s", path, e)
+            return None
+
+    # ------------------------------------------------------------ /extract
+    def fill_missing(self, rec: ListingRecord) -> bool:
+        """Chỉ gọi khi tin thiếu giá, diện tích hoặc loại hình; chỉ điền trường còn trống."""
+        if not self.enabled or (rec.price_vnd and rec.area_m2 and rec.property_type_key):
+            return False
+        out = self._post("/extract", {
+            "source": rec.source,
+            "title": mask_phone(rec.title),
+            "text": mask_phone(rec.description),
+        })
+        if not out:
+            return False
+        if rec.price_vnd is None:
+            rec.price_vnd = parse_price(out.get("price_vnd"))
+        if rec.area_m2 is None:
+            rec.area_m2 = parse_area(out.get("area_m2"))
+        if rec.property_type_key is None:
+            rec.property_type_key = PROPERTY_TYPE_CODES.get(out.get("property_type"))
+        if rec.bedrooms is None and isinstance(out.get("bedrooms"), int):
+            rec.bedrooms = out["bedrooms"]
+        if rec.price_vnd and rec.area_m2:
+            rec.price_per_m2 = round(rec.price_vnd / rec.area_m2, 2)
+        return True
+
+    # ------------------------------------------------------------ /score
+    def score_posters(self, conn, poster_keys: list[int]) -> int:
+        """Chấm Owner Score cho các người đăng; ghi fact_owner_score + dim_poster.poster_group."""
+        if not self.enabled or not poster_keys:
+            return 0
+        n = 0
+        for row in conn.execute(
+            """
+            SELECT p.poster_key, s.code AS source, p.n_listings, p.n_locations, p.n_property_types,
+                   p.source_active_ads, p.is_company_ad,
+                   (SELECT array_agg(t ORDER BY t) FROM (
+                        SELECT f.title AS t FROM dw.fact_listing f
+                        WHERE f.poster_key = p.poster_key
+                        ORDER BY f.updated_at DESC LIMIT %(k)s) x) AS titles
+            FROM dw.dim_poster p
+            JOIN dw.dim_source s ON s.source_key = p.source_key
+            WHERE p.poster_key = ANY(%(keys)s)
+            """,
+            {"keys": poster_keys, "k": MAX_TEXTS_PER_POSTER},
+        ).fetchall():
+            out = self._post("/score", {
+                "poster_key": row["poster_key"],
+                "source": row["source"],
+                "features": {
+                    "n_listings": row["n_listings"],
+                    "n_locations": row["n_locations"],
+                    "n_property_types": row["n_property_types"],
+                    "source_active_ads": row["source_active_ads"],
+                    "is_company_ad": row["is_company_ad"],
+                },
+                "texts": [mask_phone(t) for t in (row["titles"] or [])],
+            })
+            if not out or out.get("predicted_group") not in GROUPS or "owner_score" not in out:
+                continue
+            model_key = conn.execute(
+                """
+                INSERT INTO dw.dim_model (name, version) VALUES (%s, %s)
+                ON CONFLICT (name, version) DO UPDATE SET name = EXCLUDED.name
+                RETURNING model_key
+                """,
+                (out.get("model_name", "owner_score"), str(out.get("model_version", "unknown"))),
+            ).fetchone()["model_key"]
+            conn.execute(
+                """
+                INSERT INTO dw.fact_owner_score
+                    (poster_key, model_key, scored_date_key, owner_score, predicted_group, reasons)
+                VALUES (%s, %s, to_char(now() AT TIME ZONE 'Asia/Ho_Chi_Minh', 'YYYYMMDD')::int,
+                        %s, %s, %s::jsonb)
+                """,
+                (row["poster_key"], model_key, max(0, min(100, float(out["owner_score"]))),
+                 out["predicted_group"], json.dumps(out.get("reasons", []), ensure_ascii=False)),
+            )
+            conn.execute(
+                "UPDATE dw.dim_poster SET poster_group = %s WHERE poster_key = %s",
+                (out["predicted_group"], row["poster_key"]),
+            )
+            n += 1
+        return n

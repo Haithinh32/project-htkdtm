@@ -1,0 +1,50 @@
+import json
+
+import httpx
+
+from etl.ai_client import AIClient
+from etl.normalize import CAN_HO_MINI
+from etl.transform import ListingRecord
+
+
+def make_client(handler):
+    return AIClient(base_url="http://ai.test", transport=httpx.MockTransport(handler))
+
+
+def test_tat_khi_chua_cau_hinh():
+    ai = AIClient(base_url="")
+    rec = ListingRecord(source="chotot", source_id="1", title="x")
+    assert not ai.enabled and not ai.fill_missing(rec)
+
+
+def test_fill_missing_chi_dien_truong_trong_va_che_sdt():
+    sent = {}
+
+    def handler(request):
+        sent.update(json.loads(request.content))
+        return httpx.Response(200, json={"price_vnd": 9_999_999, "area_m2": 30,
+                                         "property_type": "can_ho_mini", "bedrooms": 1})
+
+    rec = ListingRecord(source="phongtro123", source_id="1", title="Phòng đẹp LH 0912345678",
+                        description="Gọi 0987.654.321", price_vnd=3_000_000)
+    assert make_client(handler).fill_missing(rec)
+    assert rec.price_vnd == 3_000_000                 # đã có -> giữ nguyên
+    assert rec.area_m2 == 30 and rec.property_type_key == CAN_HO_MINI and rec.bedrooms == 1
+    assert rec.price_per_m2 == 100_000
+    assert "0912345678" not in json.dumps(sent) and "[SĐT]" in sent["title"]
+    assert sent["text"] == "Gọi [SĐT]"
+
+
+def test_khong_goi_khi_du_truong():
+    def handler(request):
+        raise AssertionError("không được gọi API")
+
+    rec = ListingRecord(source="chotot", source_id="1", price_vnd=1, area_m2=20, property_type_key=4)
+    assert not make_client(handler).fill_missing(rec)
+
+
+def test_api_loi_khong_lam_hong_etl():
+    ai = make_client(lambda request: httpx.Response(500))
+    rec = ListingRecord(source="chotot", source_id="1", title="x")
+    assert not ai.fill_missing(rec)
+    assert ai.failures == 1 and rec.area_m2 is None

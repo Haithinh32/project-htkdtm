@@ -1,0 +1,156 @@
+"""Biến các phiên bản thô của một tin (raw.listing_raw) thành một bản ghi chuẩn.
+
+Không đụng CSDL: dễ kiểm thử. load.py lo phần ghi vào kho.
+"""
+import re
+from dataclasses import dataclass, field
+from datetime import datetime
+
+from etl.address import Location, district_from_text, normalize_location
+from etl.clean import clean_text, fold, is_hanoi
+from etl.normalize import (area_from_description, classify_property_type, parse_area,
+                           parse_posted_at, parse_price, price_per_m2)
+from etl.phone import extract_phones, normalize_phone
+
+BEDROOM_RE = re.compile(r"(\d{1,2})\s*(?:pn|phong ngu)\b")
+
+# Lý do loại tin (ghi vào ops.quality_log)
+MISSING_PRICE = "missing_price"
+OUT_OF_HANOI = "out_of_hanoi"
+
+
+UNKNOWN_WARD = "Chưa xác định"
+
+
+def _hanoi_location(address, ward_hint=None, district_hint=None) -> Location | None:
+    """Tin ở Hà Nội: chuẩn hóa phường; không ra phường nhưng biết quận cũ thì để 'Chưa xác định'."""
+    loc = normalize_location(address, ward_hint=ward_hint, district_hint=district_hint)
+    if loc is None and district_hint:
+        loc = Location("Hà Nội", UNKNOWN_WARD, district_hint, None, None)
+    return loc
+
+
+@dataclass
+class PosterInfo:
+    source_poster_id: str | None = None
+    display_name: str | None = None
+    source_active_ads: int | None = None
+    is_company_ad: bool | None = None
+
+
+@dataclass
+class ListingRecord:
+    source: str
+    source_id: str
+    url: str | None = None
+    title: str | None = None
+    description: str | None = None
+    price_vnd: int | None = None
+    area_m2: float | None = None
+    area_from_text: bool = False
+    price_per_m2: float | None = None
+    bedrooms: int | None = None
+    n_images: int | None = None
+    property_type_key: int | None = None
+    posted_at: datetime | None = None
+    location: Location | None = None
+    phones: list[str] = field(default_factory=list)   # E.164, CHỈ dùng để băm/mã hóa
+    poster: PosterInfo = field(default_factory=PosterInfo)
+    reject_reason: str | None = None
+
+    @property
+    def primary_phone(self) -> str | None:
+        return self.phones[0] if self.phones else None
+
+
+def _bedrooms(*texts: str | None) -> int | None:
+    for t in texts:
+        m = BEDROOM_RE.search(fold(t))
+        if m and 0 < int(m.group(1)) <= 20:
+            return int(m.group(1))
+    return None
+
+
+def _finish(rec: ListingRecord, area_raw, extra_text_for_area: str | None,
+            in_hanoi: bool) -> ListingRecord:
+    rec.area_m2 = parse_area(area_raw)
+    if rec.area_m2 is None:
+        rec.area_m2 = area_from_description(f"{rec.title or ''}\n{extra_text_for_area or ''}")
+        rec.area_from_text = rec.area_m2 is not None
+    rec.price_per_m2 = price_per_m2(rec.price_vnd, rec.area_m2)
+    if rec.price_vnd is None:
+        rec.reject_reason = MISSING_PRICE
+    elif not in_hanoi:
+        rec.reject_reason = OUT_OF_HANOI
+    return rec
+
+
+def from_phongtro123(source_id: str, versions: list[dict]) -> ListingRecord:
+    """versions: payload các phiên bản, cũ -> mới. Lấy JSON-LD mới nhất + chi tiết mới nhất."""
+    jsonld, detail = {}, {}
+    for p in versions:
+        if "jsonld" in p:
+            jsonld = p["jsonld"]
+            detail = p.get("detail") or detail
+        else:
+            jsonld = p
+    address = (jsonld.get("address") or {}).get("streetAddress")
+    breadcrumb = detail.get("breadcrumb") or []
+
+    rec = ListingRecord(source="phongtro123", source_id=source_id, url=jsonld.get("url"))
+    rec.title = clean_text(detail.get("title") or jsonld.get("name"))
+    rec.description = clean_text(detail.get("description") or jsonld.get("description"))
+    rec.price_vnd = parse_price(jsonld.get("priceRange")) or parse_price(detail.get("price_text"))
+    rec.property_type_key = classify_property_type(
+        rec.title, rec.description, breadcrumb[0] if breadcrumb else rec.url
+    )
+    rec.posted_at = parse_posted_at(detail.get("posted_at_text") or detail.get("date_published"))
+    rec.bedrooms = _bedrooms(rec.title, rec.description)
+
+    in_hanoi = is_hanoi(address, jsonld.get("addressLocality"))
+    if in_hanoi:
+        rec.location = _hanoi_location(address, district_hint=district_from_text(*breadcrumb))
+
+    phones = [normalize_phone(jsonld.get("telephone"))] + extract_phones(rec.description)
+    rec.phones = list(dict.fromkeys(p for p in phones if p))
+
+    poster = detail.get("poster") or {}
+    rec.poster = PosterInfo(
+        source_poster_id=poster.get("author_id"),
+        display_name=clean_text(poster.get("name")),
+        source_active_ads=poster.get("n_listings"),
+    )
+    return _finish(rec, detail.get("area_text"), rec.description, in_hanoi)
+
+
+def from_chotot(source_id: str, versions: list[dict]) -> ListingRecord:
+    p = versions[-1]
+    rec = ListingRecord(source="chotot", source_id=source_id, url=p.get("url"))
+    rec.title = clean_text(p.get("subject"))
+    rec.description = clean_text(p.get("body"))
+    rec.price_vnd = parse_price(p.get("price")) or parse_price(p.get("price_string"))
+    rec.property_type_key = classify_property_type(rec.title, rec.description, p.get("category"))
+    rec.posted_at = parse_posted_at(p.get("list_time"))
+    rec.bedrooms = p.get("rooms") or _bedrooms(rec.title, rec.description)
+    rec.n_images = p.get("number_of_images")
+
+    in_hanoi = is_hanoi(p.get("region_name"))
+    if in_hanoi:
+        rec.location = _hanoi_location(
+            p.get("street_name"), ward_hint=p.get("ward_name"), district_hint=p.get("area_name")
+        )
+    # Chợ Tốt che SĐT; chỉ lấy số chủ nhà tự ghi trong mô tả
+    rec.phones = extract_phones(rec.description)
+    rec.poster = PosterInfo(
+        source_poster_id=str(p["account_id"]) if p.get("account_id") else None,
+        display_name=clean_text(p.get("full_name")),
+        is_company_ad=bool(p.get("company_ad")),
+    )
+    return _finish(rec, p.get("size"), rec.description, in_hanoi)
+
+
+TRANSFORMERS = {"phongtro123": from_phongtro123, "chotot": from_chotot}
+
+
+def transform(source: str, source_id: str, versions: list[dict]) -> ListingRecord:
+    return TRANSFORMERS[source](source_id, versions)
