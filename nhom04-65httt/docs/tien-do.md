@@ -168,11 +168,33 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 #### Tầng 3 – Gemini và Instructor
 
+#### Tầng 3 – Gemini và Instructor
+
 - [ ] Tích hợp Gemini API và Instructor
-- [ ] Xây dựng schema JSON cho dữ liệu đầu ra
-- [ ] Che số điện thoại và tên trước khi gửi Gemini
-- [ ] Chỉ gọi Gemini đối với các trường thông tin còn thiếu
-- [ ] Xử lý lỗi API và giới hạn lượt gọi
+  - [x] Xây dựng schema đầu ra bằng Pydantic
+  - [x] Chuẩn hóa kiểu dữ liệu đầu ra
+  - [x] Xây dựng privacy_filter.py
+  - [x] Loại bỏ văn bản thô khỏi payload
+  - [x] Giới hạn các trường được phép bổ sung
+  - [x] Xác định trường còn thiếu sau Regex và NLP
+  - [x] Bỏ qua trường không có bằng chứng phù hợp
+  - [x] Xây dựng gemini_extractor.py
+  - [x] Xây dựng Mock API để kiểm thử offline
+  - [x] Xây dựng quy tắc kiểm tra bằng chứng trong payload
+  - [x] Xây dựng cơ chế không ghi đè kết quả cũ
+  - [x] Xử lý khoảng giá và khoảng diện tích
+  - [x] Xây dựng cơ chế xử lý phản hồi lỗi
+  - [x] Bổ sung 16 trường hợp kiểm thử
+  - [ ] Kiểm thử hồi quy toàn bộ module AI
+  - [x] Xây dựng evaluate_gemini.py
+  - [x] Chạy Dry Run trên 9.630 tin đăng
+  - [x] Thống kê tỷ lệ ứng viên xử lý tầng 3
+  - [ ] Kiểm chứng ngữ nghĩa của giá trị trích xuất
+  - [ ] Kiểm chứng đầy đủ cơ chế bảo vệ dữ liệu cá nhân
+  - [ ] Tích hợp Instructor với dịch vụ thật
+  - [ ] Kiểm thử timeout và giới hạn lượt gọi API thật
+  - [ ] Đánh giá tỷ lệ gọi API thực tế
+
 
 #### Kiểm chứng và đánh giá mô hình bóc tách
 
@@ -245,6 +267,59 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 | Số giá cố định bóc tách tăng thêm | 1.519 |
 | Mức tăng độ bao phủ | 15,77 điểm phần trăm |
 | Số lượng giá bóc tách so với commit 08 | 3,38 lần |
+
+#### Kết quả thực nghiệm Commit 13 - Gemini Dry Run
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng số tin đăng | 9.630 |
+| Số tin xử lý thành công | 9.630 |
+| Số tin không còn trường cần xem xét bổ sung | 80 |
+| Số tin còn trường cần xem xét bổ sung | 9.550 |
+| Số tin đủ điều kiện xử lý tầng 3 | 629 |
+| Số tin còn thiếu nhưng không có bằng chứng | 8.921 |
+| Tỷ lệ ứng viên xử lý tầng 3 | 6,53% |
+| Mức giảm lượt gọi API dự kiến | 93,47% |
+| Số lượt gọi API dự kiến giảm | 9.001 |
+| Thời gian xử lý | 43,91 giây |
+| Tốc độ trung bình | 219,3 tin/giây |
+| Số lỗi xử lý | 0 |
+| Số lần gọi Gemini thực tế | 0 |
+| Số yêu cầu gửi ra bên ngoài | 0 |
+
+**Thống kê theo trường thông tin:**
+
+| Trường thông tin | Còn thiếu đủ điều kiện xem xét | Có bằng chứng |
+|---|---:|---:|
+| Giá thuê | 7.384 | 512 |
+| Diện tích | 7.749 | 0 |
+| Loại bất động sản | 1.581 | 100 |
+| Số phòng ngủ | 8.262 | 25 |
+| Tổng lượt trường | 24.976 | 637 |
+
+**Nhận xét:**
+
+- Hoàn thành thực nghiệm Dry Run trên toàn bộ dữ liệu DW.
+- Không phát sinh lỗi xử lý.
+- Xây dựng schema và cơ chế kiểm thử tầng 3 bằng Mock API.
+- Xây dựng cơ chế lựa chọn trường còn thiếu và kiểm tra
+  bằng chứng trước khi chuẩn bị yêu cầu xử lý.
+- Chỉ có 629/9.630 tin đăng đủ điều kiện xử lý tầng 3,
+  tương ứng 6,53%.
+- Mức giảm lượt gọi API dự kiến đạt 93,47% nếu mỗi
+  tin đủ điều kiện tương ứng với một lượt gọi.
+- Không gửi dữ liệu tin đăng đến dịch vụ bên ngoài.
+
+**Hạn chế:**
+
+- Chưa tích hợp Gemini API và Instructor trực tiếp.
+- Tỷ lệ 6,53% là tỷ lệ ứng viên xử lý, không phải
+  tỷ lệ gọi Gemini thực tế.
+- Chưa kiểm chứng đầy đủ sự tương ứng về ngữ nghĩa
+  giữa giá trị trích xuất và bằng chứng.
+- Chưa đánh giá Accuracy, Precision, Recall hoặc F1.
+- Dữ liệu thực nghiệm chỉ bao gồm tiêu đề tin đăng.
+- Kho dữ liệu RAW chưa có bản ghi.
 
 **Nhận xét:**
 
