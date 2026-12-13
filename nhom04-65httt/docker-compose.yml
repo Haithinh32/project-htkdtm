@@ -79,7 +79,40 @@ services:
     volumes:
       - superset_home:/app/superset_home
 
-  # Sẽ thêm sau: api (FastAPI), scheduler
+
+  # AI Service - Phase 4
+  api:
+    build:
+      context: ./src/ai
+      dockerfile: Dockerfile
+    image: htkdtm-ai:local
+    container_name: htkdtm-ai
+    restart: unless-stopped
+
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      AI_OWNER_MODEL_DIR: ""
+      AI_OWNER_MODEL_CONFIG: ""
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+
+    ports:
+      - "127.0.0.1:${AI_API_PORT:-8001}:8000"
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  # Sẽ thêm sau: scheduler
+
 
 volumes:
   pgdata:
