@@ -331,6 +331,54 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Đánh giá trên tập nhãn thủ công
 - [ ] So sánh với Logistic Regression
 
+#### Commit 18 - Feature Engineering và nhãn yếu
+
+- [x] Xây dựng owner_features.py
+  - [x] Xây dựng Feature Schema phiên bản 1.0
+  - [x] Chuẩn hóa 5 đặc trưng hành vi
+  - [x] Áp dụng Log Transformation
+  - [x] Xử lý giá trị hành vi bị thiếu
+  - [x] Mã hóa company_ad
+  - [x] Xây dựng 5 đặc trưng nhận diện dữ liệu thiếu
+  - [x] Tái sử dụng tín hiệu từ khóa của baseline
+  - [x] Bổ sung đặc trưng nội dung mở rộng
+  - [x] Tách token từ tiêu đề
+  - [x] Tính Jaccard Similarity
+  - [x] Tính độ tương đồng trung bình và lớn nhất
+  - [x] Xây dựng bộ 24 đặc trưng đầy đủ
+  - [x] Xây dựng bộ 22 đặc trưng dành cho nhãn yếu
+  - [x] Cố định thứ tự đặc trưng
+  - [x] Loại mã định danh khỏi vector huấn luyện
+
+- [x] Xây dựng evaluate_owner_features.py
+  - [x] Thực nghiệm trên 4.650 bản ghi đủ điều kiện
+  - [x] Trích xuất 4.650 vector hợp lệ
+  - [x] Thống kê 111.600 giá trị đặc trưng
+  - [x] Thống kê dữ liệu bị thiếu
+  - [x] Thống kê độ tương đồng văn bản
+  - [x] Thống kê company_ad theo nguồn
+  - [x] Phát hiện đặc trưng có phương sai bằng 0
+
+- [x] Xây dựng quy trình chuẩn bị nhãn yếu
+  - [x] Xác định 338 bản ghi company_ad=true
+  - [x] Không mặc định company_ad=false là chính chủ
+  - [x] Xây dựng quy tắc loại tín hiệu mâu thuẫn
+  - [x] Xây dựng quy tắc loại cụm trùng lặp
+  - [x] Giữ riêng 200 cụm gán nhãn thủ công
+  - [x] Xuất thành công 277 ứng viên nhãn yếu
+  - [x] Không trùng poster_key với tập thủ công
+  - [x] Không trùng split_group với tập thủ công
+  - [x] Loại company_ad khỏi vector dùng nhãn yếu
+  - [x] Xuất owner_weak.json
+  - [ ] Kiểm chứng chất lượng nhãn yếu
+
+- [x] Xây dựng 30 trường hợp kiểm thử
+- [ ] Xác nhận kết quả kiểm thử tự động
+- [ ] Kiểm thử hồi quy toàn bộ module AI
+- [x] Tổng hợp kết quả Feature Engineering
+- [ ] Hoàn thiện tập nhãn thủ công
+- [ ] Huấn luyện Logistic Regression
+
 - [ ] Xác nhận kiểm thử hồi quy toàn bộ module AI
 - [ ] Thống nhất quy tắc gán nhãn với nhóm
 - [ ] Triển khai Label Studio
@@ -603,6 +651,103 @@ trong tiêu đề, đồng thời tạo cơ sở để nghiên cứu
 - Chưa sử dụng đầy đủ nội dung RAW.
 - Owner Score là điểm quy tắc, không phải xác suất.
 - Chưa tích hợp baseline vào FastAPI và ETL.
+
+
+#### Kết quả thực nghiệm Commit 18 - Feature Engineering
+
+**Thông tin phiên bản:**
+
+- Feature version: 1.0
+- Số đặc trưng đầy đủ: 24.
+- Số đặc trưng dùng nhãn yếu: 22.
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng bản ghi người đăng | 4.675 |
+| Bản ghi đủ điều kiện | 4.650 |
+| Số cụm đủ điều kiện | 4.644 |
+| Vector hợp lệ | 4.650 |
+| Vector không hợp lệ | 0 |
+| Tổng giá trị đặc trưng | 111.600 |
+| Thời gian xử lý | 0,6 giây |
+| Mô hình đã huấn luyện | 0 |
+| Thao tác ghi PostgreSQL | 0 |
+| Yêu cầu API bên ngoài | 0 |
+
+**Thống kê dữ liệu thiếu:**
+
+| Đặc trưng | Số bản ghi thiếu | Tỷ lệ |
+|---|---:|---:|
+| n_listings | 0 | 0% |
+| n_locations | 0 | 0% |
+| n_property_types | 0 | 0% |
+| source_active_ads | 4.621 | 99,38% |
+| company_ad | 3.405 | 73,23% |
+
+Đặc trưng source_active_ads_log có phương sai bằng 0
+trên tập DW hiện tại.
+
+**Thống kê đặc trưng nội dung:**
+
+| Tín hiệu | Số bản ghi |
+|---|---:|
+| Chính chủ | 592 |
+| Môi giới mạnh | 0 |
+| Pass phòng | 165 |
+| Vận hành mini mạnh | 0 |
+| Không qua trung gian | 14 |
+| Đề cập môi giới | 18 |
+| Đề cập vận hành | 42 |
+| Đề cập tìm thuê | 12 |
+| Từ khóa bị phủ định | 1 |
+
+**Thống kê tương đồng văn bản:**
+
+- Số tiêu đề trung bình: 1,3011.
+- Độ dài tiêu đề trung bình: 12,4576 token.
+- Bản ghi có nhiều tiêu đề: 735 (15,81%).
+- Bản ghi tính được độ tương đồng: 735.
+- Bản ghi có max Jaccard >= 0,8: 60.
+- Tỷ lệ tương đồng cao: 8,16% trên 735 bản ghi.
+
+**Thống kê company_ad:**
+
+| Nguồn | True | False | Missing |
+|---|---:|---:|---:|
+| Chợ Tốt | 338 | 907 | 0 |
+| Phongtro123 | 0 | 0 | 3.405 |
+
+**Kết quả chuẩn bị nhãn yếu:**
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Cụm dành riêng cho gán nhãn thủ công | 200 |
+| Ứng viên company_ad=true ban đầu | 338 |
+| Loại do thuộc tập thủ công | 24 |
+| Loại do mâu thuẫn từ khóa | 37 |
+| Ứng viên nhãn yếu được xuất | 277 |
+| Số cụm nhãn yếu duy nhất | 277 |
+| Trùng cụm với tập thủ công | 0 |
+| Trùng người đăng với tập thủ công | 0 |
+
+File owner_weak.json đã được xuất thành công.
+
+**Nhận xét:**
+
+- Hoàn thành bộ đặc trưng hành vi và nội dung.
+- Hoàn thành quy trình chuẩn bị ứng viên nhãn yếu.
+- Phát hiện hạn chế về mức độ đầy đủ của dữ liệu.
+- Đặc trưng tương đồng chỉ khả dụng trên một phần dữ liệu.
+- Giữ riêng tập gán nhãn thủ công để hạn chế rò rỉ.
+
+**Hạn chế:**
+
+- Chưa kiểm chứng độ chính xác của nhãn yếu.
+- Nhãn yếu chỉ thuộc một lớp môi giới.
+- Chưa đủ nhãn để huấn luyện bốn lớp.
+- Chưa đánh giá Precision, Recall và F1 thực tế.
+- company_ad phụ thuộc nguồn dữ liệu.
+- Chưa sử dụng nội dung RAW đầy đủ.
 
 
 ## Phase 5 – CRM EspoCRM (Lộc)
