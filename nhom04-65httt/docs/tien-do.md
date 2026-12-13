@@ -137,10 +137,34 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 #### Tầng 2 – Xử lý ngôn ngữ tự nhiên
 
+
+#### Tầng 2 – Xử lý ngôn ngữ tự nhiên
+
 - [ ] Tích hợp Underthesea
-- [ ] Tách từ và nhận diện thực thể trong văn bản
-- [ ] Bóc tách tên và địa chỉ
-- [ ] Kết hợp kết quả Regex và NLP
+  - [x] Cài đặt và cố định phiên bản Underthesea 9.5.0
+  - [x] Xây dựng module nlp_extractor.py
+  - [x] Tách từ tiếng Việt bằng word_tokenize
+  - [x] Nhận diện thực thể bằng NER
+  - [x] Xử lý và kết hợp các nhãn BIO
+  - [x] Nhận diện thực thể tên người PER
+  - [x] Nhận diện thực thể địa danh LOC
+  - [x] Bóc tách tên chủ nhà theo ngữ cảnh
+  - [x] Bóc tách địa chỉ theo ngữ cảnh
+  - [x] Bổ sung quy tắc đối chiếu thực thể với văn bản gốc
+  - [x] Bổ sung quy tắc xử lý thông tin thiếu hoặc mâu thuẫn
+  - [x] Xây dựng extraction_pipeline.py
+  - [x] Kết hợp kết quả Regex và Underthesea
+  - [x] Giữ nguyên cấu trúc hợp đồng API AI - ETL
+  - [x] Xây dựng 11 trường hợp kiểm thử
+  - [ ] Kiểm thử hồi quy toàn bộ module AI
+  - [x] Xây dựng evaluate_nlp.py
+  - [x] Thực nghiệm trên 9.630 tin đăng
+  - [x] Thống kê độ bao phủ tên và địa chỉ
+  - [x] Thống kê thời gian và lỗi xử lý NLP
+
+- [ ] Đánh giá NLP trên nội dung tin đăng RAW đầy đủ
+- [ ] Đánh giá Precision, Recall và F1 trên tập gán nhãn
+
 
 #### Tầng 3 – Gemini và Instructor
 
