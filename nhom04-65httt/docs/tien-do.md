@@ -198,12 +198,106 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 #### Kiểm chứng và đánh giá mô hình bóc tách
 
+#### Kiểm chứng và đánh giá mô hình bóc tách
+
 - [ ] Kiểm tra giá trị trích ra có trong văn bản gốc
-- [ ] Đánh giá Precision, Recall và F1 từng trường
-- [ ] Thống kê tỷ lệ tin đăng phải gọi Gemini
-- [ ] Đánh giá kết quả kết hợp Regex, Underthesea và Gemini
+  - [x] Xây dựng module evidence_validator.py
+  - [x] Chuẩn hóa số viết bằng chữ tiếng Việt
+  - [x] Xây dựng quy tắc kiểm chứng giá thuê
+  - [x] Xây dựng quy tắc kiểm chứng diện tích
+  - [x] Xây dựng quy tắc kiểm chứng số phòng ngủ
+  - [x] Xây dựng quy tắc kiểm chứng loại hình
+  - [x] Kiểm tra bằng chứng trong văn bản gốc
+  - [x] Kiểm tra bằng chứng thuộc payload được phép
+  - [x] Đối chiếu giá trị với bằng chứng
+  - [x] Xây dựng quy tắc loại trừ ngữ cảnh không phù hợp
+  - [x] Xây dựng quy tắc từ chối giá trị mâu thuẫn
+  - [x] Tích hợp bộ kiểm chứng vào tầng 3 giả lập
+  - [x] Không ghi đè kết quả đã bóc tách
+  - [x] Xây dựng evaluate_validation.py
+  - [x] Thực nghiệm Evidence Validator phiên bản 1
+  - [x] Xây dựng diagnose_validation.py
+  - [x] Chẩn đoán nguyên nhân từ chối 637 lượt trường
+  - [x] Cải tiến quy tắc kiểm tra ngữ cảnh
+  - [x] Xây dựng Evidence Validator phiên bản 2
+  - [x] Bổ sung tổng cộng 49 trường hợp kiểm thử
+  - [x] Thực nghiệm lại trên 9.630 tin đăng
+  - [x] So sánh kết quả trước và sau cải tiến
+  - [ ] Kiểm thử hồi quy toàn bộ module AI
+  - [ ] Đánh giá kết quả kiểm chứng trên tập gán nhãn
+  - [ ] Kiểm chứng độc lập kết quả Regex và NLP
+  - [ ] Kiểm chứng toàn bộ pipeline trên dữ liệu RAW
+
+#### Đánh giá mô hình bóc tách - Commit 15
+
+- [ ] Xây dựng extraction_metrics.py
+  - [ ] Tính TP, FP, FN, TN theo từng trường
+  - [ ] Tính Precision, Recall và F1-score
+  - [ ] Tính tỷ lệ khớp chính xác
+  - [ ] Xử lý trường hợp mẫu số bằng 0
+  - [ ] Kiểm tra tính hợp lệ của nhãn
+  - [ ] Phân biệt nhãn thiếu và chưa gán nhãn
+
+- [ ] Xây dựng evaluate_extraction.py
+  - [ ] Đánh giá M1 - Regex
+  - [ ] Đánh giá M2 - Regex + Underthesea
+  - [ ] Đánh giá M3 - Verified Local
+  - [ ] Thực nghiệm trên dữ liệu giả lập
+  - [ ] Thực nghiệm trên 9.630 tin đăng
+  - [ ] So sánh độ bao phủ giữa các cấu hình
+  - [ ] So sánh kết quả với DW
+  - [ ] Thống kê hiệu quả bổ sung từ bằng chứng
+
+- [ ] Xây dựng tập đánh giá gán nhãn thủ công
+  - [ ] Lấy mẫu 50 tin Chợ Tốt
+  - [ ] Lấy mẫu 50 tin Phongtro123
+  - [ ] Thống nhất quy tắc gán nhãn
+  - [ ] Gán nhãn và rà soát 100 tin đăng
+  - [ ] Tính Precision, Recall và F1 từng trường
+  - [ ] So sánh ba cấu hình mô hình
+
+- [ ] Bổ sung 14 trường hợp kiểm thử
+- [ ] Kiểm thử hồi quy toàn bộ module AI
+- [ ] Tổng hợp kết quả thực nghiệm
+
+#### Các hạn chế cần tiếp tục xử lý
+
+- [ ] Đánh giá trên nội dung RAW đầy đủ
+- [ ] Đánh giá trường số điện thoại bằng nhãn phù hợp
+- [ ] Đánh giá Gemini và Instructor với dịch vụ thật
+- [ ] Thống kê tỷ lệ gọi Gemini thực tế
+- [ ] Kiểm chứng độc lập toàn bộ kết quả Regex và NLP
+
 
 ### 4.3. Mô hình Owner Score
+
+#### Commit 16 - Chuẩn bị dữ liệu gán nhãn Owner Score
+
+- [x] Xây dựng owner_dataset.py
+- [x] Kết nối và truy vấn dữ liệu người đăng từ DW
+- [x] Chuẩn bị 5 đặc trưng hành vi
+- [x] Tổng hợp tối đa 5 tiêu đề mỗi người đăng
+- [x] Xây dựng mã cụm phục vụ chia train/test
+- [x] Xây dựng cơ chế lấy mẫu theo nguồn
+- [x] Loại bỏ mẫu trùng cụm người đăng
+- [x] Xây dựng cơ chế lọc thông tin liên hệ
+- [x] Xây dựng cấu hình Label Studio
+- [x] Xây dựng chương trình nhập và kiểm tra nhãn
+- [x] Bảo toàn company_ad phục vụ nghiên cứu nhãn yếu
+- [x] Xây dựng 16 trường hợp kiểm thử
+- [x] Thực nghiệm truy vấn 4.675 bản ghi người đăng
+- [x] Xác định 4.650 bản ghi đủ điều kiện
+- [x] Xác định 4.644 cụm đủ điều kiện
+- [x] Xuất thành công 200 mẫu phục vụ gán nhãn
+- [x] Cân bằng 100 mẫu Chợ Tốt và 100 mẫu Phongtro123
+- [x] Không trùng cụm trong 200 mẫu
+- [ ] Xác nhận kiểm thử hồi quy toàn bộ module AI
+- [ ] Thống nhất quy tắc gán nhãn với nhóm
+- [ ] Triển khai Label Studio
+- [ ] Gán nhãn thủ công 200 mẫu
+- [ ] Nhập và kiểm tra dữ liệu đã gán nhãn thực tế
+- [ ] Thống kê phân bố 4 lớp
+- [ ] Hoàn thiện tập dữ liệu huấn luyện
 
 - [ ] Thống nhất định nghĩa 4 nhóm người đăng
 - [ ] Xử lý dữ liệu gán nhãn từ Label Studio
@@ -345,6 +439,45 @@ giá khớp với dữ liệu DW, đạt tỷ lệ 95,88%.
   nhãn chuẩn để huấn luyện Owner Score.
 
 ---
+
+#### Kết quả thực nghiệm Commit 16 - Owner Dataset
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng bản ghi người đăng | 4.675 |
+| Bản ghi đủ điều kiện | 4.650 |
+| Bản ghi không đủ điều kiện | 25 |
+| Số cụm đủ điều kiện | 4.644 |
+| Bản ghi đủ điều kiện từ Chợ Tốt | 1.245 |
+| Bản ghi đủ điều kiện từ Phongtro123 | 3.405 |
+| Số mẫu mục tiêu | 200 |
+| Số mẫu xuất thành công | 200 |
+| Mẫu Chợ Tốt | 100 |
+| Mẫu Phongtro123 | 100 |
+| Số cụm duy nhất trong tập mẫu | 200 |
+| Số mẫu chưa có mã cụm | 0 |
+| Nhãn thủ công | 0 |
+| Random seed | 42 |
+
+**Nhận xét:**
+
+- Hoàn thành chương trình chuẩn bị dữ liệu Owner Score.
+- Tỷ lệ bản ghi đủ điều kiện đạt 99,47%.
+- Đáp ứng 100% số mẫu mục tiêu.
+- Cân bằng số mẫu giữa hai nguồn.
+- Không trùng cụm người đăng trong tập mẫu.
+- Bảo toàn các đặc trưng hành vi phục vụ huấn luyện.
+- Tương thích cấu trúc đầu vào API /score.
+- Không tự động sử dụng company_ad làm nhãn chuẩn.
+
+**Hạn chế:**
+
+- Dữ liệu hiện tại chỉ sử dụng tiêu đề từ DW.
+- Chưa hoàn thành gán nhãn thủ công.
+- Chưa xác định phân bố 4 nhóm người đăng.
+- Chưa kiểm chứng đầy đủ độ chính xác của mã cụm.
+- Chưa đánh giá khả năng phân loại của mô hình.
+
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái

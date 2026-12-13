@@ -1,0 +1,114 @@
+
+# Owner Score - Quy trình chuẩn bị và gán nhãn
+
+## 1. Mục tiêu
+
+Chuẩn bị dữ liệu phục vụ mô hình phân loại người đăng
+bất động sản thành bốn nhóm theo yêu cầu Phase 4.
+
+- Chính chủ
+- Môi giới
+- Pass phòng hoặc ở ghép
+- Vận hành chung cư mini
+
+Mục tiêu lấy mẫu: tối đa 200 người đăng đại diện
+cho các cụm khác nhau, tối đa 100 mẫu mỗi nguồn.
+
+Dữ liệu hiện tại lấy từ tiêu đề DW do chưa có RAW.
+
+## 2. Quy tắc gán nhãn
+
+| Nhãn | Định nghĩa |
+|---|---|
+| chinh_chu | Chủ tài sản trực tiếp cho thuê |
+| moi_gioi | Người trung gian, môi giới hoặc nhận ký gửi |
+| pass_phong | Người thuê nhượng phòng hoặc tìm người ở ghép |
+| van_hanh_mini | Đơn vị quản lý, vận hành nhà hoặc căn hộ cho thuê |
+| khong_du_can_cu | Không đủ thông tin để xác định vai trò |
+
+Không suy diễn vai trò chỉ dựa trên số lượng tin,
+nguồn đăng hoặc một từ khóa đơn lẻ.
+
+Không tự động coi company_ad là nhãn môi giới.
+
+khong_du_can_cu là lựa chọn bỏ qua khi gán nhãn,
+không phải lớp phân loại thứ năm.
+
+## 3. Đặc trưng đầu vào
+
+- n_listings
+- n_locations
+- n_property_types
+- source_active_ads
+- is_company_ad
+- Tối đa 5 tiêu đề tin đăng mỗi người đăng
+
+## 4. Quy trình chuẩn bị dữ liệu
+
+1. Đọc dữ liệu từ DW.
+2. Tổng hợp tiêu đề theo người đăng.
+3. Xác định split_group.
+4. Lọc chuỗi giống SĐT, email và URL.
+5. Lấy mẫu theo nguồn với seed cố định.
+6. Loại bỏ cụm người đăng trùng lặp.
+7. Xuất dữ liệu Label Studio.
+8. Gán nhãn thủ công.
+9. Kiểm tra và chuẩn hóa nhãn.
+
+## 5. Các file dữ liệu
+
+- tasks.json
+- label_config.xml
+- manifest.json
+- annotations.json
+- owner_gold.json
+
+Tất cả dữ liệu thực tế được lưu ngoài repository.
+
+## 6. Hướng dẫn xuất dữ liệu
+
+Chạy từ thư mục src/ai:
+
+```powershell
+$ownerDir = "$env:LOCALAPPDATA\htkdtm-ai\owner_score_v1"
+.\venv\Scripts\python.exe owner_dataset.py export --out "$ownerDir" --per-source 100 --seed 42
+```
+
+Nhập tasks.json vào Label Studio và sử dụng
+label_config.xml để cấu hình giao diện.
+
+Sau khi gán nhãn, xuất JSON đầy đủ thành annotations.json.
+
+## 7. Nhập dữ liệu đã gán nhãn
+
+```powershell
+.\venv\Scripts\python.exe owner_dataset.py import --manifest "$ownerDir\manifest.json" --input "$ownerDir\annotations.json" --output "$ownerDir\owner_gold.json"
+```
+
+Chỉ sử dụng các nhãn thủ công hợp lệ,
+không mâu thuẫn trong tập huấn luyện.
+
+## 8. Bảo vệ dữ liệu và hạn chế
+
+- Không thay đổi PostgreSQL.
+- Không đưa dữ liệu gán nhãn thực tế lên GitHub.
+- Không xuất tên hiển thị, số điện thoại băm hoặc URL gốc.
+- Bộ lọc văn bản không bảo đảm ẩn danh hoàn toàn.
+- Chỉ sử dụng dữ liệu đã được phép xử lý.
+- Không tìm kiếm thêm thông tin cá nhân.
+- Chia train/test theo split_group.
+- Không sử dụng poster_key hoặc split_group làm đặc trưng.
+- Không coi nhãn hiện tại của DW là nhãn chuẩn.
+- Không coi nhãn yếu company_ad là nhãn kiểm thử.
+- Chưa huấn luyện mô hình trong commit 16.
+- Chưa có dữ liệu gán nhãn thì chưa đánh giá F1.
+- Dữ liệu tiêu đề chưa phản ánh toàn bộ nội dung RAW.
+- Mã cụm chưa bảo đảm nhận diện mọi tài khoản
+  thuộc cùng một người đăng.
+
+## 9. Tài liệu tham khảo
+
+- docs/phases/phase-4-mo-hinh-ai.md
+- docs/api-ai.md
+- https://labelstud.io/guide/install
+- https://labelstud.io/guide/export
