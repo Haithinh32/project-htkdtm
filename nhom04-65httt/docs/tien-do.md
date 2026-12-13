@@ -118,7 +118,22 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
   - [x] Kiểm thử hồi quy toàn bộ module AI
   - [x] Thực nghiệm trên 9.630 tin đăng
 
-- [ ] Hoàn thiện nhận diện loại hình và số phòng ngủ
+- [x] Hoàn thiện nhận diện loại hình và số phòng ngủ
+  - [x] Xây dựng module housing_extractor.py
+  - [x] Hỗ trợ văn bản tiếng Việt có dấu và không dấu
+  - [x] Mở rộng các định dạng số phòng ngủ
+  - [x] Xử lý số phòng ngủ không xác định hoặc mâu thuẫn
+  - [x] Mở rộng từ khóa nhận diện 4 nhóm bất động sản
+  - [x] Đồng bộ mã loại hình với hợp đồng API ETL
+  - [x] Bổ sung quy tắc hạn chế nhận diện sai do ngữ cảnh
+  - [x] Xây dựng 38 trường hợp kiểm thử bổ sung
+  - [ ] Kiểm thử hồi quy toàn bộ module AI
+  - [x] Xây dựng evaluate_housing.py
+  - [x] Thực nghiệm trên 9.630 tin đăng
+  - [x] So sánh độ bao phủ trước và sau cải tiến
+  - [x] Đối chiếu loại hình và số phòng ngủ với DW
+  - [ ] Phân tích các trường hợp không khớp với DW
+
 
 #### Tầng 2 – Xử lý ngôn ngữ tự nhiên
 

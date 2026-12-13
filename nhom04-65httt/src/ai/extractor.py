@@ -11,6 +11,11 @@ from price_extractor import (
     extract_price
 )
 
+from housing_extractor import (
+    extract_bedrooms,
+    extract_property_type
+)
+
 
 # 1. Chuyen doi dien tich
 def convert_area(value):
@@ -30,7 +35,6 @@ def convert_area(value):
         return None
 
 
-# Cac dinh dang don vi dien tich
 AREA_NUMBER = r"\d+(?:[.,]\d+)?"
 
 AREA_UNIT = (
@@ -90,7 +94,6 @@ def extract_area(text):
             match.group(1)
         )
 
-    # Nhan dien dien tich viet tat
     match = re.search(
         r"\bdiện tích\s*[:=]?\s*"
         rf"({AREA_NUMBER})\s*m"
@@ -106,18 +109,7 @@ def extract_area(text):
     return None
 
 
-# 4. Trich xuat so phong ngu
-def extract_bedrooms(text):
-
-    match = re.search(
-        r"(\d+)\s*phòng ngủ",
-        text
-    )
-
-    return int(match.group(1)) if match else None
-
-
-# 5. Trich xuat so nha ve sinh
+# 4. Trich xuat so nha ve sinh
 def extract_bathrooms(text):
 
     match = re.search(
@@ -128,7 +120,7 @@ def extract_bathrooms(text):
     return int(match.group(1)) if match else None
 
 
-# 6. Trich xuat so dien thoai
+# 5. Trich xuat so dien thoai
 def extract_phone(text):
 
     for match in phonenumbers.PhoneNumberMatcher(
@@ -147,29 +139,7 @@ def extract_phone(text):
     return None
 
 
-# 7. Xac dinh loai bat dong san
-def extract_property_type(text):
-
-    property_types = [
-        "chung cư mini",
-        "căn hộ dịch vụ",
-        "nhà nguyên căn",
-        "phòng trọ",
-        "chung cư",
-        "studio",
-        "căn hộ",
-        "biệt thự"
-    ]
-
-    for property_type in property_types:
-
-        if property_type in text:
-            return property_type
-
-    return None
-
-
-# 8. Tong hop ket qua trich xuat
+# 6. Tong hop ket qua trich xuat
 def extract_information(text):
 
     normalized = normalize_text(text)
@@ -230,13 +200,14 @@ def extract_information(text):
     }
 
 
-# 9. Chay thu chuong trinh
+# 7. Chay thu chuong trinh
 if __name__ == "__main__":
 
     sample = """
-    Chính chủ cho thuê CCMN 2PN 1WC,
-    DT 35m2, chỉ 5tr5/tháng.
-    Cọc 2 triệu, điện 4k/kWh.
+    Chính chủ cho thuê nhà riêng,
+    1 khách 3 ngủ, 2WC,
+    diện tích 65m2,
+    giá 8tr5/tháng.
     Không qua trung gian.
     """
 
