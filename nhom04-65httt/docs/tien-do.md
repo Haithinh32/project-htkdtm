@@ -80,6 +80,13 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Đánh giá precision/recall/F1 theo nhóm, chia tập theo người đăng
 - [ ] API FastAPI `/extract`, `/score` trong Docker Compose
 - [ ] Ghi phiên bản mô hình vào `dim_model`
+- [ ] Kết nối PostgreSQL thông qua cấu hình chung của backend
+- [ ] Tích hợp dữ liệu thực tế từ kho DW vào module AI
+- [ ] Chạy thử Regex trên 9.630 tiêu đề tin đăng
+- [ ] Kiểm tra 4.675 bản ghi người đăng phục vụ Owner Score
+- [ ] Thống kê độ bao phủ các trường thông tin
+- [ ] Kiểm thử tự động: 35/35 test thành công
+- [ ] Cải tiến Regex dựa trên dữ liệu thực tế
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái

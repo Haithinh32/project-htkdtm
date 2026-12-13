@@ -8,3 +8,4 @@ joblib
 phonenumbers
 python-dotenv
 pytest
+psycopg[binary]==3.2.3
