@@ -69,24 +69,158 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Bổ sung trang chi tiết Phongtro123 cho toàn bộ tin, xuất lại `dw` snapshot
 
 ## Phase 4 – Mô hình AI (Hiếu)
+
+### 4.1. Chuẩn bị dữ liệu và môi trường
+
+- [x] Khởi tạo module AI và cấu hình thư viện
+- [x] Kết nối PostgreSQL thông qua cấu hình chung của backend
+- [x] Tích hợp dữ liệu thực tế từ kho DW vào module AI
+- [x] Kiểm tra 9.630 tin đăng từ Chợ Tốt và Phongtro123
+- [x] Kiểm tra 4.675 bản ghi người đăng phục vụ Owner Score
 - [ ] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng
-- [ ] Bóc tách tầng 1: viết tắt + regex
-- [ ] Bóc tách tầng 2: underthesea
-- [ ] Bóc tách tầng 3: Gemini + instructor (che SĐT, tên trước khi gửi)
+- [ ] Hoàn thiện tập dữ liệu gán nhãn phục vụ huấn luyện và đánh giá
+
+### 4.2. Mô hình bóc tách thông tin
+
+#### Tầng 1 – Chuẩn hóa văn bản và Regex
+
+- [x] Xây dựng bộ chuẩn hóa văn bản tiếng Việt
+- [x] Chuẩn hóa từ viết tắt trong tin đăng bất động sản
+- [x] Bóc tách thông tin bằng Regex
+- [x] Nhận diện các định dạng giá thuê
+- [x] Bóc tách giá cố định và khoảng giá
+- [x] Bóc tách diện tích cố định và khoảng diện tích
+- [x] Bóc tách số phòng ngủ, số nhà vệ sinh
+- [x] Bóc tách số điện thoại
+- [x] Nhận diện loại hình bất động sản
+- [x] Chạy thử Regex trên 9.630 tiêu đề tin đăng thực tế
+- [x] Thống kê độ bao phủ các trường thông tin
+- [x] Kiểm thử tự động commit 08: 35/35 test thành công
+- [x] Cải tiến Regex giá thuê dựa trên hạn chế phát hiện từ thực nghiệm
+- [x] Tách module xử lý giá thuê thành price_extractor.py
+- [x] Nhận diện giá thuê không có từ khóa giá
+- [x] Mở rộng nhận diện khoảng giá
+- [x] Bổ sung quy tắc loại trừ tiền cọc và chi phí dịch vụ
+- [x] Xây dựng 30 trường hợp kiểm thử giá thuê bổ sung
+- [x] So sánh độ bao phủ trước và sau cải tiến
+- [x] Xây dựng evaluate_price.py để đánh giá kết quả
+- [x] Đối chiếu kết quả bóc tách với giá trong DW
+- [ ] Kiểm thử hồi quy toàn bộ module AI sau commit 09
+- [ ] Phân tích 89 trường hợp giá không khớp với DW
+- [ ] Chuẩn hóa đầu ra theo hợp đồng API AI - ETL
+- [ ] Hoàn thiện nhận diện loại hình và số phòng ngủ
+
+#### Tầng 2 – Xử lý ngôn ngữ tự nhiên
+
+- [ ] Tích hợp Underthesea
+- [ ] Tách từ và nhận diện thực thể trong văn bản
+- [ ] Bóc tách tên và địa chỉ
+- [ ] Kết hợp kết quả Regex và NLP
+
+#### Tầng 3 – Gemini và Instructor
+
+- [ ] Tích hợp Gemini API và Instructor
+- [ ] Xây dựng schema JSON cho dữ liệu đầu ra
+- [ ] Che số điện thoại và tên trước khi gửi Gemini
+- [ ] Chỉ gọi Gemini đối với các trường thông tin còn thiếu
+- [ ] Xử lý lỗi API và giới hạn lượt gọi
+
+#### Kiểm chứng và đánh giá mô hình bóc tách
+
 - [ ] Kiểm tra giá trị trích ra có trong văn bản gốc
-- [ ] Đánh giá F1 từng trường, tỉ lệ gọi Gemini
-- [ ] Baseline Owner Score chỉ dùng từ khóa
-- [ ] Owner Score Logistic Regression (đặc trưng hành vi + nội dung + `company_ad`)
-- [ ] Đánh giá precision/recall/F1 theo nhóm, chia tập theo người đăng
-- [ ] API FastAPI `/extract`, `/score` trong Docker Compose
-- [ ] Ghi phiên bản mô hình vào `dim_model`
-- [ ] Kết nối PostgreSQL thông qua cấu hình chung của backend
-- [ ] Tích hợp dữ liệu thực tế từ kho DW vào module AI
-- [ ] Chạy thử Regex trên 9.630 tiêu đề tin đăng
-- [ ] Kiểm tra 4.675 bản ghi người đăng phục vụ Owner Score
-- [ ] Thống kê độ bao phủ các trường thông tin
-- [ ] Kiểm thử tự động: 35/35 test thành công
-- [ ] Cải tiến Regex dựa trên dữ liệu thực tế
+- [ ] Đánh giá Precision, Recall và F1 từng trường
+- [ ] Thống kê tỷ lệ tin đăng phải gọi Gemini
+- [ ] Đánh giá kết quả kết hợp Regex, Underthesea và Gemini
+
+### 4.3. Mô hình Owner Score
+
+- [ ] Thống nhất định nghĩa 4 nhóm người đăng
+- [ ] Xử lý dữ liệu gán nhãn từ Label Studio
+- [ ] Xây dựng baseline Owner Score chỉ dùng từ khóa
+- [ ] Xây dựng đặc trưng hành vi người đăng
+- [ ] Xây dựng đặc trưng nội dung tin đăng
+- [ ] Khai thác company_ad làm nhãn yếu
+- [ ] Chia tập huấn luyện và kiểm thử theo người đăng
+- [ ] Huấn luyện mô hình Logistic Regression
+- [ ] Tính Owner Score theo thang điểm 0-100
+- [ ] Giải thích kết quả phân loại
+- [ ] Đánh giá Precision, Recall và F1 theo từng nhóm
+- [ ] So sánh Logistic Regression với baseline từ khóa
+- [ ] Lưu mô hình và phiên bản mô hình
+
+### 4.4. Tích hợp AI với hệ thống
+
+- [ ] Xây dựng API FastAPI POST /extract
+- [ ] Xây dựng API FastAPI POST /score
+- [ ] Đảm bảo tương thích với docs/api-ai.md
+- [ ] Đóng gói service AI trong Docker Compose
+- [ ] Kiểm thử kết nối AI với ETL
+- [ ] Ghi phiên bản mô hình vào dim_model
+- [ ] Kiểm thử luồng AI - ETL - Data Warehouse - CRM
+- [ ] Hoàn thiện tài liệu triển khai module AI
+
+### 4.5. Kết quả thực nghiệm
+
+#### Dữ liệu thực tế
+
+| Chỉ tiêu | Số lượng |
+|---|---:|
+| Tổng số tin đăng | 9.630 |
+| Tin đăng Phongtro123 | 4.999 |
+| Tin đăng Chợ Tốt | 4.631 |
+| Tin đăng có tiêu đề | 9.630 |
+| Bản ghi người đăng | 4.675 |
+| Người đăng chưa xác định nhóm | 4.675 |
+| Dữ liệu RAW trên máy thực nghiệm | 0 |
+
+#### So sánh độ bao phủ Regex giữa commit 08 và 09
+
+| Trường thông tin | Commit 08 | Commit 09 |
+|---|---:|---:|
+| Giá thuê cố định | 639 (6,64%) | 2.158 (22,41%) |
+| Diện tích | 1.821 (18,91%) | 1.821 (18,91%) |
+| Loại bất động sản | 5.843 (60,67%) | 5.843 (60,67%) |
+| Số phòng ngủ | 1.113 (11,56%) | 1.113 (11,56%) |
+
+#### Kết quả đánh giá bóc tách giá thuê - Commit 09
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng số tin đăng thực nghiệm | 9.630 |
+| Giá cố định bóc tách được | 2.158 |
+| Khoảng giá bóc tách được | 88 |
+| Giá cố định khớp với DW | 2.069 |
+| Giá cố định không khớp với DW | 89 |
+| Tỷ lệ khớp với DW | 95,88% |
+| Tỷ lệ không khớp với DW | 4,12% |
+| Số giá cố định bóc tách tăng thêm | 1.519 |
+| Mức tăng độ bao phủ | 15,77 điểm phần trăm |
+| Số lượng giá bóc tách so với commit 08 | 3,38 lần |
+
+**Nhận xét:**
+
+Sau khi cải tiến Regex, độ bao phủ bóc tách giá thuê
+cố định tăng từ 6,64% lên 22,41%. Số lượng giá thuê
+bóc tách được tăng 3,38 lần so với phiên bản trước.
+
+Trong 2.158 giá thuê cố định được bóc tách, có 2.069
+giá khớp với dữ liệu DW, đạt tỷ lệ 95,88%.
+
+Độ bao phủ của các trường diện tích, loại hình bất
+động sản và số phòng ngủ không thay đổi.
+
+**Lưu ý:**
+
+- Kết quả thực nghiệm hiện tại chỉ dựa trên tiêu đề
+  tin đăng, chưa bao gồm toàn bộ nội dung văn bản thô.
+- Độ bao phủ không đồng nghĩa với độ chính xác.
+- Tỷ lệ khớp với DW là chỉ số đối chiếu tham khảo,
+  không thay thế Accuracy, Precision, Recall hoặc F1
+  trên tập dữ liệu gán nhãn chuẩn.
+- Chưa thể sử dụng nhóm người đăng trong DW làm
+  nhãn chuẩn để huấn luyện Owner Score.
+
+---
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái
