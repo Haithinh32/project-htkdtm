@@ -291,6 +291,46 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Xuất thành công 200 mẫu phục vụ gán nhãn
 - [x] Cân bằng 100 mẫu Chợ Tốt và 100 mẫu Phongtro123
 - [x] Không trùng cụm trong 200 mẫu
+
+#### Commit 17 - Baseline Owner Score bằng từ khóa
+
+- [x] Xây dựng owner_baseline.py
+  - [x] Xây dựng bộ từ khóa cho 4 nhóm người đăng
+  - [x] Chuẩn hóa tiếng Việt có dấu và không dấu
+  - [x] Xây dựng quy tắc xử lý phủ định
+  - [x] Xây dựng quy tắc xử lý ngữ cảnh tìm thuê
+  - [x] Xử lý tín hiệu mâu thuẫn
+  - [x] Xử lý trường hợp không đủ căn cứ
+  - [x] Loại bỏ tiêu đề trùng lặp
+  - [x] Giới hạn tối đa 5 tiêu đề
+  - [x] Xây dựng Owner Score theo quy tắc
+  - [x] Giải thích lý do phân loại
+  - [x] Quản lý tên và phiên bản mô hình
+  - [x] Chạy thử thành công 6 tình huống cơ bản
+
+- [x] Xây dựng evaluate_owner_baseline.py
+  - [x] Thống kê phân bố nhóm dự đoán
+  - [x] Thống kê độ bao phủ phân loại
+  - [x] Thống kê kết quả theo nguồn dữ liệu
+  - [x] Thống kê trường hợp thiếu căn cứ
+  - [x] Thống kê trường hợp mâu thuẫn
+  - [x] Thống kê Owner Score
+  - [x] Xây dựng chương trình tính Precision, Recall và F1
+  - [x] Xây dựng chương trình tính Macro F1
+  - [x] Xây dựng chương trình tạo Confusion Matrix
+
+- [x] Xây dựng 25 trường hợp kiểm thử
+- [ ] Xác nhận kết quả kiểm thử tự động
+- [ ] Kiểm thử hồi quy toàn bộ module AI
+- [ ] Xác nhận đánh giá trên 8 mẫu giả lập
+- [x] Thực nghiệm trên 4.675 bản ghi người đăng
+- [x] Xử lý 4.650 bản ghi đủ điều kiện
+- [x] Phân loại được 753 bản ghi
+- [x] Độ bao phủ phân loại đạt 16,19%
+- [x] Phân tích kết quả và hạn chế của baseline
+- [ ] Đánh giá trên tập nhãn thủ công
+- [ ] So sánh với Logistic Regression
+
 - [ ] Xác nhận kiểm thử hồi quy toàn bộ module AI
 - [ ] Thống nhất quy tắc gán nhãn với nhóm
 - [ ] Triển khai Label Studio
@@ -477,6 +517,92 @@ giá khớp với dữ liệu DW, đạt tỷ lệ 95,88%.
 - Chưa xác định phân bố 4 nhóm người đăng.
 - Chưa kiểm chứng đầy đủ độ chính xác của mã cụm.
 - Chưa đánh giá khả năng phân loại của mô hình.
+
+
+#### Kết quả thực nghiệm Commit 17 - Owner Score Baseline
+
+**Thông tin mô hình:**
+
+- Model name: owner_score_baseline
+- Model version: 0.1
+- Phương pháp: Keyword-based classification
+- Chỉ sử dụng đặc trưng từ khóa trong tiêu đề.
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng bản ghi người đăng | 4.675 |
+| Bản ghi đủ điều kiện | 4.650 |
+| Bản ghi không đủ điều kiện | 25 |
+| Số cụm đủ điều kiện | 4.644 |
+| Bản ghi phân loại được | 753 |
+| Bản ghi chưa phân loại | 3.897 |
+| Độ bao phủ phân loại | 16,19% |
+| Độ bao phủ trên toàn bộ DW | 16,11% |
+| Thời gian xử lý baseline | 0,25 giây |
+| Số nhãn thủ công sử dụng | 0 |
+| Số thao tác ghi PostgreSQL | 0 |
+| Số yêu cầu API bên ngoài | 0 |
+
+**Phân bố kết quả dự đoán:**
+
+| Nhóm | Số lượng | Tỷ lệ |
+|---|---:|---:|
+| Chính chủ | 590 | 12,69% |
+| Môi giới | 0 | 0% |
+| Pass phòng | 163 | 3,51% |
+| Vận hành chung cư mini | 0 | 0% |
+| Chưa phân loại | 3.897 | 83,81% |
+
+**Kết quả theo nguồn:**
+
+| Nhóm | Phongtro123 | Chợ Tốt |
+|---|---:|---:|
+| Chính chủ | 425 | 165 |
+| Môi giới | 0 | 0 |
+| Pass phòng | 108 | 55 |
+| Vận hành mini | 0 | 0 |
+| Chưa phân loại | 2.872 | 1.025 |
+| Tổng | 3.405 | 1.245 |
+| Độ bao phủ | 15,65% | 17,67% |
+
+**Nguyên nhân chưa phân loại:**
+
+- Thiếu tín hiệu từ khóa: 3.895 bản ghi.
+- Tín hiệu mâu thuẫn: 2 bản ghi.
+- Tiêu đề trống sau chuẩn hóa: 0.
+- Tín hiệu hỗ trợ không qua trung gian: 14 bản ghi.
+- Số lượt từ khóa bị phủ định: 1.
+
+**Thống kê Owner Score:**
+
+- Số bản ghi được chấm điểm: 753.
+- Điểm thấp nhất: 20.
+- Điểm cao nhất: 90.
+- Điểm trung bình: 74,85.
+
+**Nhận xét:**
+
+Baseline có tốc độ xử lý nhanh, cơ chế phân loại
+đơn giản và có khả năng giải thích kết quả.
+
+Tuy nhiên, độ bao phủ chỉ đạt 16,19%.
+Mô hình chưa nhận diện được nhóm môi giới
+và vận hành chung cư mini trên tập dữ liệu hiện tại.
+
+Kết quả cho thấy hạn chế của việc chỉ sử dụng từ khóa
+trong tiêu đề, đồng thời tạo cơ sở để nghiên cứu
+đặc trưng hành vi và mô hình Logistic Regression.
+
+**Hạn chế:**
+
+- Chưa có dữ liệu gán nhãn thủ công để đánh giá.
+- Chưa xác định Precision, Recall, F1 thực tế.
+- Không coi độ bao phủ là độ chính xác.
+- Chưa khai thác đặc trưng hành vi người đăng.
+- Chưa khai thác company_ad làm nhãn yếu.
+- Chưa sử dụng đầy đủ nội dung RAW.
+- Owner Score là điểm quy tắc, không phải xác suất.
+- Chưa tích hợp baseline vào FastAPI và ETL.
 
 
 ## Phase 5 – CRM EspoCRM (Lộc)
