@@ -1,0 +1,62 @@
+{
+    "fields": {
+        "name": {
+            "type": "varchar",
+            "maxLength": 150,
+            "readOnly": true
+        },
+        "lead": {
+            "type": "link",
+            "readOnly": true
+        },
+        "fromStatus": {
+            "type": "varchar",
+            "maxLength": 50,
+            "readOnly": true
+        },
+        "toStatus": {
+            "type": "varchar",
+            "maxLength": 50,
+            "readOnly": true
+        },
+        "assignedUser": {
+            "type": "link",
+            "readOnly": true
+        },
+        "createdAt": {
+            "type": "datetime",
+            "readOnly": true
+        },
+        "createdBy": {
+            "type": "link",
+            "readOnly": true
+        }
+    },
+    "links": {
+        "lead": {
+            "type": "belongsTo",
+            "entity": "Lead",
+            "foreign": "statusLogs"
+        },
+        "createdBy": {
+            "type": "belongsTo",
+            "entity": "User"
+        },
+        "assignedUser": {
+            "type": "belongsTo",
+            "entity": "User"
+        }
+    },
+    "collection": {
+        "orderBy": "createdAt",
+        "order": "desc"
+    },
+    "indexes": {
+        "createdAt": {
+            "columns": [
+                "createdAt",
+                "deleted"
+            ]
+        }
+    }
+}

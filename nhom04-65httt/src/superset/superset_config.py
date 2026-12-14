@@ -8,6 +8,11 @@ SQLALCHEMY_DATABASE_URI = "sqlite:////app/superset_home/superset.db"
 BABEL_DEFAULT_LOCALE = "vi"
 
 # Cho phép nhúng dashboard vào EspoCRM (phase 6)
-FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True}
+# DASHBOARD_RBAC: giới hạn từng dashboard theo role (dashboard 4 chỉ Trưởng nhóm xem)
+# DRILL_BY: chuột phải để đi từ quận cũ xuống phường mới
+FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True, "DASHBOARD_RBAC": True, "DRILL_BY": True}
+
+# Nền bản đồ cho bản đồ nhiệt ở dashboard 2 (khóa miễn phí ở mapbox.com)
+MAPBOX_API_KEY = os.environ.get("MAPBOX_API_KEY", "")
 TALISMAN_ENABLED = False
 WTF_CSRF_ENABLED = True

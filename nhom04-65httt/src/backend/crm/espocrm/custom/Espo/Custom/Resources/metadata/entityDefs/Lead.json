@@ -1,0 +1,136 @@
+{
+    "fields": {
+        "status": {
+            "type": "enum",
+            "options": [
+                "moi",
+                "dang_lien_he",
+                "xac_minh_chinh_chu",
+                "loai_moi_gioi",
+                "da_ky_gui",
+                "da_cho_thue"
+            ],
+            "default": "moi",
+            "audited": true,
+            "displayAsLabel": true,
+            "style": {
+                "moi": "primary",
+                "dang_lien_he": "info",
+                "xac_minh_chinh_chu": "warning",
+                "loai_moi_gioi": "danger",
+                "da_ky_gui": "success",
+                "da_cho_thue": "success"
+            },
+            "notActualOptions": [
+                "loai_moi_gioi",
+                "da_cho_thue"
+            ]
+        },
+        "ownerScore": {
+            "type": "int",
+            "min": 0,
+            "max": 100,
+            "isCustom": true
+        },
+        "ownerReason": {
+            "type": "text",
+            "isCustom": true
+        },
+        "verifiedGroup": {
+            "type": "enum",
+            "options": [
+                "",
+                "chinh_chu",
+                "moi_gioi",
+                "pass_phong",
+                "van_hanh_mini"
+            ],
+            "audited": true,
+            "tooltip": true,
+            "isCustom": true
+        },
+        "phoneHash": {
+            "type": "varchar",
+            "maxLength": 64,
+            "isCustom": true
+        },
+        "ownerKey": {
+            "type": "varchar",
+            "maxLength": 40,
+            "isCustom": true
+        },
+        "ward": {
+            "type": "varchar",
+            "maxLength": 100,
+            "isCustom": true
+        },
+        "oldDistrict": {
+            "type": "varchar",
+            "maxLength": 100,
+            "isCustom": true
+        },
+        "propertyType": {
+            "type": "enum",
+            "options": [
+                "",
+                "nha_nguyen_can",
+                "chung_cu",
+                "can_ho_mini",
+                "phong_tro"
+            ],
+            "isCustom": true
+        },
+        "rentPrice": {
+            "type": "int",
+            "isCustom": true
+        },
+        "areaM2": {
+            "type": "float",
+            "isCustom": true
+        },
+        "listingCount": {
+            "type": "int",
+            "isCustom": true
+        },
+        "listingUrls": {
+            "type": "text",
+            "isCustom": true
+        },
+        "firstPostedAt": {
+            "type": "date",
+            "isCustom": true
+        },
+        "lastPostedAt": {
+            "type": "date",
+            "isCustom": true
+        },
+        "callPriority": {
+            "type": "int",
+            "tooltip": true,
+            "isCustom": true
+        },
+        "recommendationNote": {
+            "type": "text",
+            "isCustom": true
+        }
+    },
+    "links": {
+        "statusLogs": {
+            "type": "hasMany",
+            "entity": "LeadStatusLog",
+            "foreign": "lead"
+        }
+    },
+    "collection": {
+        "orderBy": "ownerScore",
+        "order": "desc"
+    },
+    "indexes": {
+        "phoneHash": {
+            "columns": [
+                "phoneHash",
+                "deleted"
+            ]
+        }
+    }
+}

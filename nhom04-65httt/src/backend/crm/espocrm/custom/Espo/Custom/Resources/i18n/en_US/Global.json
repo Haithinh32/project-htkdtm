@@ -1,0 +1,16 @@
+{
+    "scopeNames": {
+        "LeadStatusLog": "Lead status log",
+        "PhoneRevealLog": "Phone reveal log"
+    },
+    "scopeNamesPlural": {
+        "LeadStatusLog": "Lead status logs",
+        "PhoneRevealLog": "Phone reveal logs"
+    },
+    "dashlets": {
+        "SupersetDashboard": "Dashboard Superset"
+    },
+    "fields": {
+        "url": "Dashboard URL (standalone)"
+    }
+}

@@ -1,0 +1,10 @@
+{
+    "fields": {
+        "lead": "Lead",
+        "fromStatus": "Từ trạng thái",
+        "toStatus": "Sang trạng thái",
+        "assignedUser": "Người phụ trách",
+        "createdBy": "Người đổi",
+        "createdAt": "Thời điểm"
+    }
+}

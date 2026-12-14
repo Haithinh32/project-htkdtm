@@ -1,0 +1,110 @@
+[
+    {
+        "label": "Chủ nhà",
+        "rows": [
+            [
+                {
+                    "name": "name"
+                },
+                {
+                    "name": "status"
+                }
+            ],
+            [
+                {
+                    "name": "phoneNumber"
+                },
+                {
+                    "name": "assignedUser"
+                }
+            ],
+            [
+                {
+                    "name": "verifiedGroup"
+                },
+                {
+                    "name": "teams"
+                }
+            ]
+        ]
+    },
+    {
+        "label": "Owner Score",
+        "rows": [
+            [
+                {
+                    "name": "ownerScore"
+                },
+                {
+                    "name": "callPriority"
+                }
+            ],
+            [
+                {
+                    "name": "ownerReason",
+                    "fullWidth": true
+                }
+            ],
+            [
+                {
+                    "name": "recommendationNote",
+                    "fullWidth": true
+                }
+            ]
+        ]
+    },
+    {
+        "label": "Tin đăng đã gộp",
+        "rows": [
+            [
+                {
+                    "name": "ward"
+                },
+                {
+                    "name": "oldDistrict"
+                }
+            ],
+            [
+                {
+                    "name": "propertyType"
+                },
+                {
+                    "name": "rentPrice"
+                }
+            ],
+            [
+                {
+                    "name": "areaM2"
+                },
+                {
+                    "name": "listingCount"
+                }
+            ],
+            [
+                {
+                    "name": "firstPostedAt"
+                },
+                {
+                    "name": "lastPostedAt"
+                }
+            ],
+            [
+                {
+                    "name": "listingUrls",
+                    "fullWidth": true
+                }
+            ]
+        ]
+    },
+    {
+        "label": "Ghi chú chăm sóc",
+        "rows": [
+            [
+                {
+                    "name": "description",
+                    "fullWidth": true
+                }
+            ]
+        ]
+    }
+]

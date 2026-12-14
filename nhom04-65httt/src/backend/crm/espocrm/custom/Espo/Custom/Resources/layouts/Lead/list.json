@@ -1,0 +1,34 @@
+[
+    {
+        "name": "name",
+        "link": true
+    },
+    {
+        "name": "ownerScore",
+        "width": 8
+    },
+    {
+        "name": "callPriority",
+        "width": 8
+    },
+    {
+        "name": "ward",
+        "width": 16
+    },
+    {
+        "name": "propertyType",
+        "width": 14
+    },
+    {
+        "name": "rentPrice",
+        "width": 11
+    },
+    {
+        "name": "status",
+        "width": 13
+    },
+    {
+        "name": "assignedUser",
+        "width": 13
+    }
+]

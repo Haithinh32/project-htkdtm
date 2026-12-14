@@ -1,0 +1,9 @@
+{
+    "fields": {
+        "lead": "Lead",
+        "phoneHash": "Phone hash",
+        "ipAddress": "IP address",
+        "createdBy": "Viewed by",
+        "createdAt": "Viewed at"
+    }
+}

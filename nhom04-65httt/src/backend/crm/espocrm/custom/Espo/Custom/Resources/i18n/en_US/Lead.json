@@ -1,0 +1,60 @@
+{
+    "fields": {
+        "ownerScore": "Owner score",
+        "ownerReason": "Score reason",
+        "verifiedGroup": "Verified group",
+        "phoneHash": "Phone hash",
+        "ownerKey": "Owner key",
+        "ward": "Ward",
+        "oldDistrict": "Old district",
+        "propertyType": "Property type",
+        "rentPrice": "Rent (VND/month)",
+        "areaM2": "Area (m²)",
+        "listingCount": "Listings merged",
+        "listingUrls": "Listing links",
+        "firstPostedAt": "First posted",
+        "lastPostedAt": "Last posted",
+        "callPriority": "Call priority",
+        "recommendationNote": "Weekly recommendation",
+        "statusLogs": "Status history"
+    },
+    "links": {
+        "statusLogs": "Status history"
+    },
+    "labels": {
+        "Reveal Phone": "Contact",
+        "Phone revealed": "Owner phone number",
+        "Chủ nhà": "Owner",
+        "Tin đăng đã gộp": "Merged listings",
+        "Ghi chú chăm sóc": "Care notes",
+        "Owner Score": "Owner Score"
+    },
+    "options": {
+        "status": {
+            "moi": "New",
+            "dang_lien_he": "Contacting",
+            "xac_minh_chinh_chu": "Owner verified",
+            "loai_moi_gioi": "Rejected (broker)",
+            "da_ky_gui": "Consigned",
+            "da_cho_thue": "Rented"
+        },
+        "verifiedGroup": {
+            "": "",
+            "chinh_chu": "Owner",
+            "moi_gioi": "Broker",
+            "pass_phong": "Sublet/Roommate",
+            "van_hanh_mini": "Mini-apartment operator"
+        },
+        "propertyType": {
+            "": "",
+            "nha_nguyen_can": "Whole house",
+            "chung_cu": "Apartment",
+            "can_ho_mini": "Mini/serviced apartment",
+            "phong_tro": "Room"
+        }
+    },
+    "tooltips": {
+        "verifiedGroup": "Ground truth chosen by the broker; synced to the warehouse to measure model accuracy.",
+        "callPriority": "1 = call first. Updated weekly."
+    }
+}
