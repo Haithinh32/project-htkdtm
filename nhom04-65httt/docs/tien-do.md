@@ -1368,6 +1368,34 @@ Kết quả: mức độ đồng thuận toàn tập đạt 96,35%, độ phủ 
 
 Các chỉ số mang tính chẩn đoán trên tập tham chiếu có AI hỗ trợ, không đại diện cho hiệu năng tổng quát của mô hình.
 
+### Commit 30 – Final AI Integration and Handover
+
+- [x] Build lại Docker AI Service.
+- [x] Health API PASS.
+- [x] AI Unit Test: 389/389 PASS.
+- [x] Dependencies Check PASS.
+- [x] Kiểm tra Gold Dataset V3.
+- [x] Tái lập kết quả Baseline trong Docker.
+- [x] AIClient Unit Test: 5/5 PASS.
+- [x] HTTP Smoke Test: 6/6 PASS.
+- [x] PostgreSQL End-to-End PASS.
+- [x] Rollback Verified.
+- [x] Persistent Test Rows: 0.
+- [x] Dọn dẹp môi trường kiểm thử.
+- [x] Hoàn thiện báo cáo tổng kết AI.
+
+Tổng cộng: 400 Unit Test và HTTP Smoke Test PASS, cùng một bài kiểm thử End-to-End thành công.
+
+Các nhiệm vụ chưa hoàn thành do giới hạn dữ liệu và điều kiện triển khai:
+
+- [ ] Gold Label lớp môi giới.
+- [ ] Huấn luyện Logistic Regression thực tế.
+- [ ] Đánh giá trên tập kiểm thử độc lập.
+- [ ] Triển khai Logistic Regression vào API.
+- [ ] Gemini và Instructor thực tế.
+
+Báo cáo tổng kết: docs/ai-final-report.md.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái
 - [ ] Phân quyền 3 vai trò, tạo tài khoản mẫu

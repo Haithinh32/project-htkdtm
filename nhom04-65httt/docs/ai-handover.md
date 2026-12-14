@@ -482,3 +482,32 @@ Keyword Baseline đang hoạt động theo cơ chế phân loại có từ chố
 Chưa triển khai Logistic Regression do thiếu Gold Label lớp môi giới. Không thay đổi API contract, ETL hoặc database trong commit này.
 
 Kết quả đánh giá chỉ phản ánh mức độ đồng thuận với tập tham chiếu có AI hỗ trợ.
+
+## Commit 30 – Final Integration Verification
+
+Ngày kiểm thử: 15/12/2026.
+
+| Hạng mục | Kết quả |
+|---|---|
+| Docker AI Build | PASS |
+| Health API | PASS |
+| AI Unit Test | 389/389 PASS |
+| AIClient Unit Test | 5/5 PASS |
+| HTTP Smoke Test | 6/6 PASS |
+| PostgreSQL End-to-End | PASS |
+| Live API Failures | 0 |
+| External Gemini Calls | 0 |
+| Rollback Verified | True |
+| Persistent Test Rows | 0 |
+
+Dataset V3 được kiểm tra lại trên Docker với 274 nhóm, 40 Gold Label và 240 Weak Label.
+
+Kết quả đánh giá Baseline được tái lập thành công: mức độ đồng thuận 96,35%, độ phủ phân loại 10,95%, đồng thuận trên Gold 75%.
+
+API tiếp tục sử dụng owner_score_baseline phiên bản 0.1. Chưa tải Logistic Regression và chưa bật Gemini thật.
+
+Container PostgreSQL thử nghiệm đã được dừng và biến môi trường AI_E2E_PASSWORD đã được xóa.
+
+Báo cáo tổng kết chi tiết tại docs/ai-final-report.md.
+
+Trạng thái bàn giao: hoàn thành kiểm thử tích hợp kỹ thuật trong phạm vi hiện tại; việc huấn luyện và đánh giá Logistic Regression thực tế vẫn phụ thuộc vào dữ liệu Gold đủ điều kiện.
