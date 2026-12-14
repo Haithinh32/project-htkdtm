@@ -1159,19 +1159,19 @@ trên tập dữ liệu giả lập.
 - [ ] Viết 3–5 insight có số liệu
 
 ## Phase 7 – Tự động hóa và bảo vệ dữ liệu (Thịnh, Lộc)
-- [ ] `scheduler.py`: crawl → ETL → chấm điểm → tạo lead vài lần/ngày
-- [ ] Job đồng bộ lead hằng ngày
-- [ ] Job xóa lead quá 90 ngày và xóa theo yêu cầu
+- [x] `scheduler.py`: crawl → ETL → chấm điểm → tạo lead vài lần/ngày (APScheduler, lỗi thì gửi email)
+- [x] Job đồng bộ lead hằng ngày (scheduler gọi `crm sync` lúc 23:30)
+- [x] Job xóa lead quá 90 ngày và xóa theo yêu cầu (`jobs/retention.py`, có lệnh `purge-all` cho cuối đồ án)
 - [ ] Email cảnh báo nguồn bị chặn / ETL lỗi (Lộc)
 - [ ] Email khuyến nghị hằng tuần (Lộc)
 - [ ] Hỏi giảng viên trước khi bật chạy định kỳ
-- [ ] Đóng gói scheduler vào Docker Compose
+- [x] Đóng gói scheduler vào Docker Compose (profile `scheduler`, chỉ chạy khi bật)
 - [ ] Chạy thử 24 giờ liên tục
 
 ## Phase 8 – Kiểm thử, báo cáo, demo (cả nhóm)
 - [ ] Kiểm thử end-to-end trên máy sạch
 - [ ] Kiểm thử phân quyền 3 vai trò
-- [ ] Kiểm tra không có SĐT rõ trong `dw`
+- [x] Kiểm tra không có SĐT rõ trong `dw` (ETL che số trong tiêu đề và URL; đã kiểm: 0 số rõ)
 - [ ] Cập nhật `danhsachnhom.md` (nhiệm vụ, tỷ lệ đóng góp, email, hướng dẫn chạy)
 - [ ] Báo cáo cuối kỳ
 - [ ] Slide

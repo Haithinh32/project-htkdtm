@@ -7,7 +7,7 @@ from etl.clean import clean_text, fold, is_hanoi
 from etl.normalize import (CAN_HO_MINI, CHUNG_CU, NHA_NGUYEN_CAN, PHONG_TRO, VN_TZ,
                            area_from_description, classify_property_type, parse_area,
                            parse_posted_at, parse_price, price_per_m2)
-from etl.phone import extract_phones, normalize_phone, phone_hash
+from etl.phone import extract_phones, mask_phone, mask_phone_url, normalize_phone, phone_hash
 
 
 # ------------------------------------------------------------------ Làm sạch
@@ -115,6 +115,15 @@ def test_phone_hash_co_salt():
     assert len(h1) == 64
     assert h1 != phone_hash("+84912345678", salt="b")
     assert "912345678" not in h1
+
+
+
+def test_che_sdt_trong_tieu_de_va_url():
+    assert mask_phone("Phòng đẹp lh 0912.345.678") == "Phòng đẹp lh [SĐT]"
+    url = "https://phongtro123.com/phong-dep-lh-0912345678-pr700879.html"
+    assert mask_phone_url(url) == "https://phongtro123.com/phong-dep-lh-sdt-pr700879.html"
+    assert mask_phone_url(None) is None
+    assert mask_phone_url("https://www.chotot.com/123456.htm") == "https://www.chotot.com/123456.htm"
 
 
 # ------------------------------------------------------------------ Địa chỉ

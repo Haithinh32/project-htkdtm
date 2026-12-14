@@ -59,7 +59,20 @@ python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 
 Người giữ dữ liệu thô cập nhật file chia sẻ bằng `python -m etl.dw_snapshot` (tự kiểm tra không còn SĐT/tên).
 
+## Chạy tự động (phase 7)
+
+Lịch chạy bằng APScheduler, chi tiết trong [docs/phases/phase-7-tu-dong-hoa-va-bao-ve-du-lieu.md](docs/phases/phase-7-tu-dong-hoa-va-bao-ve-du-lieu.md).
+Chỉ bật sau khi hỏi giảng viên:
+
+```bash
+docker compose --profile scheduler up -d --build
+```
+
+Chạy tay một job: `cd src/backend` rồi `python scheduler.py --once pipeline` (hoặc `alert`, `sync`, `retention`, `recommend`).
+
 ## Lưu ý
-- Các file trong `src/database/` chỉ chạy khi volume còn trống. Sửa schema hoặc đổi mật khẩu
-  thì phải tạo lại: `docker compose down -v` (**xóa toàn bộ dữ liệu**).
+- Các file trong `src/database/` chỉ chạy khi volume còn trống. Máy đã có dữ liệu thì chạy tay file SQL
+  mới/sửa (các file viết để chạy lại được), ví dụ:
+  `docker compose exec -T postgres psql -U htkdtm -d htkdtm < src/database/05_ops.sql`.
+  Không dùng `docker compose down -v` trên máy có dữ liệu thô thật (**xóa toàn bộ dữ liệu**).
 - Không commit file `.env`.

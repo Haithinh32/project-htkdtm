@@ -18,7 +18,7 @@ from datetime import datetime, timezone
 
 import db
 from config import ROOT_DIR
-from etl.phone import CANDIDATE_RE, mask_phone
+from etl.phone import CANDIDATE_RE, mask_phone, mask_phone_url
 
 OUT = ROOT_DIR / "src" / "database" / "06_dw_snapshot.sql.gz"
 CHUNK = 1000
@@ -53,9 +53,7 @@ def scrub(table: str, row: dict) -> dict:
     elif table == "dw.fact_listing":
         if row.get("title"):
             row["title"] = mask_phone(row["title"])
-        if row.get("url"):
-            # ...-lh-0966412886-pr700879.html -> ...-lh-sdt-pr700879.html
-            row["url"] = CANDIDATE_RE.sub("sdt", row["url"])
+        row["url"] = mask_phone_url(row.get("url"))
     return row
 
 

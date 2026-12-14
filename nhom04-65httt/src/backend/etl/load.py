@@ -14,7 +14,7 @@ import db
 from etl.ai_client import AIClient
 from etl.normalize import VN_TZ
 from etl.owner_merge import run_post_load
-from etl.phone import mask_phone, upsert_contact
+from etl.phone import delete_requested, mask_phone, mask_phone_url, upsert_contact
 from etl.quality import compute_quality, write_quality
 from etl.transform import MISSING_PRICE, OUT_OF_HANOI, TRANSFORMERS, ListingRecord, transform
 
@@ -80,8 +80,10 @@ class Loader:
 
     def poster_key(self, rec: ListingRecord, source_key: int, phone_hash: str | None) -> int | None:
         p = rec.poster
+        # Chủ nhà đã yêu cầu xóa: không ghi lại tên
+        name = None if delete_requested(self.conn, phone_hash) else p.display_name
         params = {"sk": source_key, "pid": p.source_poster_id, "ph": phone_hash,
-                  "name": p.display_name, "ads": p.source_active_ads, "company": p.is_company_ad}
+                  "name": name, "ads": p.source_active_ads, "company": p.is_company_ad}
         if p.source_poster_id:
             return self.conn.execute(
                 """
@@ -150,8 +152,9 @@ class Loader:
                 "poster": poster_key,
                 "loc": self.location_key(rec), "ptype": rec.property_type_key,
                 "posted": self.date_key(rec.posted_at.date() if rec.posted_at else None),
-                # dw không chứa SĐT rõ: che số lẫn trong tiêu đề (bản gốc vẫn ở raw)
-                "title": mask_phone(rec.title) if rec.title else rec.title, "url": rec.url, "price": rec.price_vnd, "area": rec.area_m2,
+                # dw không chứa SĐT rõ: che số trong tiêu đề và URL (bản gốc vẫn ở raw)
+                "title": mask_phone(rec.title) if rec.title else rec.title, "url": mask_phone_url(rec.url),
+                "price": rec.price_vnd, "area": rec.area_m2,
                 "ppm2": rec.price_per_m2, "bed": rec.bedrooms, "img": rec.n_images,
             },
         )

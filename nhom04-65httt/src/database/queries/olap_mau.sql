@@ -81,8 +81,8 @@ WITH latest AS (
     SELECT DISTINCT ON (s.poster_key) s.poster_key, s.predicted_group
     FROM dw.fact_owner_score s
     JOIN dw.dim_model m ON m.model_key = s.model_key
-    WHERE m.name = 'owner_score'                -- chỉ mô hình chính, bỏ baseline
-    ORDER BY s.poster_key, s.scored_at DESC
+    WHERE m.name IN ('owner_score', 'keyword_baseline')  -- ưu tiên mô hình chính, chưa có thì baseline
+    ORDER BY s.poster_key, (m.name = 'owner_score') DESC, s.scored_at DESC
 )
 SELECT t.year, t.iso_week, l.ward_new, count(*) AS so_tin_chinh_chu
 FROM dw.fact_listing f
@@ -116,8 +116,8 @@ WITH latest AS (
     SELECT DISTINCT ON (s.poster_key) s.poster_key, s.predicted_group
     FROM dw.fact_owner_score s
     JOIN dw.dim_model m ON m.model_key = s.model_key
-    WHERE m.name = 'owner_score'                -- chỉ mô hình chính, bỏ baseline
-    ORDER BY s.poster_key, s.scored_at DESC
+    WHERE m.name IN ('owner_score', 'keyword_baseline')  -- ưu tiên mô hình chính, chưa có thì baseline
+    ORDER BY s.poster_key, (m.name = 'owner_score') DESC, s.scored_at DESC
 )
 SELECT s.name AS nguon,
        count(DISTINCT p.owner_cluster_id)                                                  AS so_chu_nha_da_cham,

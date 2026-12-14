@@ -17,6 +17,14 @@ def mask_phone(text: str | None) -> str:
     return CANDIDATE_RE.sub("[SĐT]", text or "")
 
 
+def mask_phone_url(url: str | None) -> str | None:
+    """Che SĐT nằm trong đường dẫn (slug Phongtro123 "...-lh-09xxxxxxxx-pr700879.html").
+
+    Phongtro123 nhận diện tin theo mã pr..., nên link đã che vẫn mở đúng tin.
+    """
+    return CANDIDATE_RE.sub("sdt", url) if url else url
+
+
 def normalize_phone(raw: str | None) -> str | None:
     """Trả về dạng E.164 (+849xxxxxxxx) nếu là số Việt Nam hợp lệ, ngược lại None."""
     if not raw:
@@ -55,6 +63,7 @@ def upsert_contact(conn, phone_e164: str) -> str:
     if not settings.phone_enc_key:
         raise RuntimeError("Chưa đặt PHONE_ENC_KEY trong .env")
     h = phone_hash(phone_e164)
+    # Số đã yêu cầu xóa (jobs/retention.py) giữ phone_enc rỗng: ON CONFLICT không ghi lại bản mã hóa
     conn.execute(
         """
         INSERT INTO ops.contact (phone_hash, phone_enc)
@@ -64,3 +73,14 @@ def upsert_contact(conn, phone_e164: str) -> str:
         (h, phone_e164, settings.phone_enc_key),
     )
     return h
+
+
+def delete_requested(conn, phone_hash_value: str | None) -> bool:
+    """Chủ nhà của số này đã yêu cầu xóa dữ liệu chưa."""
+    if not phone_hash_value:
+        return False
+    row = conn.execute(
+        "SELECT delete_requested_at IS NOT NULL AS flagged FROM ops.contact WHERE phone_hash = %s",
+        (phone_hash_value,),
+    ).fetchone()
+    return bool(row and (row["flagged"] if isinstance(row, dict) else row[0]))

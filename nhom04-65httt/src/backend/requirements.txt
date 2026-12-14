@@ -1,10 +1,11 @@
-# Chạy từ thư mục src/backend:  pip install -r requirements.txt
+# Chay tu thu muc src/backend:  pip install -r requirements.txt
+# (chu thich viet khong dau de pip doc duoc tren Windows co locale khac UTF-8)
 python-dotenv==1.0.1
 psycopg[binary]==3.2.3
 
-# Thu thập
+# Thu thap
 scrapy==2.13.3
-twisted==24.11.0          # Twisted 25+ bỏ API nội bộ mà Scrapy 2.13 dùng cho HTTPS
+twisted==24.11.0          # Twisted 25+ bo API noi bo ma Scrapy 2.13 dung cho HTTPS
 httpx==0.27.2
 requests==2.32.3          # CRM/BI (EspoCRM, Superset REST API)
 
@@ -12,5 +13,8 @@ requests==2.32.3          # CRM/BI (EspoCRM, Superset REST API)
 phonenumbers==8.13.50
 vietnamadminunits==1.0.4
 
-# Kiểm thử
+# Lap lich (phase 7)
+APScheduler==3.10.4
+
+# Kiem thu
 pytest==8.3.4

@@ -55,10 +55,19 @@ Phản hồi:
   "predicted_group": "chinh_chu",
   "owner_score": 85.5,
   "reasons": ["1 tin, 1 khu vực", "có từ 'chính chủ'"],
-  "model_name": "owner_score",
+  "model_name": "owner_score_baseline",
   "model_version": "0.1"
 }
 ```
 `predicted_group` ∈ `chinh_chu`, `moi_gioi`, `pass_phong`, `van_hanh_mini` (giá trị khác bị bỏ qua).
 `owner_score` 0–100. ETL ghi một dòng `dw.fact_owner_score`, cập nhật `dim_poster.poster_group`,
-và thêm `(model_name, model_version)` vào `dw.dim_model` nếu chưa có.
+và thêm mô hình vào `dw.dim_model` nếu chưa có. Tên trong kho theo đề cương (mục 8.2, 9.2):
+
+| API trả `model_name` | `dim_model.name` | `dim_model.version` |
+|---|---|---|
+| `owner_score_logistic` | `owner_score` (mô hình chính) | `owner_score_logistic@<model_version>` |
+| `owner_score_baseline` | `keyword_baseline` (baseline từ khóa) | `owner_score_baseline@<model_version>` |
+| tên khác | giữ nguyên | `<model_version>` |
+
+Lead (`ops.v_lead_candidates`) lấy theo `owner_score`. Người đăng chưa được mô hình chính chấm
+thì tạm dùng `keyword_baseline`.
