@@ -434,3 +434,25 @@ Cần bổ sung tối thiểu 5 nhãn môi giới để đạt ngưỡng kỹ th
 Owner Score API tiếp tục sử dụng Keyword Baseline. Chưa thay đổi API contract, ETL hoặc cấu hình triển khai mô hình.
 
 Dataset V3 được lưu tại LOCALAPPDATA/htkdtm-ai/owner_score_v3. Không commit dữ liệu thực tế, manifest, annotation hoặc model artifact lên repository.
+
+### Commit 28 – Evidence Availability Audit
+
+Bổ sung công cụ audit_owner_evidence.py để kiểm tra khả năng liên kết dữ liệu mô tả giữa RAW và DW.
+
+Kết quả:
+
+- Audit status: raw_empty.
+- RAW listing: 0.
+- RAW poster: 0.
+- DW listing: 9.630.
+- DW poster: 4.675.
+- Gold Label: 40.
+- Weak candidates: 240.
+- Matched description groups: 0.
+- Models trained: 0.
+- Database writes: 0.
+- External requests: 0.
+
+Điểm nghẽn hiện tại là thiếu dữ liệu nguồn phục vụ xác minh nhãn môi giới.
+
+Không thay đổi API contract, không triển khai model chưa được huấn luyện và không ghi nhận kết quả Accuracy, Precision, Recall hoặc F1-score khi chưa thực hiện đánh giá trên dữ liệu thực tế.

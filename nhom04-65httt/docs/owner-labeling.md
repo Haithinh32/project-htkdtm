@@ -208,3 +208,36 @@ Các nhãn hiện tại được xây dựng theo phương pháp AI-assisted ann
 Dữ liệu DW chỉ lưu tiêu đề tin đăng, làm hạn chế khả năng xác định chính xác vai trò người đăng. Cần kiểm tra khả năng khai thác nội dung payload tại RAW.
 
 Hệ thống tiếp tục sử dụng Keyword Baseline cho đến khi dữ liệu đáp ứng điều kiện huấn luyện và đánh giá.
+
+## Commit 28 – Owner Evidence Audit
+
+### Mục tiêu
+
+Kiểm tra khả năng khai thác nội dung mô tả tin đăng từ RAW nhằm bổ sung bằng chứng phân loại người đăng, đặc biệt đối với lớp môi giới đang thiếu Gold Label.
+
+### Kết quả thực nghiệm
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| DW listing | 9.630 |
+| DW poster | 4.675 |
+| RAW listing | 0 |
+| RAW poster | 0 |
+| Reserved manual groups | 274 |
+| Accepted Gold Label | 40 |
+| Weak candidates | 240 |
+| Matched posters with description | 0 |
+| Automatic labels created | 0 |
+| Database writes | 0 |
+| External requests | 0 |
+| Models trained | 0 |
+
+### Kết luận
+
+Công cụ audit_owner_evidence.py hoạt động thành công và trả về trạng thái raw_empty.
+
+Cấu trúc hệ thống hiện có hỗ trợ lưu mô tả tin đăng tại payload.body của Chợ Tốt và payload.detail.description của Phongtro123. Tuy nhiên, hai bảng RAW hiện không có bản ghi nên chưa thể khai thác thêm bằng chứng.
+
+Tập Gold Dataset V3 vẫn thiếu lớp môi giới. Không chuyển đổi Weak Label thành Gold Label khi chưa có xác minh.
+
+Cần phối hợp với thành viên phụ trách Data Engineering để bổ sung dữ liệu RAW và tiếp tục kiểm chứng nhãn. Tập kiểm thử cần được đánh giá độc lập với quá trình gán nhãn có AI hỗ trợ.

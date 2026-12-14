@@ -1332,6 +1332,23 @@ Kết quả: 40 Gold Label hợp lệ, gồm 25 chính chủ, 9 pass phòng và 
 
 Chưa đủ điều kiện huấn luyện do thiếu lớp môi giới.
 
+### Commit 28 – Owner Evidence Audit
+
+- [x] Kiểm tra schema RAW và DW.
+- [x] Kiểm tra cấu trúc dữ liệu crawler.
+- [x] Xây dựng audit_owner_evidence.py.
+- [x] Kiểm tra số lượng bản ghi RAW và DW.
+- [x] Kiểm tra độ phủ nội dung mô tả.
+- [x] Xác định nguyên nhân thiếu bằng chứng cho lớp môi giới.
+- [ ] Bổ sung dữ liệu RAW có nội dung mô tả.
+- [ ] Bổ sung Gold Label lớp môi giới.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện Logistic Regression thực tế.
+
+Trạng thái: BLOCKED BY DATA AVAILABILITY.
+
+Hệ thống tiếp tục sử dụng Keyword Baseline. Pipeline huấn luyện chưa được thực thi trên dữ liệu thực tế do chưa đáp ứng điều kiện tối thiểu của bốn lớp.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái
 - [ ] Phân quyền 3 vai trò, tạo tài khoản mẫu
