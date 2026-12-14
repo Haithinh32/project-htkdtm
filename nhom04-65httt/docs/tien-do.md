@@ -47,8 +47,6 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Cập nhật `raw.listing_seen`
 - [x] Chạy đợt thu thập đầu tiên (quét toàn bộ: 4.631 tin Chợ Tốt, 5.013 tin Phongtro123)
 - [x] Script xuất ~200 tin sang Label Studio (che SĐT)
-- [ ] Xuất ~200 tin sang Label Studio (sau đợt thu thập đầu)
-- [ ] Cả nhóm gán nhãn xong ~200 tin
 
 ## Phase 3 – ETL và nạp kho (Thịnh)
 - [x] Làm sạch: trùng, thiếu giá, ngoài Hà Nội, HTML, Unicode
@@ -78,6 +76,8 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Kiểm tra 9.630 tin đăng từ Chợ Tốt và Phongtro123
 - [x] Kiểm tra 4.675 bản ghi người đăng phục vụ Owner Score
 - [ ] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng
+- [x] Xuất ~200 tin sang Label Studio (100 Chợ Tốt + 100 Phongtro123, xem Commit 16 ở 4.3)
+- [ ] Cả nhóm gán nhãn xong ~200 tin
 - [ ] Hoàn thiện tập dữ liệu gán nhãn phục vụ huấn luyện và đánh giá
 
 ### 4.2. Mô hình bóc tách thông tin
