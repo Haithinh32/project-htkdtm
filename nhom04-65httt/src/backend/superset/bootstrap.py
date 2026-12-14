@@ -12,6 +12,10 @@ Biến môi trường (hoặc .env của nhóm, cùng tên với docker-compose.
                     host "postgres" của Docker Compose. Nên dùng role chỉ đọc bi_reader
                     (07_bi_views.sql), xem crm/README.md mục Superset.
   SUPERSET_ROLE_MOIGIOI / SUPERSET_ROLE_TRUONGNHOM  tên role Superset (mặc định MoiGioi / TruongNhom)
+
+Role được tự tạo (quyền như Gamma + quyền đọc đúng các dataset của dashboard role đó xem);
+cần FAB_ADD_SECURITY_API = True trong src/superset/superset_config.py. Tài khoản người dùng
+thì admin tạo trong Superset (Settings → List Users) và gán role.
 """
 from __future__ import annotations
 
@@ -59,7 +63,11 @@ MEDIAN_DAYS = M("percentile_cont(0.5) WITHIN GROUP (ORDER BY days_visible)", "S�
 LEADS = M("COUNT(DISTINCT espo_lead_id)", "Số lead")
 CONV_RATE = M("SUM(is_converted)::float / NULLIF(SUM(is_contacted), 0)", "Tỉ lệ chuyển đổi")
 ACCURACY = M("AVG(is_correct)", "Độ chính xác")
+# Tên mô hình theo dw.dim_model (ETL đổi owner_score_logistic -> owner_score,
+# owner_score_baseline -> keyword_baseline). Ô mô hình chính trống cho tới khi có mô hình Logistic.
 MAIN_ACCURACY = M("AVG(is_correct) FILTER (WHERE model_name = 'owner_score')", "Độ chính xác Owner Score")
+BASELINE_ACCURACY = M("AVG(is_correct) FILTER (WHERE model_name = 'keyword_baseline')",
+                      "Độ chính xác baseline từ khóa")
 AVG_HOURS = M("SUM(avg_hours * transitions) / NULLIF(SUM(transitions), 0)", "Số giờ trung bình")
 
 GONE_ONLY = {"expressionType": "SQL", "clause": "WHERE", "sqlExpression": "NOT is_active"}
@@ -178,10 +186,12 @@ def dashboards() -> list[Dashboard]:
         ], MARKET_FILTERS, [mg, tn]),
 
         Dashboard("lead-hieu-suat", "4. Lead và hiệu suất môi giới", [
-            [big("kpi_leads", "Số lead", "v_lead_current", LEADS, ",d"),
-             big("kpi_conv", "Tỉ lệ chuyển đổi", "v_lead_current", CONV_RATE, ".1%"),
+            [big("kpi_leads", "Số lead", "v_lead_current", LEADS, ",d", width=2),
+             big("kpi_conv", "Tỉ lệ chuyển đổi", "v_lead_current", CONV_RATE, ".1%", width=2),
              big("kpi_acc", "Độ chính xác Owner Score", "v_owner_score_eval", MAIN_ACCURACY, ".1%"),
-             big("kpi_stale", "Lead Mới quá 3 ngày", "v_reco_stale_leads", LEADS, ",d")],
+             big("kpi_acc_base", "Độ chính xác baseline từ khóa", "v_owner_score_eval", BASELINE_ACCURACY,
+                 ".1%"),
+             big("kpi_stale", "Lead Mới quá 3 ngày", "v_reco_stale_leads", LEADS, ",d", width=2)],
             [Chart("funnel", "Phễu trạng thái lead", "funnel", "v_lead_funnel",
                    {"groupby": ["stage_name"], "metric": LEADS, "sort_by_metric": True, "show_labels": True,
                     "label_type": "key_value_percent"}, 6),
@@ -290,6 +300,47 @@ class Superset:
             return found["id"]
         return self.call("POST", f"{resource}/", json=payload)["id"]
 
+    def _all(self, path: str) -> list[dict]:
+        out, page = [], 0
+        while True:
+            res = self.call("GET", path, params={"q": f"(page:{page},page_size:100)"}).get("result", [])
+            out += res
+            if len(res) < 100:
+                return out
+            page += 1
+
+    def ensure_roles(self, role_datasets: dict[str, set[str]], ds_ids: dict[str, int]) -> None:
+        """Tạo / cập nhật role: quyền như Gamma + datasource_access đúng các dataset role đó cần.
+
+        Cần FAB_ADD_SECURITY_API = True trong superset_config.py (API /api/v1/security/roles/).
+        Gán lại toàn bộ quyền mỗi lần chạy, nên sửa tay quyền của 2 role này sẽ bị ghi đè.
+        """
+        try:
+            roles = {r["name"]: r["id"] for r in self._all("security/roles/")}
+        except RuntimeError as exc:
+            if "-> 404" not in str(exc):
+                raise
+            print("  ! Superset chưa bật FAB_ADD_SECURITY_API: không tự tạo được role MoiGioi/TruongNhom")
+            return
+        if "Gamma" not in roles:
+            print("  ! Không thấy role Gamma để làm quyền nền, bỏ qua bước tạo role")
+            return
+        base = [p["id"] for p in self.call("GET", f"security/roles/{roles['Gamma']}/permissions/")["result"]]
+        pvm = {(p["permission"]["name"], p["view_menu"]["name"]): p["id"]
+               for p in self._all("security/permissions-resources/")}
+        for name, datasets in role_datasets.items():
+            ds_perms = []
+            for ds in sorted(datasets):
+                key = ("datasource_access", f"[{DB_NAME}].[{ds}](id:{ds_ids[ds]})")
+                if key in pvm:
+                    ds_perms.append(pvm[key])
+                else:
+                    print(f"  ! Không thấy quyền {key[1]} cho role {name}")
+            role_id = roles.get(name) or self.call("POST", "security/roles/", json={"name": name})["id"]
+            self.call("POST", f"security/roles/{role_id}/permissions",
+                      json={"permission_view_menu_ids": sorted(set(base + ds_perms))})
+            print(f"Role {name}: quyền Gamma + {len(ds_perms)} dataset {sorted(datasets)}")
+
     def role_ids(self, names: list[str]) -> list[int]:
         res = self.call("GET", "dashboard/related/roles", params={"q": "(page_size:100)"}).get("result", [])
         by_name = {r["text"]: r["value"] for r in res}
@@ -345,6 +396,13 @@ def run(export: bool = False) -> None:
         ds_ids[name] = ds_id
         ds_cols[name] = {c["column_name"] for c in ss.call("GET", f"dataset/{ds_id}")["result"]["columns"]}
     print(f"Database '{DB_NAME}' id={db_id}, {len(ds_ids)} dataset")
+
+    # Role chỉ được đọc dataset của các dashboard nó được xem (Môi giới không thấy dữ liệu lead)
+    role_datasets: dict[str, set[str]] = {}
+    for dash in dashboards():
+        for role in dash.roles:
+            role_datasets.setdefault(role, set()).update(c.dataset for c in dash.charts())
+    ss.ensure_roles(role_datasets, ds_ids)
 
     for dash in dashboards():
         dash_id = ss.upsert("dashboard", "slug", dash.slug,

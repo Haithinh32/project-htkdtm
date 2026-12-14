@@ -34,7 +34,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Thêm container EspoCRM (CSDL riêng) vào Docker Compose
 - [x] Thêm container Superset vào Docker Compose
 - [x] README hướng dẫn chạy
-- [ ] Lộc đăng nhập được EspoCRM và Superset
+- [x] Lộc đăng nhập được EspoCRM và Superset
 - [x] Vẽ sơ đồ Star Schema cho báo cáo ([star-schema.md](star-schema.md))
 - [ ] Cả 3 thành viên chạy được Docker Compose trên máy mình
 
@@ -1139,31 +1139,31 @@ trên tập dữ liệu giả lập.
 - Chưa đánh giá hiệu năng API dưới tải lớn.
 
 ## Phase 5 – CRM EspoCRM (Lộc)
-- [ ] Cấu hình trường lead và 6 trạng thái
-- [ ] Phân quyền 3 vai trò, tạo tài khoản mẫu
-- [ ] Đẩy lead từ `ops.v_lead_candidates` qua REST API, không trùng khi chạy lại
-- [ ] Ẩn SĐT, chỉ hiện khi bấm "Liên hệ", ghi `ops.phone_view_log`
-- [ ] Đồng bộ trạng thái lead về `dw.fact_lead_activity`, `dim_broker`
-- [ ] Ghi nhóm thật khi xác minh vào `fact_owner_score.true_group`
+- [x] Cấu hình trường lead và 6 trạng thái
+- [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
+- [x] Đẩy lead từ `ops.v_lead_candidates` qua REST API, không trùng khi chạy lại
+- [x] Ẩn SĐT, chỉ hiện khi bấm "Liên hệ", ghi `ops.phone_view_log`
+- [x] Đồng bộ trạng thái lead về `dw.fact_lead_activity`, `dim_broker`
+- [x] Ghi nhóm thật khi xác minh vào `fact_owner_score.true_group`
 
 ## Phase 6 – Dashboard và khuyến nghị (Lộc)
-- [ ] Kết nối Superset tới schema `dw`
-- [ ] Dataset SQL cho 7 KPI
-- [ ] Dashboard 1: Tổng quan thị trường
-- [ ] Dashboard 2: Nguồn cung theo khu vực (bản đồ, drill-down)
-- [ ] Dashboard 3: Giá thuê
-- [ ] Dashboard 4: Lead và hiệu suất
-- [ ] Bộ lọc dùng chung
-- [ ] Nhúng dashboard vào EspoCRM
-- [ ] Sinh khuyến nghị hằng tuần (4 loại)
+- [x] Kết nối Superset tới schema `dw`
+- [x] Dataset SQL cho 7 KPI
+- [x] Dashboard 1: Tổng quan thị trường
+- [x] Dashboard 2: Nguồn cung theo khu vực (bản đồ, drill-down)
+- [x] Dashboard 3: Giá thuê
+- [x] Dashboard 4: Lead và hiệu suất
+- [x] Bộ lọc dùng chung
+- [x] Nhúng dashboard vào EspoCRM
+- [x] Sinh khuyến nghị hằng tuần (4 loại)
 - [ ] Viết 3–5 insight có số liệu
 
 ## Phase 7 – Tự động hóa và bảo vệ dữ liệu (Thịnh, Lộc)
 - [ ] `scheduler.py`: crawl → ETL → chấm điểm → tạo lead vài lần/ngày
 - [ ] Job đồng bộ lead hằng ngày
 - [ ] Job xóa lead quá 90 ngày và xóa theo yêu cầu
-- [ ] Email cảnh báo nguồn bị chặn / ETL lỗi (Lộc)
-- [ ] Email khuyến nghị hằng tuần (Lộc)
+- [x] Email cảnh báo nguồn bị chặn / ETL lỗi (Lộc)
+- [x] Email khuyến nghị hằng tuần (Lộc)
 - [ ] Hỏi giảng viên trước khi bật chạy định kỳ
 - [ ] Đóng gói scheduler vào Docker Compose
 - [ ] Chạy thử 24 giờ liên tục
