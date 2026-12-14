@@ -14,7 +14,7 @@ import db
 from etl.ai_client import AIClient
 from etl.normalize import VN_TZ
 from etl.owner_merge import run_post_load
-from etl.phone import upsert_contact
+from etl.phone import mask_phone, upsert_contact
 from etl.quality import compute_quality, write_quality
 from etl.transform import MISSING_PRICE, OUT_OF_HANOI, TRANSFORMERS, ListingRecord, transform
 
@@ -150,7 +150,8 @@ class Loader:
                 "poster": poster_key,
                 "loc": self.location_key(rec), "ptype": rec.property_type_key,
                 "posted": self.date_key(rec.posted_at.date() if rec.posted_at else None),
-                "title": rec.title, "url": rec.url, "price": rec.price_vnd, "area": rec.area_m2,
+                # dw không chứa SĐT rõ: che số lẫn trong tiêu đề (bản gốc vẫn ở raw)
+                "title": mask_phone(rec.title) if rec.title else rec.title, "url": rec.url, "price": rec.price_vnd, "area": rec.area_m2,
                 "ppm2": rec.price_per_m2, "bed": rec.bedrooms, "img": rec.n_images,
             },
         )

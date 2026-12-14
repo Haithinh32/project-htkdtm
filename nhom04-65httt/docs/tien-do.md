@@ -59,7 +59,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Nạp Dim → Fact, nạp tăng dần theo `etl_watermark`
 - [x] Ghi `ops.quality_log`
 - [x] Tích hợp API `/extract`, `/score` (phía ETL; hợp đồng trong [api-ai.md](api-ai.md))
-- [ ] Chạy thử `/extract`, `/score` với API thật của Hiếu
+- [x] Chạy thử `/extract`, `/score` với API thật của Hiếu (5.011 tin bóc tách, 755 người đăng chấm điểm, 0 lỗi)
 - [x] Unit test chuẩn hóa giá, diện tích, SĐT
 - [x] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
 - [x] Chạy ETL trên dữ liệu thật: 9.630 tin trong `dw` (4.631 Chợ Tốt + 4.999 Phongtro123)
