@@ -1,0 +1,10 @@
+
+# Exclude everything by default.
+**
+
+# Allow only files needed to build and test the service.
+!Dockerfile
+!requirements.txt
+!*.py
+!tests/
+!tests/*.py
