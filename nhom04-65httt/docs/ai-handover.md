@@ -40,8 +40,24 @@ ETL chịu trách nhiệm ghi kết quả vào Data Warehouse.
 
 Cấu hình phục vụ API hiện tại là M3_verified_local.
 
-Gemini API thật chưa được kích hoạt.
+
+Gemini API thật và thư viện Instructor chưa được
+tích hợp vào pipeline vận hành.
+
+Phiên bản hiện tại sử dụng Pydantic để kiểm tra schema,
+Mock API để kiểm thử phản hồi và Evidence Validation
+để kiểm chứng giá trị bằng bằng chứng cục bộ.
+
 Mock Gemini chỉ phục vụ kiểm thử kỹ thuật.
+M3_verified_local không thực hiện cuộc gọi Gemini thật.
+
+Đây là phương án triển khai cục bộ nhằm duy trì khả năng
+hoạt động độc lập của hệ thống và hạn chế dữ liệu gửi
+đến dịch vụ bên ngoài.
+
+Hạng mục tích hợp Gemini và Instructor theo đề cương
+vẫn chưa hoàn thành.
+
 
 ### 3.3. Đầu ra API
 
@@ -104,6 +120,29 @@ không phải xác suất đã hiệu chuẩn.
 Logistic Regression chỉ được kích hoạt sau khi
 huấn luyện trên nhãn thực tế và lựa chọn mô hình.
 
+
+### 4.6. Quy ước metadata mô hình trong Data Warehouse
+
+Sau đợt kiểm tra tích hợp ngày 14/12/2026,
+ETL thực hiện ánh xạ tên mô hình theo đề cương.
+
+| Tên mô hình API | Tên mô hình DW | Phiên bản DW |
+|---|---|---|
+| owner_score_baseline | keyword_baseline | owner_score_baseline@0.1 |
+| owner_score_logistic | owner_score | owner_score_logistic@version |
+
+Tên và phiên bản API được giữ nguyên.
+
+Hàm dw_model() trong etl/ai_client.py chịu trách nhiệm
+chuyển đổi metadata khi ghi vào dw.dim_model.
+
+View ops.v_lead_candidates ưu tiên mô hình chính
+owner_score. Người đăng chưa được mô hình chính chấm
+thì sử dụng kết quả keyword_baseline nếu có.
+
+Quy ước mới đã được kiểm chứng đối với Baseline
+trong smoke test và PostgreSQL End-to-End.
+
 ## 5. Các API
 
 | Phương thức | Endpoint | Chức năng |
@@ -160,23 +199,83 @@ Chạy từ src/backend bằng môi trường Python 3.11:
 
 ### 7.3. Kiểm thử End-to-End
 
-Sử dụng PostgreSQL riêng:
+Sử dụng PostgreSQL thử nghiệm độc lập:
 
-- Container: htkdtm-ai-e2e-db.
-- Database: htkdtm_ai_e2e.
-- User: ai_e2e.
-- Host: 127.0.0.1.
-- Port: 55432.
-- Password: biến môi trường AI_E2E_PASSWORD.
+- Container: `htkdtm-ai-e2e-db`.
+- Database: `htkdtm_ai_e2e`.
+- User: `ai_e2e`.
+- Host: `127.0.0.1`.
+- Port: `55432`.
+- Password: biến môi trường `AI_E2E_PASSWORD`.
+- Dữ liệu lưu tạm thời bằng tmpfs.
 
-Khởi tạo bằng các file SQL 01-05.
+Khởi tạo cơ sở dữ liệu thử nghiệm bằng các file SQL:
+
+- `01_schemas.sql`
+- `02_raw.sql`
+- `03_dw_dims.sql`
+- `04_dw_facts.sql`
+- `05_ops.sql`
+- `06_crm.sql`
+- `07_bi_views.sql`
+
 Không nạp DW snapshot vào database thử nghiệm.
+
+Không sử dụng PostgreSQL chính hoặc volume chứa
+dữ liệu thực tế để chạy kiểm thử.
+
+Sau khi PostgreSQL thử nghiệm và AI Service sẵn sàng,
+chạy lệnh từ thư mục `src/backend`:
 
     .\.venv\Scripts\python.exe -m etl.ai_e2e
 
-Chương trình gọi ETL và AI Service thật,
-thực thi SQL trên PostgreSQL thử nghiệm,
-sau đó rollback dữ liệu kiểm thử.
+Chương trình thực hiện:
+
+- Khởi tạo dữ liệu RAW giả lập.
+- Gọi pipeline ETL và AI Service thật.
+- Thực thi SQL trên PostgreSQL thử nghiệm.
+- Kiểm tra kết quả bóc tách thông tin.
+- Kiểm tra kết quả Owner Score.
+- Kiểm tra metadata mô hình theo quy ước mới.
+- Kiểm tra Watermark và Quality Log.
+- Kiểm tra cơ chế nạp dữ liệu tăng dần.
+- Kiểm tra không phát sinh bản ghi trùng.
+- Rollback giao dịch chứa dữ liệu kiểm thử.
+- Xác nhận rollback bằng kết nối độc lập.
+
+Trong quá trình kiểm thử, connection context của ETL
+được thay thế để giữ các thao tác trong một giao dịch.
+Do đó, bài kiểm thử không kiểm chứng cơ chế commit
+giao dịch trên cơ sở dữ liệu vận hành chính.
+
+Kết quả kiểm thử ngày 14/12/2026:
+
+| Chỉ tiêu | Kết quả |
+|---|---|
+| Trạng thái E2E | PASS |
+| Tin được nạp | 2 |
+| Tin được AI bổ sung | 2 |
+| Người đăng được phân loại | 1 |
+| Lỗi AI | 0 |
+| DW Model Name | keyword_baseline |
+| DW Model Version | owner_score_baseline@0.1 |
+| Rollback Verified | True |
+| Persistent Test Rows | 0 |
+| Thời gian thực thi | 0,4659 giây |
+
+Sau khi hoàn thành kiểm thử, dừng container và
+xóa biến môi trường chứa mật khẩu thử nghiệm:
+
+    docker stop htkdtm-ai-e2e-db
+    Remove-Item Env:AI_E2E_PASSWORD
+
+Không sử dụng lệnh docker compose down -v.
+
+Kết quả E2E xác nhận khả năng tích hợp kỹ thuật
+giữa AI Service, ETL và PostgreSQL trên dữ liệu
+giả lập, không đại diện cho độ chính xác của
+mô hình trên dữ liệu gán nhãn thực tế.
+
 
 ## 8. Quyền riêng tư và bảo vệ dữ liệu
 
@@ -222,9 +321,51 @@ không phải Accuracy trên dữ liệu gán nhãn.
 Kết quả giả lập chỉ xác nhận pipeline kỹ thuật.
 Không chứng minh chất lượng mô hình trên dữ liệu thật.
 
+
 ### 9.4. Kết quả kiểm thử tích hợp cuối cùng
 
-Cập nhật theo log thực tế của commit 22 và commit 23.
+Kết quả xác nhận ngày 14/12/2026,
+sau khi đồng bộ bản sửa lỗi tích hợp của nhóm trưởng.
+
+| Hạng mục | Kết quả |
+|---|---|
+| Docker Compose AI Service | Hoạt động |
+| GET /health | PASS |
+| AIClient Unit Test | 5/5 PASS |
+| HTTP Integration Smoke Test | 6/6 PASS |
+| PostgreSQL End-to-End | PASS |
+| Live API Failures | 0 |
+| Rollback Verified | True |
+| Persistent Test Rows | 0 |
+
+Thời gian kiểm thử:
+
+- AIClient: 0,72 giây.
+- HTTP Integration: 0,2848 giây.
+- PostgreSQL End-to-End: 0,4659 giây.
+
+Kết quả E2E:
+
+- Tạo 2 bản ghi RAW giả lập.
+- AI bổ sung giá thuê cho cả 2 bản ghi.
+- ETL nạp thành công 2 tin đăng.
+- Phân loại 1 người đăng là chính chủ.
+- Từ chối phân loại 1 người đăng do thiếu căn cứ.
+- Owner Score của người được phân loại: 90.
+- Metadata DW: keyword_baseline.
+- Model Version: owner_score_baseline@0.1.
+- Lượt ETL thứ hai không nạp lại tin cũ.
+- Không phát sinh bản ghi Owner Score trùng.
+- Rollback toàn bộ dữ liệu kiểm thử thành công.
+
+Các kết quả xác nhận tính tương thích kỹ thuật giữa
+AI, ETL và PostgreSQL trên môi trường thử nghiệm.
+
+Không sử dụng các kết quả này để khẳng định độ chính
+xác của Logistic Regression trên dữ liệu thực tế.
+
+Xem kết quả chi tiết tại docs/tien-do.md, mục 4.5.
+
 
 ## 10. Công việc còn phụ thuộc
 

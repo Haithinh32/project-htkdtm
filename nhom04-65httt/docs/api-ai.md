@@ -53,8 +53,8 @@ Phản hồi:
 ```json
 {
   "predicted_group": "chinh_chu",
-  "owner_score": 85.5,
-  "reasons": ["1 tin, 1 khu vực", "có từ 'chính chủ'"],
+  "owner_score": 90.0,
+  "reasons": ["Có từ khóa chính chủ"],
   "model_name": "owner_score_baseline",
   "model_version": "0.1"
 }
