@@ -319,9 +319,9 @@ def test_score_posters(client):
     )
 
     require(
-        model_params == (
-            "owner_score_baseline",
-            "0.1"
+         model_params == (
+            "keyword_baseline",
+            "owner_score_baseline@0.1"
         ),
         "Incorrect model metadata"
     )
