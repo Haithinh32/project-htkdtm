@@ -241,3 +241,52 @@ Cấu trúc hệ thống hiện có hỗ trợ lưu mô tả tin đăng tại pa
 Tập Gold Dataset V3 vẫn thiếu lớp môi giới. Không chuyển đổi Weak Label thành Gold Label khi chưa có xác minh.
 
 Cần phối hợp với thành viên phụ trách Data Engineering để bổ sung dữ liệu RAW và tiếp tục kiểm chứng nhãn. Tập kiểm thử cần được đánh giá độc lập với quá trình gán nhãn có AI hỗ trợ.
+
+## Commit 29 – Baseline Reference Audit
+
+### Mục tiêu
+
+Đánh giá mức độ đồng thuận của Keyword Baseline phiên bản 0.1 trên toàn bộ 274 mẫu đã được gán nhãn có AI hỗ trợ, bao gồm 40 nhãn hợp lệ và 234 mẫu không đủ căn cứ.
+
+### Kết quả thực nghiệm
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng số mẫu tham chiếu | 274 |
+| Nhãn hợp lệ | 40 |
+| Mẫu không đủ căn cứ | 234 |
+| Mẫu được Baseline phân loại | 30 |
+| Mẫu Baseline từ chối phân loại | 244 |
+| Mẫu đồng thuận với nhãn tham chiếu | 264 |
+| Mức độ đồng thuận toàn tập | 96,35% |
+| Độ phủ phân loại toàn tập | 10,95% |
+| Mức độ đồng thuận trên Gold | 75% |
+| Mức độ đồng thuận trong các mẫu Gold được phân loại | 100% |
+| Macro F1-score | N/A |
+
+### Kết quả theo từng lớp
+
+| Nhóm | Support | Precision | Recall | F1-score |
+|---|---:|---:|---:|---:|
+| Chính chủ | 25 | 100% | 96% | 97,96% |
+| Môi giới | 0 | N/A | N/A | N/A |
+| Pass phòng | 9 | 100% | 66,67% | 80% |
+| Vận hành mini | 6 | N/A | 0% | 0% |
+
+### Phân tích
+
+Keyword Baseline có khả năng từ chối phân loại khi thiếu bằng chứng. Tuy nhiên, độ phủ phân loại còn thấp và chưa nhận diện được sáu mẫu vận hành mini trong tập tham chiếu.
+
+Mức độ đồng thuận 96,35% không được diễn giải thành độ chính xác tổng quát của hệ thống, do tập dữ liệu chứa tỷ lệ lớn mẫu không đủ căn cứ và được xây dựng bằng phương pháp AI-assisted annotation.
+
+Tập dữ liệu chưa được đánh giá độc lập và có thiên lệch do targeted sampling.
+
+Chưa tính Macro F1-score đầy đủ do thiếu lớp môi giới.
+
+### Kiểm thử
+
+- Unit test Commit 29: 8/8 PASS trong 0,05 giây.
+- Regression test Commit 27–29: 27/27 PASS trong 0,06 giây.
+- Database writes: 0.
+- External requests: 0.
+- Models trained: 0.

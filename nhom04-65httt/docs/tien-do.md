@@ -1349,6 +1349,25 @@ Trạng thái: BLOCKED BY DATA AVAILABILITY.
 
 Hệ thống tiếp tục sử dụng Keyword Baseline. Pipeline huấn luyện chưa được thực thi trên dữ liệu thực tế do chưa đáp ứng điều kiện tối thiểu của bốn lớp.
 
+### Commit 29 – Baseline Reference Audit
+
+- [x] Xây dựng evaluate_owner_review.py.
+- [x] Đánh giá Keyword Baseline trên 40 nhãn Gold.
+- [x] Đánh giá toàn bộ 274 mẫu tham chiếu.
+- [x] Phân tích Precision, Recall và F1-score theo lớp.
+- [x] Phân tích Confusion Matrix.
+- [x] Đánh giá khả năng từ chối phân loại.
+- [x] Phân tích kết quả theo nguồn dữ liệu.
+- [x] Unit test: 8/8 PASS.
+- [x] Regression test: 27/27 PASS.
+- [ ] Bổ sung Gold Label lớp môi giới.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện và đánh giá Logistic Regression thực tế.
+
+Kết quả: mức độ đồng thuận toàn tập đạt 96,35%, độ phủ phân loại 10,95%, mức độ đồng thuận trên Gold đạt 75%.
+
+Các chỉ số mang tính chẩn đoán trên tập tham chiếu có AI hỗ trợ, không đại diện cho hiệu năng tổng quát của mô hình.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái
 - [ ] Phân quyền 3 vai trò, tạo tài khoản mẫu

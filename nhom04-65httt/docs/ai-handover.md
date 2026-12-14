@@ -456,3 +456,29 @@ Kết quả:
 Điểm nghẽn hiện tại là thiếu dữ liệu nguồn phục vụ xác minh nhãn môi giới.
 
 Không thay đổi API contract, không triển khai model chưa được huấn luyện và không ghi nhận kết quả Accuracy, Precision, Recall hoặc F1-score khi chưa thực hiện đánh giá trên dữ liệu thực tế.
+
+### Commit 29 – Keyword Baseline Evaluation
+
+Bổ sung evaluate_owner_review.py và test_evaluate_owner_review.py.
+
+Kết quả thực nghiệm:
+
+- Model: owner_score_baseline.
+- Version: 0.1.
+- Reviewed samples: 274.
+- Accepted reference samples: 40.
+- Abstained reference samples: 234.
+- Overall reference agreement: 96,35%.
+- Accepted reference agreement: 75%.
+- Classification coverage: 10,95%.
+- Macro F1-score: N/A.
+- Independent test set: false.
+- Models trained: 0.
+- Unit tests: 8/8 PASS.
+- Regression tests: 27/27 PASS.
+
+Keyword Baseline đang hoạt động theo cơ chế phân loại có từ chối dự đoán khi thiếu bằng chứng.
+
+Chưa triển khai Logistic Regression do thiếu Gold Label lớp môi giới. Không thay đổi API contract, ETL hoặc database trong commit này.
+
+Kết quả đánh giá chỉ phản ánh mức độ đồng thuận với tập tham chiếu có AI hỗ trợ.
