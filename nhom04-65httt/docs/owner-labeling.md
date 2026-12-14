@@ -157,3 +157,54 @@ Các nhãn được tạo với sự hỗ trợ của AI, chưa được xác nh
 - Huấn luyện LR1, LR1B và LR2 sau khi đáp ứng điều kiện dữ liệu.
 - Không sử dụng nhãn suy đoán để cân bằng lớp.
 - Không đưa dữ liệu gán nhãn thực tế lên GitHub.
+
+## Commit 27 – Targeted Sampling
+
+### Mục tiêu
+
+Bổ sung dữ liệu gán nhãn cho hai lớp còn thiếu là moi_gioi và van_hanh_mini, đồng thời bảo toàn dữ liệu Gold đã xây dựng tại Commit 26.
+
+### Phương pháp
+
+- Xây dựng supplement_owner_dataset.py.
+- Lấy mẫu có mục tiêu dựa trên tín hiệu nội dung và ứng viên Weak Label.
+- Loại trừ toàn bộ nhóm người đăng đã xuất hiện trong manifest cũ.
+- Sử dụng seed 42 để bảo đảm khả năng tái lập quá trình lấy mẫu trên cùng dữ liệu đầu vào.
+- Không tự động chuyển ứng viên thành Gold Label.
+- Gán nhãn có AI hỗ trợ và người dùng xác nhận trên Label Studio.
+- Hợp nhất annotation cũ và mới.
+- Tạo lại Weak Label để loại bỏ nguy cơ trùng lặp.
+
+### Kết quả thực nghiệm
+
+| Chỉ tiêu | V2 | V3 |
+|---|---:|---:|
+| Tổng số mẫu gán nhãn | 200 | 274 |
+| Gold Label hợp lệ | 34 | 40 |
+| Chính chủ | 25 | 25 |
+| Môi giới | 0 | 0 |
+| Pass phòng | 9 | 9 |
+| Vận hành mini | 0 | 6 |
+| Không đủ căn cứ | 166 | 234 |
+| Weak Label | 277 | 240 |
+| Nhãn không hợp lệ | 0 | 0 |
+| Nhãn mâu thuẫn | 0 | 0 |
+
+### Kiểm thử
+
+- 10/10 unit test PASS trong 0,06 giây.
+- 4.650/4.650 vector đặc trưng hợp lệ.
+- Manual group overlap: 0.
+- Manual poster overlap: 0.
+- Database writes: 0.
+- External requests: 0.
+
+### Hạn chế
+
+Tập Gold còn thiếu nhãn lớp môi giới. Chưa đủ điều kiện huấn luyện Logistic Regression bốn lớp.
+
+Các nhãn hiện tại được xây dựng theo phương pháp AI-assisted annotation. Chưa có tập kiểm thử được xác nhận độc lập.
+
+Dữ liệu DW chỉ lưu tiêu đề tin đăng, làm hạn chế khả năng xác định chính xác vai trò người đăng. Cần kiểm tra khả năng khai thác nội dung payload tại RAW.
+
+Hệ thống tiếp tục sử dụng Keyword Baseline cho đến khi dữ liệu đáp ứng điều kiện huấn luyện và đánh giá.

@@ -1312,6 +1312,26 @@ Quy ước Baseline đã được xác nhận bằng smoke test và E2E. Quy ư�
 
 **Kết quả:** 34 Gold Label hợp lệ, 166 mẫu không đủ căn cứ, 277 ứng viên Weak Label. Chưa huấn luyện mô hình thực tế do chưa đáp ứng điều kiện phân bố lớp.
 
+### Commit 27 – Targeted Owner Sampling
+
+- [x] Xây dựng công cụ lấy mẫu bổ sung.
+- [x] Loại trừ 200 nhóm người đăng đã lấy mẫu.
+- [x] Lấy 74 ứng viên bổ sung từ DW.
+- [x] Gán nhãn và export bằng Label Studio.
+- [x] Hợp nhất 274 annotation.
+- [x] Tạo Gold Dataset V3.
+- [x] Tạo lại Weak Label Dataset.
+- [x] Kiểm tra trùng lặp giữa Gold và Weak.
+- [x] Kiểm tra training readiness.
+- [x] Kiểm thử công cụ lấy mẫu: 10/10 PASS.
+- [ ] Bổ sung Gold Label cho lớp môi giới.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện Logistic Regression thực tế.
+
+Kết quả: 40 Gold Label hợp lệ, gồm 25 chính chủ, 9 pass phòng và 6 vận hành mini; 234 mẫu không đủ căn cứ; 240 ứng viên Weak Label.
+
+Chưa đủ điều kiện huấn luyện do thiếu lớp môi giới.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái
 - [ ] Phân quyền 3 vai trò, tạo tài khoản mẫu

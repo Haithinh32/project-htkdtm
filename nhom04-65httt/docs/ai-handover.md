@@ -411,3 +411,26 @@ Dữ liệu Gold được tạo theo phương pháp AI-assisted annotation, chư
 Hệ thống tiếp tục sử dụng Owner Score Keyword Baseline. Chưa triển khai Logistic Regression vào API do chưa đủ dữ liệu huấn luyện.
 
 Toàn bộ dataset, manifest, annotation và model artifact được lưu tại môi trường local, không commit lên repository.
+
+### Commit 27 – Owner Score Dataset V3
+
+Bổ sung công cụ supplement_owner_dataset.py và bộ kiểm thử test_supplement_owner_dataset.py.
+
+Kết quả thực nghiệm:
+
+- Reserved manual groups: 274.
+- Accepted labels: 40.
+- Abstained: 234.
+- Weak candidates: 240.
+- Manual group overlap: 0.
+- Manual poster overlap: 0.
+- Unit tests: 10/10 PASS.
+- Ready for pilot training: false.
+- Ready for LR2: false.
+- Models trained: 0.
+
+Cần bổ sung tối thiểu 5 nhãn môi giới để đạt ngưỡng kỹ thuật huấn luyện thử nghiệm. Ngưỡng này không bảo đảm chất lượng mô hình.
+
+Owner Score API tiếp tục sử dụng Keyword Baseline. Chưa thay đổi API contract, ETL hoặc cấu hình triển khai mô hình.
+
+Dataset V3 được lưu tại LOCALAPPDATA/htkdtm-ai/owner_score_v3. Không commit dữ liệu thực tế, manifest, annotation hoặc model artifact lên repository.
