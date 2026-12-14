@@ -1296,6 +1296,21 @@ Quy ước Baseline đã được xác nhận bằng smoke test và E2E. Quy ư�
 
 **Kết luận:** Kiểm thử xác nhận tính tương thích kỹ thuật của AI Service, ETL và PostgreSQL trên các kịch bản giả lập đã xây dựng. Không khẳng định độ chính xác trên dữ liệu thật, khả năng chịu tải hoặc hành vi commit giao dịch mặc định từ kết quả E2E này. AI Service vẫn chạy M3_verified_local và Keyword Baseline 0.1, chưa tải Logistic Regression thật và chưa gọi Gemini.
 
+### Commit 26 – Owner Score Labeling
+
+- [x] Triển khai Label Studio bằng Docker.
+- [x] Import 200 mẫu dữ liệu thực tế.
+- [x] Gán nhãn có AI hỗ trợ.
+- [x] Submit và export 200 mẫu.
+- [x] Kiểm tra tính hợp lệ của annotation.
+- [x] Tạo tập owner_gold.json.
+- [x] Kiểm tra training readiness.
+- [ ] Bổ sung Gold Label cho lớp môi giới.
+- [ ] Bổ sung Gold Label cho lớp vận hành mini.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện Logistic Regression trên dữ liệu thực tế.
+
+**Kết quả:** 34 Gold Label hợp lệ, 166 mẫu không đủ căn cứ, 277 ứng viên Weak Label. Chưa huấn luyện mô hình thực tế do chưa đáp ứng điều kiện phân bố lớp.
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [ ] Cấu hình trường lead và 6 trạng thái

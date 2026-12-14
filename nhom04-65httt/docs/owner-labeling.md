@@ -112,3 +112,48 @@ không mâu thuẫn trong tập huấn luyện.
 - docs/api-ai.md
 - https://labelstud.io/guide/install
 - https://labelstud.io/guide/export
+
+## Kết quả gán nhãn thực tế – Commit 26
+
+Ngày thực hiện: 15/12/2026.
+
+### Phương pháp thực hiện
+
+- Triển khai Label Studio bằng Docker trên môi trường local.
+- Import 200 mẫu người đăng, gồm 100 mẫu từ Chợ Tốt và 100 mẫu từ Phongtro123.
+- Áp dụng phương pháp AI-assisted annotation: AI đề xuất nhãn, người dùng thực hiện xác nhận trên Label Studio.
+- Export dữ liệu JSON và đối chiếu với manifest thông qua owner_dataset.py.
+- Kiểm tra điều kiện huấn luyện bằng train_owner_model.py check trong Docker.
+
+### Kết quả
+
+| Chỉ tiêu | Số lượng |
+|---|---:|
+| Tổng số mẫu | 200 |
+| Mẫu đã Submit | 200 |
+| Nhãn hợp lệ | 34 |
+| Chính chủ | 25 |
+| Môi giới | 0 |
+| Pass phòng | 9 |
+| Vận hành mini | 0 |
+| Không đủ căn cứ | 166 |
+| Chưa gán nhãn | 0 |
+| Nhãn mâu thuẫn | 0 |
+| Nhãn không hợp lệ | 0 |
+| Ứng viên Weak Label | 277 |
+
+### Đánh giá
+
+Tỷ lệ nhãn hợp lệ đạt 17%. Tỷ lệ không đủ căn cứ chiếm 83%, phản ánh hạn chế của dữ liệu đầu vào chủ yếu là tiêu đề tin đăng.
+
+Quy trình nhập nhãn và kiểm tra dữ liệu hoạt động thành công. Tuy nhiên, tập Gold chưa đáp ứng điều kiện huấn luyện Logistic Regression 4 lớp do thiếu nhãn môi giới và vận hành mini.
+
+Các nhãn được tạo với sự hỗ trợ của AI, chưa được xác nhận bởi người đánh giá độc lập. Cần bổ sung bước kiểm chứng độc lập cho tập kiểm thử.
+
+### Hướng phát triển
+
+- Bổ sung mẫu có mục tiêu cho hai lớp còn thiếu.
+- Kiểm tra trùng lặp giữa Gold và Weak Label.
+- Huấn luyện LR1, LR1B và LR2 sau khi đáp ứng điều kiện dữ liệu.
+- Không sử dụng nhãn suy đoán để cân bằng lớp.
+- Không đưa dữ liệu gán nhãn thực tế lên GitHub.

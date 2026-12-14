@@ -392,3 +392,22 @@ Logistic Regression mà không thay đổi hợp đồng API.
 Mức độ hoàn thành kiểm thử được xác nhận theo log
 thực nghiệm, không đồng nhất với việc hoàn thành
 toàn bộ mục tiêu đánh giá mô hình trên dữ liệu thật.
+
+### Kết quả Owner Score Labeling – Commit 26
+
+Quy trình Label Studio → JSON Export → Gold Import → Training Readiness đã được thực thi thành công.
+
+- Manifest samples: 200.
+- Imported tasks: 200.
+- Accepted labels: 34.
+- Abstained: 166.
+- Weak candidates: 277.
+- Ready for pilot training: false.
+- Ready for LR2: false.
+- Models trained: 0.
+
+Dữ liệu Gold được tạo theo phương pháp AI-assisted annotation, chưa phải tập kiểm thử được gán nhãn độc lập.
+
+Hệ thống tiếp tục sử dụng Owner Score Keyword Baseline. Chưa triển khai Logistic Regression vào API do chưa đủ dữ liệu huấn luyện.
+
+Toàn bộ dataset, manifest, annotation và model artifact được lưu tại môi trường local, không commit lên repository.
