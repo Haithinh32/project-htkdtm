@@ -35,11 +35,14 @@ LEFT JOIN ops.crm_lead_map m ON m.espo_lead_id = r.espo_lead_id
 ORDER BY r.priority_score DESC, r.last_posted DESC
 """
 
+# Bỏ tin chưa xác định được phường: không giúp môi giới biết nên đi khu nào
 HOT_WARDS_SQL = """
 WITH cur AS (
     SELECT ward_name, old_district, sum(is_owner) AS owner_now, count(*) AS total_now
     FROM dw.v_listing_enriched
     WHERE posted_date > %(ref)s::DATE - 7 AND posted_date <= %(ref)s::DATE
+      AND nullif(trim(ward_name), '') IS NOT NULL
+      AND ward_name NOT IN ('(không rõ)', 'Chưa xác định')
     GROUP BY ward_name, old_district
 ), prev AS (
     SELECT ward_name, sum(is_owner) AS owner_prev

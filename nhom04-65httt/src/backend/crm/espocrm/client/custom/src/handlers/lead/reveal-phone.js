@@ -30,7 +30,10 @@ define('custom:handlers/lead/reveal-phone', [], function () {
 
                     // Lead còn "Mới" thì chuyển sang "Đang liên hệ"
                     if (model.get('status') === 'moi' && this.view.getAcl().checkModel(model, 'edit')) {
-                        model.save({status: 'dang_lien_he'}, {patch: true}).then(() => model.fetch());
+                        model.save({status: 'dang_lien_he'}, {patch: true})
+                            .then(() => model.fetch())
+                            // tải lại panel "Lịch sử trạng thái" để thấy dòng Mới -> Đang liên hệ
+                            .then(() => model.trigger('update-related:statusLogs'));
                     }
                 })
                 .catch(() => Espo.Ui.notify(false));

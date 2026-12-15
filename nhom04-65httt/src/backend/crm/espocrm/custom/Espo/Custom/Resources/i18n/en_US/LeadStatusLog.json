@@ -6,5 +6,24 @@
         "assignedUser": "Assigned user",
         "createdBy": "Changed by",
         "createdAt": "Changed at"
+    },
+    "options": {
+        "fromStatus": {
+            "": "(created)",
+            "moi": "New",
+            "dang_lien_he": "Contacting",
+            "xac_minh_chinh_chu": "Owner verified",
+            "loai_moi_gioi": "Rejected (broker)",
+            "da_ky_gui": "Consigned",
+            "da_cho_thue": "Rented"
+        },
+        "toStatus": {
+            "moi": "New",
+            "dang_lien_he": "Contacting",
+            "xac_minh_chinh_chu": "Owner verified",
+            "loai_moi_gioi": "Rejected (broker)",
+            "da_ky_gui": "Consigned",
+            "da_cho_thue": "Rented"
+        }
     }
 }

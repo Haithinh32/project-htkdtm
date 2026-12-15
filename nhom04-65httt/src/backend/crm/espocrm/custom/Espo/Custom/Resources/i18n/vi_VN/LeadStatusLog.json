@@ -6,5 +6,24 @@
         "assignedUser": "Người phụ trách",
         "createdBy": "Người đổi",
         "createdAt": "Thời điểm"
+    },
+    "options": {
+        "fromStatus": {
+            "": "(tạo mới)",
+            "moi": "Mới",
+            "dang_lien_he": "Đang liên hệ",
+            "xac_minh_chinh_chu": "Xác minh chính chủ",
+            "loai_moi_gioi": "Loại (môi giới)",
+            "da_ky_gui": "Đã ký gửi",
+            "da_cho_thue": "Đã cho thuê"
+        },
+        "toStatus": {
+            "moi": "Mới",
+            "dang_lien_he": "Đang liên hệ",
+            "xac_minh_chinh_chu": "Xác minh chính chủ",
+            "loai_moi_gioi": "Loại (môi giới)",
+            "da_ky_gui": "Đã ký gửi",
+            "da_cho_thue": "Đã cho thuê"
+        }
     }
 }

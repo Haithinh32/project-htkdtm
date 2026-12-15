@@ -1,13 +1,16 @@
 {
     "scopeNames": {
+        "Lead": "Lead chủ nhà",
         "LeadStatusLog": "Lịch sử trạng thái lead",
         "PhoneRevealLog": "Nhật ký xem SĐT"
     },
     "scopeNamesPlural": {
+        "Lead": "Lead chủ nhà",
         "LeadStatusLog": "Lịch sử trạng thái lead",
         "PhoneRevealLog": "Nhật ký xem SĐT"
     },
     "dashlets": {
+        "Leads": "Lead chủ nhà của tôi",
         "SupersetDashboard": "Dashboard Superset"
     },
     "fields": {
