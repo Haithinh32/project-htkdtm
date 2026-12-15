@@ -26,7 +26,8 @@ SELECT 0.40::NUMERIC AS anomaly_ratio,       -- giá < 40% trung vị cùng phư
        coalesce((SELECT max(t.full_date)
                  FROM dw.fact_listing f
                  JOIN dw.dim_time t ON t.date_key = f.last_seen_date_key),
-                current_date)  AS ref_date;
+                current_date)  AS ref_date,
+       'keyword_baseline'::TEXT AS baseline_model;  -- mô hình dự phòng khi chưa có điểm mô hình chính
 
 -- Tên hiển thị cho nhóm người đăng
 CREATE OR REPLACE FUNCTION dw.poster_group_label(code TEXT) RETURNS TEXT
@@ -163,12 +164,12 @@ WITH acts AS (
     LEFT JOIN dw.dim_property_type pt ON pt.property_type_key = f.property_type_key
     ORDER BY f.poster_key, coalesce(f.posted_date_key, f.first_seen_date_key) DESC NULLS LAST,
              f.listing_key DESC
-), score AS (
+), score AS (               -- ưu tiên mô hình chính; người đăng chưa có thì dùng baseline từ khóa
     SELECT DISTINCT ON (s.poster_key) s.poster_key, s.owner_score
     FROM dw.fact_owner_score s
     JOIN dw.dim_model m ON m.model_key = s.model_key
-    JOIN dw.v_kpi_config c ON m.name = c.main_model
-    ORDER BY s.poster_key, s.scored_at DESC
+    JOIN dw.v_kpi_config c ON m.name IN (c.main_model, c.baseline_model)
+    ORDER BY s.poster_key, (m.name = c.main_model) DESC, s.scored_at DESC
 )
 SELECT la.espo_lead_id,
        la.poster_key,

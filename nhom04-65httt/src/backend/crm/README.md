@@ -66,12 +66,25 @@ Biến môi trường đọc từ file `.env` của nhóm, **cùng tên với `d
 
 ### 3.1. EspoCRM (phase 5)
 
-1. Chép thư mục:
-   - `crm/espocrm/custom/Espo/Custom/*` vào `<espocrm>/custom/Espo/Custom/`
-   - `crm/espocrm/client/custom/*` vào `<espocrm>/client/custom/`
+1. Đưa phần tùy biến vào EspoCRM. Với Docker Compose của nhóm, service `espocrm` đã mount sẵn:
+   - `crm/espocrm/custom/Espo/Custom` → `/var/www/html/custom/Espo/Custom`
+   - `crm/espocrm/client/custom` → `/var/www/html/client/custom`
 
-   Nếu chạy bằng Docker, mount hai thư mục này vào container.
-2. Vào *Administration → Rebuild*, hoặc chạy `php command.php rebuild`.
+   Máy đang chạy container cũ (chưa có mount) thì tạo lại container. Dữ liệu trong volume `espocrm_data` vẫn giữ nguyên:
+
+   ```powershell
+   docker compose up -d espocrm
+   ```
+
+   Không dùng Docker thì chép hai thư mục trên vào đúng vị trí trong thư mục cài EspoCRM.
+2. Rebuild để EspoCRM nhận trường, ACL và hook mới. Bỏ bước này thì `crm setup` báo lỗi `Scope LeadStatusLog is not allowed`:
+
+   ```powershell
+   docker compose exec espocrm php command.php rebuild
+   ```
+
+   Lưu ý: thư mục được mount từ repo, nên nếu sửa trường hoặc layout bằng *Administration → Entity Manager*,
+   EspoCRM sẽ ghi thẳng vào `crm/espocrm/custom/` trong repo. Kiểm tra `git status` trước khi commit.
 3. Tạo team, role và tài khoản:
 
    ```powershell
@@ -186,7 +199,6 @@ Kho chia sẻ chưa có Owner Score, SĐT mã hóa và nhật ký crawl, nên đ
 
 ## 5. Cần thống nhất với Thịnh và Hiếu
 
-- **Mô hình chính:** trong `dim_model.name`, mô hình chính phải tên `owner_score`, baseline phải tên `keyword_baseline`. View KPI lọc theo tên này (cấu hình trong `dw.v_kpi_config`).
-- **`ops.v_lead_candidates`:** view hiện lấy lần chấm mới nhất của **mọi** mô hình. Nếu baseline chấm sau mô hình chính, kết quả baseline sẽ quyết định lead. Nên lọc `dim_model.name = 'owner_score'` trong view.
+- **Tên mô hình (đã chốt):** ETL đổi tên khi ghi `dw.dim_model`: API trả `owner_score_logistic` → `owner_score` (mô hình chính), `owner_score_baseline` → `keyword_baseline`. View KPI lọc theo hai tên này (cấu hình trong `dw.v_kpi_config`). Dashboard 4 có cả độ chính xác của mô hình chính và của baseline để so sánh; ô của mô hình chính sẽ trống cho tới khi có mô hình Logistic.
 - **Thay đổi trên bảng của nhóm:** `06_crm.sql` thêm cột `espo_log_id` (unique) vào `ops.phone_view_log` để chép log nhiều lần không bị trùng.
 - **`retention.py`:** khi xóa dữ liệu theo hạn, gọi thêm hai hàm trong `crm.lead_admin` để xóa cả lead trong EspoCRM. EspoCRM chỉ xóa mềm, nên các hàm này ghi đè dữ liệu cá nhân trước khi xóa.

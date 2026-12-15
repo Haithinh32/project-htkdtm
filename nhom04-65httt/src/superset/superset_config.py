@@ -14,5 +14,8 @@ FEATURE_FLAGS = {"EMBEDDED_SUPERSET": True, "DASHBOARD_RBAC": True, "DRILL_BY": 
 
 # Nền bản đồ cho bản đồ nhiệt ở dashboard 2 (khóa miễn phí ở mapbox.com)
 MAPBOX_API_KEY = os.environ.get("MAPBOX_API_KEY", "")
+# Mở API /api/v1/security/roles/ để superset/bootstrap.py tự tạo role MoiGioi, TruongNhom
+# (chỉ admin gọi được)
+FAB_ADD_SECURITY_API = True
 TALISMAN_ENABLED = False
 WTF_CSRF_ENABLED = True
