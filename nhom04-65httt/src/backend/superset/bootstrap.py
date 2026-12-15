@@ -46,6 +46,8 @@ DATASETS = {
     "v_reco_stale_leads": "created_date",
 }
 HANOI_VIEWPORT = {"longitude": 105.83, "latitude": 21.02, "zoom": 11.3, "bearing": 0, "pitch": 0}
+# Nền OpenStreetMap (khớp DECKGL_BASE_MAP trong src/superset/superset_config.py)
+OSM_TILE = "tile://https://tile.openstreetmap.org/{z}/{x}/{y}.png"
 
 
 # ------------------------------ metrics --------------------------------
@@ -64,8 +66,10 @@ LEADS = M("COUNT(DISTINCT espo_lead_id)", "Số lead")
 CONV_RATE = M("SUM(is_converted)::float / NULLIF(SUM(is_contacted), 0)", "Tỉ lệ chuyển đổi")
 ACCURACY = M("AVG(is_correct)", "Độ chính xác")
 # Tên mô hình theo dw.dim_model (ETL đổi owner_score_logistic -> owner_score,
-# owner_score_baseline -> keyword_baseline). Ô mô hình chính trống cho tới khi có mô hình Logistic.
-MAIN_ACCURACY = M("AVG(is_correct) FILTER (WHERE model_name = 'owner_score')", "Độ chính xác Owner Score")
+# owner_score_baseline -> keyword_baseline). Chưa có mô hình Logistic thì lead lấy điểm Gemini
+# (gemini_owner, etl/owner_gemini.py) nên ô "Owner Score" đo cả hai, so với baseline từ khóa.
+MAIN_ACCURACY = M("AVG(is_correct) FILTER (WHERE model_name IN ('owner_score', 'gemini_owner'))",
+                  "Độ chính xác Owner Score")
 BASELINE_ACCURACY = M("AVG(is_correct) FILTER (WHERE model_name = 'keyword_baseline')",
                       "Độ chính xác baseline từ khóa")
 AVG_HOURS = M("SUM(avg_hours * transitions) / NULLIF(SUM(transitions), 0)", "Số giờ trung bình")
@@ -155,7 +159,7 @@ def dashboards() -> list[Dashboard]:
                    {"spatial": {"type": "latlong", "latCol": "lat", "lonCol": "lon"}, "size": OWNER_COUNT,
                     "intensity": 1, "radius_pixels": 40, "aggregation": "SUM",
                     "linear_color_scheme": "blue_white_yellow", "viewport": HANOI_VIEWPORT,
-                    "mapbox_style": "mapbox://styles/mapbox/light-v9", "row_limit": 50000,
+                    "mapbox_style": OSM_TILE, "row_limit": 50000,
                     "adhoc_filters": [HAS_LATLON]}, 7),
              Chart("supply_tree", "Tin chính chủ: quận cũ → phường mới", "treemap_v2", L,
                    {"groupby": ["old_district", "ward_name"], "metric": OWNER_COUNT,
@@ -198,7 +202,8 @@ def dashboards() -> list[Dashboard]:
              bar("conv_by_broker", "Tỉ lệ chuyển đổi theo môi giới", "v_lead_current", "broker_name",
                  [CONV_RATE], fmt=".0%")],
             [line("acc_by_week", "Độ chính xác Owner Score theo tuần (so với baseline từ khóa)",
-                  "v_owner_score_eval", "verified_at", "P1W", [ACCURACY], ["model_label"], y_axis_format=".0%"),
+                  "v_owner_score_eval", "verified_at", "P1W", [ACCURACY], ["model_label"], y_axis_format=".0%",
+                  markerEnabled=True, markerSize=8),  # tuần chỉ có 1 điểm vẫn nhìn thấy
              bar("bottleneck", "Số giờ ở mỗi trạng thái trước khi chuyển (tìm chỗ nghẽn)", "v_status_duration",
                  "from_status", [AVG_HOURS], ["broker_name"])],
             [raw_table("stale", "Lead ở trạng thái Mới quá 3 ngày", "v_reco_stale_leads",
