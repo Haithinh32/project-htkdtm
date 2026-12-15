@@ -64,7 +64,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
 - [x] Chạy ETL trên dữ liệu thật: 9.630 tin trong `dw` (4.631 Chợ Tốt + 4.999 Phongtro123)
 - [x] Chia sẻ kho `dw` ẩn danh qua GitHub (`src/database/06_dw_snapshot.sql.gz`, tự nạp khi khởi tạo)
-- [ ] Bổ sung trang chi tiết Phongtro123 cho toàn bộ tin, xuất lại `dw` snapshot
+- [x] Bổ sung trang chi tiết Phongtro123 cho toàn bộ tin, xuất lại `dw` snapshot
 ## Phase 4 – Mô hình AI (Hiếu)
 
 ### 4.1. Chuẩn bị dữ liệu và môi trường
@@ -74,7 +74,8 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Tích hợp dữ liệu thực tế từ kho DW vào module AI
 - [x] Kiểm tra 9.630 tin đăng từ Chợ Tốt và Phongtro123
 - [x] Kiểm tra 4.675 bản ghi người đăng phục vụ Owner Score
-- [ ] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng
+- [x] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng (Thịnh: service `label-studio` profile `labeling` cổng 8091, `src/ai/label_studio_setup.py`, quy tắc ở [owner-labeling.md](owner-labeling.md) mục V4)
+- [x] Xuất tập V4: 200 người đăng lấy mẫu theo nhóm dự đoán (60 môi giới, 60 chính chủ, 40 vận hành mini, 40 pass phòng; 100/100 theo nguồn), kèm đoạn mô tả RAW đã che SĐT, chia 3 phần để mỗi mẫu có 2 người gán độc lập
 - [x] Xuất 200 mẫu người đăng ở định dạng nhập Label Studio (100 Chợ Tốt + 100 Phongtro123, xem Commit 16 ở 4.3)
 - [ ] Cả nhóm gán nhãn xong khoảng 200 mẫu người đăng
 - [ ] Hoàn thiện tập dữ liệu gán nhãn phục vụ huấn luyện và đánh giá
@@ -1424,6 +1425,14 @@ Báo cáo tổng kết: docs/ai-final-report.md.
 - [x] Email khuyến nghị hằng tuần (Lộc)
 - [ ] Hỏi giảng viên trước khi bật chạy định kỳ
 - [x] Đóng gói scheduler vào Docker Compose (profile `scheduler`, chỉ chạy khi bật)
+- [x] Cổng quản trị web (`src/frontend` + `src/backend/admin`, cổng 8090): khởi tạo hệ thống, chạy mọi job, xem log,
+  nhật ký thu thập / chất lượng, yêu cầu xóa, bật/tắt lịch, không cần dòng lệnh (đề cương 12.2, mục 16)
+- [x] Gộp thành một website: EspoCRM chạy trong cổng ở `/crm` (đăng nhập một lần), 4 dashboard Superset nhúng
+  theo vai trò bằng guest token (môi giới không cần tài khoản Superset), trang Phân tích AI
+- [x] Superset lên 6.1.0: bản đồ nhiệt dùng nền OpenStreetMap (`DECKGL_BASE_MAP`), không cần key Mapbox
+- [x] Gemini phân loại người đăng baseline từ khóa chưa xếp được (84% tin ở nhóm "Chưa xác định"):
+  `etl/owner_gemini.py`, mô hình `gemini_owner` trong `dim_model`, chạy trong job ETL; chỉ gửi đặc trưng
+  hành vi + tiêu đề đã che SĐT
 - [ ] Chạy thử 24 giờ liên tục
 
 ## Phase 8 – Kiểm thử, báo cáo, demo (cả nhóm)
