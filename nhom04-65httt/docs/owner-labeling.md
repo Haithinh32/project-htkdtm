@@ -290,3 +290,88 @@ Chưa tính Macro F1-score đầy đủ do thiếu lớp môi giới.
 - Database writes: 0.
 - External requests: 0.
 - Models trained: 0.
+## V4 – Gán nhãn độc lập từ nội dung tin công khai (Thịnh, 16/12/2026)
+
+### Vì sao làm lại
+
+- V1–V3 chỉ có tiêu đề DW (RAW rỗng trên máy Hiếu), nên 83–85% mẫu bị gán `khong_du_can_cu`, và tập vẫn **0 mẫu môi giới**.
+- Nhãn V1–V3 do AI đề xuất rồi người xác nhận, nên không dùng được làm tập kiểm thử độc lập.
+- Hiện RAW đã có mô tả tin: Phongtro123 trong `payload.detail.description`, Chợ Tốt trong `payload.body`.
+- Mỗi người đăng đã có nhóm dự đoán (Gemini hoặc baseline). Nhóm này chỉ dùng để **chọn mẫu** cho đủ lớp hiếm; người gán nhãn **không thấy** nó.
+
+### Nguyên tắc: không gọi điện, không tra cứu
+
+Nhóm không thể (và không được) gọi cho người đăng để hỏi họ là ai. Vì vậy nhãn là **vai trò thể hiện trong nội dung tin công khai**, không phải "sự thật đã xác minh". Báo cáo phải ghi rõ điều này.
+
+- Chỉ đọc những gì hiện trên Label Studio. Không tìm tên hay số điện thoại trên Google/Zalo/Facebook, không mở tin gốc.
+- Không chắc thì chọn `khong_du_can_cu`. Đừng đoán: một nhãn sai làm hại mô hình hơn một mẫu bị bỏ.
+- Không nhìn số tin để kết luận ngay. Đăng nhiều tin chỉ là gợi ý, không phải bằng chứng; cần thêm dấu hiệu trong lời văn.
+- Gán độc lập, không bàn với người cùng phần trước khi Submit. Hai người khác nhãn thì họp gỡ sau.
+
+### Dấu hiệu theo nhóm
+
+| Nhãn | Dấu hiệu mạnh trong tiêu đề / mô tả | Dễ nhầm |
+|---|---|---|
+| `chinh_chu` | "chính chủ", "nhà tôi/nhà mình cho thuê", "không qua môi giới / miễn trung gian", "chủ nhà ở tầng 1", nói về một căn/một nhà cụ thể, giá điện nước "theo giá dân" | Môi giới cũng hay ghi "chính chủ": nếu cùng lúc có nhiều nhà ở nhiều quận hoặc "phí môi giới" thì không chọn nhãn này |
+| `moi_gioi` | "nhận ký gửi", "phí dịch vụ / hoa hồng / phí môi giới", "em có nhiều phòng các quận", "liên hệ xem thêm căn khác", "hỗ trợ tìm phòng miễn phí", giới thiệu danh sách nhiều địa chỉ, văn phong rao hàng, xưng "em/bên em" chung chung | Vận hành mini cũng có nhiều phòng, nhưng thường là **cùng một tòa / chuỗi tòa của họ** |
+| `van_hanh_mini` | "CCMN / chung cư mini / căn hộ dịch vụ", tên hệ thống hay thương hiệu tòa nhà, "quản lý 24/7, bảo vệ, thang máy, dọn vệ sinh", nhiều loại phòng giá khác nhau trong cùng một tòa, "phòng mới xây toà X" | Chủ nhà tự có một tòa mini và tự đăng: nếu ghi rõ "nhà tôi" và chỉ một tòa thì vẫn tính `van_hanh_mini` khi văn phong là cho thuê kinh doanh nhiều phòng |
+| `pass_phong` | "pass phòng", "nhượng lại phòng", "mình chuyển đi nên để lại", "tìm người ở ghép / tìm bạn ở cùng", "còn hợp đồng đến tháng…", "để lại đồ" | Không nhầm với chủ nhà tìm khách thuê bình thường |
+| `khong_du_can_cu` | Chỉ có mô tả phòng (diện tích, nội thất, giá) mà không có lời nào cho biết vai trò, hoặc các dấu hiệu mâu thuẫn nhau | Đây không phải lớp thứ 5; mẫu này bị loại khỏi tập huấn luyện |
+
+Ví dụ: "Phòng trọ mới, sạch sẽ, gần chợ…, phòng tầng 3 30m2 có nhà vệ sinh riêng" là `khong_du_can_cu`, vì không có lời nào nói ai đang cho thuê.
+
+### Chia việc: mỗi mẫu 2 người gán
+
+200 mẫu được chia đều thành 3 phần (cột `phan` trong Label Studio, mỗi phần khoảng 67 mẫu):
+
+| Người | Phần | Số mẫu |
+|---|---|---:|
+| 1 – Thịnh | 1, 2 | ~133 |
+| 2 – Hiếu | 2, 3 | ~133 |
+| 3 – Lộc | 3, 1 | ~134 |
+
+Mỗi người mất khoảng 1–1,5 giờ (20–40 giây/mẫu). Chỉ những mẫu mà **2 người chọn cùng một nhóm** mới thành Gold. Mẫu hai người chọn khác nhau sẽ nằm trong `review_queue`; cả nhóm họp gỡ, xóa annotation sai trên Label Studio rồi xuất lại.
+
+### Các bước
+
+Dữ liệu (`tasks.json`, `manifest.json`, `label_config.xml`) **không nằm trong repo**. Nhóm trưởng gửi riêng cả thư mục `owner_score_v4`, mỗi người đặt vào `%LOCALAPPDATA%\htkdtm-ai\owner_score_v4`.
+
+```powershell
+# 1. Thêm vào .env (tự đặt, không đưa lên GitHub):
+#    LABEL_STUDIO_PASSWORD=...  LABEL_STUDIO_TOKEN=<chuỗi hex 40 ký tự>
+docker compose --profile labeling up -d label-studio      # http://localhost:8091
+
+# 2. Tạo project, chỉ nạp 2 phần của mình (người 1/2/3)
+$dir = "$env:LOCALAPPDATA\htkdtm-ai\owner_score_v4"
+python src\ai\label_studio_setup.py setup --dir $dir --member 2
+
+# 3. Gán nhãn trên http://localhost:8091 (phím 1-5 chọn nhãn, Ctrl+Enter để Submit)
+
+# 4. Xuất và gửi riêng cho nhóm trưởng (không commit)
+python src\ai\label_studio_setup.py export --dir $dir --out "$dir\annotations_nguoi2.json"
+```
+
+Nhóm trưởng gộp, kiểm tra độ đồng thuận rồi nhập Gold:
+
+```powershell
+python src\ai\label_studio_setup.py merge --dir $dir --inputs "$dir\annotations_nguoi1.json" "$dir\annotations_nguoi2.json" "$dir\annotations_nguoi3.json"
+python src\ai\owner_dataset.py import --manifest "$dir\manifest.json" --input "$dir\annotations.json" --output "$dir\owner_gold.json"
+```
+
+`merge` in ra tỷ lệ đồng thuận và **Cohen's kappa** giữa các cặp người gán. Kappa ≥ 0,6 là chấp nhận được. Nếu thấp hơn, cần họp thống nhất lại quy tắc trước khi train.
+
+### Xuất lại tập V4 (nếu cần)
+
+```powershell
+cd src\backend
+.\.venv\Scripts\python.exe ..\ai\owner_dataset.py export --out "$env:LOCALAPPDATA\htkdtm-ai\owner_score_v4" --by-group "moi_gioi=60,chinh_chu=60,van_hanh_mini=40,pass_phong=40" --seed 42
+```
+
+Kết quả lần xuất 16/12/2026:
+- 4.349 người đăng đủ điều kiện, 200 mẫu (100 Chợ Tốt, 100 Phongtro123).
+- 200/200 mẫu có đoạn mô tả, 0 chuỗi giống số điện thoại còn sót, không lộ nhóm dự đoán hay `company_ad`.
+
+### Hạn chế cần ghi trong báo cáo
+
+- Nhãn là vai trò **thể hiện trong tin**, không xác minh bằng cuộc gọi. Một số môi giới tự xưng chính chủ mà lời văn không để lộ thì nhãn vẫn sai.
+- Lấy mẫu theo nhóm dự đoán làm lệch phân bố lớp so với thực tế, và có thể ưu tiên những mẫu "dễ" mà Gemini đã nhận ra. Vì vậy chỉ số trên tập này **không phải** độ chính xác toàn hệ thống. Khi báo cáo nên kèm phân bố thật (chính chủ ~43%, môi giới ~38% theo số tin).

@@ -58,7 +58,20 @@ SELECT p.poster_key, p.owner_cluster_id, s.code AS source,
              WHERE f.poster_key = p.poster_key
                AND f.title IS NOT NULL AND btrim(f.title) <> ''
              ORDER BY f.updated_at DESC NULLS LAST, f.listing_key DESC
-             LIMIT 5) AS texts
+             LIMIT 5) AS texts,
+       -- Chỉ dùng để chọn mẫu theo nhóm (--by-group), KHÔNG hiện cho người gán nhãn
+       p.poster_group AS sampling_stratum,
+       -- Trích mô tả tin gần nhất (cần raw.*; máy không có dữ liệu thô thì để trống)
+       (SELECT left(coalesce(r.payload->'detail'->>'description', r.payload->'jsonld'->>'description',
+                             r.payload->>'description', r.payload->>'body'), 700)
+        FROM dw.fact_listing f
+        JOIN dw.dim_source s2 ON s2.source_key = f.source_key
+        JOIN LATERAL (SELECT payload FROM raw.listing_raw r
+                      WHERE r.source = s2.code AND r.source_id = f.source_listing_id
+                      ORDER BY r.raw_id DESC LIMIT 1) r ON TRUE
+        WHERE f.poster_key = p.poster_key
+        ORDER BY f.updated_at DESC NULLS LAST, f.listing_key DESC
+        LIMIT 1) AS description
 FROM dw.dim_poster p
 JOIN dw.dim_source s ON s.source_key = p.source_key
 ORDER BY p.poster_key
@@ -208,7 +221,16 @@ def eligible_rows(rows):
                 for key in FEATURES
             },
 
-            "texts": texts
+            "texts": texts,
+
+            "description": mask_text(
+                row.get("description")
+            ) or None,
+
+            # Nhóm dự đoán trong DW, chỉ để chọn mẫu
+            "sampling_stratum": row.get(
+                "sampling_stratum"
+            )
         })
 
     return result
@@ -309,6 +331,97 @@ def select_sample(
     return selected, counts
 
 
+def parse_quotas(text):
+    """'moi_gioi=60,chinh_chu=60' -> {'moi_gioi': 60, 'chinh_chu': 60}."""
+
+    quotas = {}
+
+    for part in (text or "").split(","):
+
+        if not part.strip():
+            continue
+
+        name, _, n = part.partition("=")
+
+        quotas[name.strip()] = int(n)
+
+    if not quotas or min(quotas.values()) <= 0:
+
+        raise ValueError(
+            "Invalid --by-group quotas"
+        )
+
+    return quotas
+
+
+def select_stratified(
+    rows,
+    quotas,
+    seed=42
+):
+    """Lấy mẫu theo nhóm dự đoán sẵn có trong DW (Gemini / baseline)
+    để tập gán nhãn có đủ các lớp hiếm (môi giới, vận hành mini).
+
+    Nhóm dự đoán chỉ quyết định MẪU NÀO được chọn, không phải nhãn:
+    người gán nhãn không thấy nhóm này. Trong mỗi nhóm luân phiên nguồn.
+    """
+
+    rng = random.Random(seed)
+
+    seen = set()
+
+    selected = []
+
+    counts = {}
+
+    for stratum, quota in quotas.items():
+
+        by_source = {}
+
+        for row in sorted(
+            (r for r in rows if r.get("sampling_stratum") == stratum),
+            key=lambda r: r["poster_key"]
+        ):
+            by_source.setdefault(row["source"], []).append(row)
+
+        for pool in by_source.values():
+            rng.shuffle(pool)
+
+        iters = [iter(p) for p in by_source.values()]
+
+        taken = 0
+
+        while taken < quota and iters:
+
+            for it in list(iters):
+
+                if taken >= quota:
+                    break
+
+                for row in it:
+
+                    if row["split_group"] in seen:
+                        continue
+
+                    seen.add(row["split_group"])
+
+                    selected.append(row)
+
+                    taken += 1
+
+                    break
+
+                else:
+
+                    iters.remove(it)
+
+        counts[stratum] = taken
+
+    rng.shuffle(selected)
+
+    return selected, counts
+
+
 # ============================================================
 # 9. TAO DU LIEU HIEN THI LABEL STUDIO
 # ============================================================
@@ -348,6 +461,11 @@ def task_data(row):
                 row["texts"],
                 1
             )
+        ) + (
+            "\n\nMô tả tin gần nhất (trích):\n"
+            + row["description"]
+            if row.get("description")
+            else ""
         )
     }
 
@@ -359,16 +477,27 @@ def task_data(row):
 def make_bundle(
     rows,
     per_source=100,
-    seed=42
+    seed=42,
+    quotas=None
 ):
 
     eligible = eligible_rows(rows)
 
-    selected, counts = select_sample(
-        eligible,
-        per_source,
-        seed
-    )
+    if quotas:
+
+        selected, counts = select_stratified(
+            eligible,
+            quotas,
+            seed
+        )
+
+    else:
+
+        selected, counts = select_sample(
+            eligible,
+            per_source,
+            seed
+        )
 
     if not selected:
 
@@ -419,13 +548,29 @@ def make_bundle(
             )
         ),
 
-        "target_samples": 2 * per_source,
+        "target_samples": (
+            sum(quotas.values())
+            if quotas
+            else 2 * per_source
+        ),
+
+        "sampling": (
+            {"by_group": quotas}
+            if quotas
+            else {"per_source": per_source}
+        ),
 
         "exported_samples": len(
             manifest_rows
         ),
 
-        "samples_by_source": counts,
+        "samples_by_source": dict(
+            Counter(r["source"] for r in manifest_rows)
+        ),
+
+        "samples_by_group": (
+            counts if quotas else None
+        ),
 
         "unique_split_groups": len({
 
@@ -448,7 +593,9 @@ def make_bundle(
         "seed": seed,
 
         "note": (
-            "DW titles only. "
+            "DW titles + masked latest description. "
+            "Sampling group only picks samples, "
+            "it is never shown to annotators. "
             "No labels inferred from DW "
             "or company_ad. Keep all data local."
         )
@@ -521,7 +668,8 @@ def write_json(path, value):
 def export_dataset(
     out,
     per_source=100,
-    seed=42
+    seed=42,
+    quotas=None
 ):
 
     manifest, tasks, report = make_bundle(
@@ -530,7 +678,9 @@ def export_dataset(
 
         per_source,
 
-        seed
+        seed,
+
+        quotas
     )
 
     out = Path(out)
@@ -874,6 +1024,12 @@ def main():
         default=42
     )
 
+    exp.add_argument(
+        "--by-group",
+        default=None,
+        help="vd: moi_gioi=60,chinh_chu=60,van_hanh_mini=40,pass_phong=40"
+    )
+
     imp = sub.add_parser("import")
 
     imp.add_argument(
@@ -901,7 +1057,11 @@ def main():
 
             args.per_source,
 
-            args.seed
+            args.seed,
+
+            parse_quotas(args.by_group)
+            if args.by_group
+            else None
         )
 
     else:

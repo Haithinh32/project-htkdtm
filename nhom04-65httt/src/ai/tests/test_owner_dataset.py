@@ -475,3 +475,84 @@ def test_output_no_overwrite(tmp_path):
 
             {}
         )
+
+
+# ============================================================
+# LAY MAU THEO NHOM DU DOAN (--by-group)
+# ============================================================
+
+def test_parse_quotas():
+
+    from owner_dataset import parse_quotas
+
+    assert parse_quotas("moi_gioi=60, chinh_chu=40") == {
+        "moi_gioi": 60,
+        "chinh_chu": 40
+    }
+
+    for bad in ("", "moi_gioi=0", "moi_gioi=x"):
+
+        with pytest.raises(ValueError):
+            parse_quotas(bad)
+
+
+def test_stratified_quota_and_no_group_leak():
+
+    rows = []
+
+    for i in range(30):
+
+        row = poster(
+            i + 1,
+            source="chotot" if i % 2 else "phongtro123"
+        )
+
+        row["sampling_stratum"] = (
+            "moi_gioi" if i < 10 else "chinh_chu"
+        )
+
+        row["description"] = "Liên hệ 0912345678 chính chủ"
+
+        rows.append(row)
+
+    manifest, tasks, report = make_bundle(
+        rows,
+        seed=1,
+        quotas={"moi_gioi": 4, "chinh_chu": 6, "pass_phong": 3}
+    )
+
+    assert report["target_samples"] == 13
+
+    assert report["samples_by_group"] == {
+        "moi_gioi": 4,
+        "chinh_chu": 6,
+        "pass_phong": 0
+    }
+
+    assert len(tasks) == 10
+
+    assert set(report["samples_by_source"]) == {
+        "chotot",
+        "phongtro123"
+    }
+
+    for task in tasks:
+
+        text = str(task["data"])
+
+        assert "moi_gioi" not in text and "chinh_chu" not in text
+
+        assert "0912345678" not in text
+
+        assert "Mô tả tin gần nhất" in task["data"]["text"]
+
+    again, _, _ = make_bundle(
+        rows,
+        seed=1,
+        quotas={"moi_gioi": 4, "chinh_chu": 6, "pass_phong": 3}
+    )
+
+    assert (
+        [r["poster_key"] for r in manifest["rows"]]
+        == [r["poster_key"] for r in again["rows"]]
+    )
