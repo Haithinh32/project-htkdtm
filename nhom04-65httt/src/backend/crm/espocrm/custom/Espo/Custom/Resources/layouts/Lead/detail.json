@@ -15,15 +15,7 @@
                     "name": "phoneNumber"
                 },
                 {
-                    "name": "assignedUser"
-                }
-            ],
-            [
-                {
                     "name": "verifiedGroup"
-                },
-                {
-                    "name": "teams"
                 }
             ]
         ]

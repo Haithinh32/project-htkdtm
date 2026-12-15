@@ -85,18 +85,28 @@ Biến môi trường đọc từ file `.env` của nhóm, **cùng tên với `d
 
    Lưu ý: thư mục được mount từ repo, nên nếu sửa trường hoặc layout bằng *Administration → Entity Manager*,
    EspoCRM sẽ ghi thẳng vào `crm/espocrm/custom/` trong repo. Kiểm tra `git status` trước khi commit.
-3. Tạo team, role và tài khoản:
+3. Tạo team, role và tài khoản. Nên đặt sẵn `ESPO_DEMO_PASSWORD` trong `.env` để mật khẩu demo cố định:
 
    ```powershell
    python -m crm setup --demo-users   # in ESPOCRM_API_KEY và mật khẩu demo -> điền vào .env
    ```
+
+   Lệnh này cũng:
+   - Tạo Dashboard Template "HTKDTM - Môi giới" (3 dashboard thị trường) và "HTKDTM - Trưởng nhóm" (thêm dashboard
+     lead). Mỗi dashboard là một tab trên trang chủ, URL lấy từ `SUPERSET_URL` (mặc định `http://localhost:<SUPERSET_PORT>`).
+     Với `--demo-users` thì gán luôn cho `moigioi1..4` và `truongnhom1` (ghi đè trang chủ của họ).
+   - Với `--demo-users`, tạo user Superset cùng tên, cùng mật khẩu (role `MoiGioi` / `TruongNhom`) để dashboard nhúng
+     không hiện trang đăng nhập. Người dùng đăng nhập Superset một lần trên trình duyệt; cùng `localhost` nên cookie
+     dùng chung cho khung nhúng. Superset chưa chạy thì lệnh chỉ in cảnh báo, chạy lại sau.
+   - Chạy lại được. User Superset đã có thì được đặt lại role và mật khẩu theo mật khẩu demo.
 
 Đã tùy biến trên EspoCRM:
 
 - **Trạng thái lead:** `moi` → `dang_lien_he` → `xac_minh_chinh_chu` / `loai_moi_gioi` → `da_ky_gui` → `da_cho_thue`. Mã trùng với `dw.dim_lead_status.code`.
 - **Trường mới:** điểm chính chủ, lý do, phường, quận cũ, loại hình, giá, diện tích, số tin đã gộp, link tin đăng, lần đăng đầu và gần nhất, nhóm thật (môi giới chọn), thứ tự nên gọi, khuyến nghị tuần.
 - **Nút "Liên hệ":** số điện thoại bị ẩn với Môi giới và Trưởng nhóm. Bấm nút gọi `POST /api/v1/Lead/:id/revealPhone`; server kiểm tra quyền, ghi `PhoneRevealLog` rồi mới trả số. Lần đồng bộ sau sẽ chép log này sang `ops.phone_view_log`.
-- **Lịch sử trạng thái:** hook ghi `LeadStatusLog`, hiển thị ở panel dưới trang lead.
+- **Lịch sử trạng thái:** hook ghi `LeadStatusLog`, hiển thị ở panel dưới trang lead bằng tên trạng thái tiếng Việt. Panel tự làm mới sau khi lưu lead hoặc bấm "Liên hệ".
+- **Tên gọi:** bản dịch vi_VN mặc định của EspoCRM gọi Lead là "Trưởng nhóm" / "Chỉ dẫn"; đã đổi thành "Lead chủ nhà" để không nhầm với vai trò Trưởng nhóm.
 
 | Vai trò | Lead | Số điện thoại | Tài khoản demo |
 |---|---|---|---|
@@ -109,7 +119,13 @@ Lead mới được gán team theo quận cũ, xem [team_map.json](team_map.json
 
 ### 3.2. Superset (phase 6)
 
-1. Cấu hình đã có sẵn trong [src/superset/superset_config.py](../../superset/superset_config.py) của nhóm: cho phép nhúng (`EMBEDDED_SUPERSET`, `TALISMAN_ENABLED = False`), phân quyền từng dashboard theo role (`DASHBOARD_RBAC`), drill-by, và `MAPBOX_API_KEY` (đặt trong `.env`, Docker Compose truyền vào container) cho nền bản đồ nhiệt. Sửa cấu hình thì chạy lại `docker compose up -d --build superset`.
+1. Cấu hình đã có sẵn trong [src/superset/superset_config.py](../../superset/superset_config.py) của nhóm: cho phép nhúng (`EMBEDDED_SUPERSET`, `TALISMAN_ENABLED = False`), phân quyền từng dashboard theo role (`DASHBOARD_RBAC`), drill-by, API quản lý role và user (`FAB_ADD_SECURITY_API`), và `MAPBOX_API_KEY` (đặt trong `.env`, Docker Compose truyền vào container) cho nền bản đồ nhiệt. Sửa cấu hình thì chạy lại `docker compose up -d --build superset`.
+   - **Key Mapbox (miễn phí):** đăng ký tài khoản ở https://account.mapbox.com/auth/signup/, vào mục *Tokens*,
+     chép "Default public token" (dạng `pk.…`) vào `MAPBOX_API_KEY` trong `.env`, rồi chạy `docker compose up -d superset`.
+     Để trống thì bản đồ nhiệt vẫn chạy nhưng không có nền.
+   - **Ngôn ngữ:** Superset 4.1 chưa có bản dịch tiếng Việt (chỉ có en, zh, fr, ja…), nên nút và menu ("Filters",
+     "EDIT DASHBOARD") vẫn là tiếng Anh dù đã đặt `BABEL_DEFAULT_LOCALE = "vi"`. Tên chart, bộ lọc và nhãn số liệu
+     do `bootstrap.py` đặt đều là tiếng Việt.
 2. Kết nối kho: để trống `SUPERSET_DW_URI` thì Superset dùng `POSTGRES_USER` (đủ cho demo). Nên dùng role chỉ đọc schema `dw` (không thấy `raw`, `ops`, nơi có SĐT mã hóa). Tạo một lần bằng tay, thay `<mat_khau>`:
 
    ```sql
@@ -121,15 +137,14 @@ Lead mới được gán team theo quận cũ, xem [team_map.json](team_map.json
    ```
 
    rồi đặt `SUPERSET_DW_URI=postgresql+psycopg2://bi_reader:<mat_khau>@postgres:5432/htkdtm`. Mật khẩu không ghi vào file SQL của repo.
-3. Tạo 2 role `MoiGioi` và `TruongNhom`. Copy quyền từ Gamma, thêm `datasource access` cho các dataset `dw.v_*`.
-4. Tạo dashboard và export:
+3. Tạo dashboard và export. `bootstrap.py` tự tạo hoặc cập nhật 2 role `MoiGioi` và `TruongNhom` (quyền như Gamma, cộng quyền đọc đúng các dataset của dashboard mà role đó được xem):
 
    ```powershell
    python superset/bootstrap.py           # tạo/cập nhật database, 7 dataset, 26 chart, 4 dashboard
    python superset/bootstrap.py --export  # superset/export/htkdtm_dashboards.zip để nộp
    ```
 
-5. Nhúng vào EspoCRM: vào *Administration → Dashboard Templates*, thêm dashlet "Dashboard Superset" với URL mà script in ra (`.../superset/dashboard/<slug>/?standalone=2`). Nếu không nhúng được, dashlet có link "Mở ở tab riêng".
+4. Nhúng vào EspoCRM: `crm setup` đã tạo sẵn Dashboard Template (mục 3.1). Với user mới, quản trị viên vào *Administration → Dashboard Templates*, chọn template rồi bấm *Deploy to Users*. Nếu khung không nhúng được, dashlet có link "Mở ở tab riêng".
 
 | Dashboard (slug) | Nội dung | Vai trò được xem |
 |---|---|---|

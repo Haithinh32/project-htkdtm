@@ -7,6 +7,7 @@
 namespace Espo\Custom\Hooks\Lead;
 
 use Espo\Core\Hook\Hook\AfterSave;
+use Espo\Core\Utils\Language;
 use Espo\ORM\Entity;
 use Espo\ORM\EntityManager;
 use Espo\ORM\Repository\Option\SaveOptions;
@@ -17,7 +18,8 @@ use Espo\ORM\Repository\Option\SaveOptions;
 class StatusLog implements AfterSave
 {
     public function __construct(
-        private EntityManager $entityManager
+        private EntityManager $entityManager,
+        private Language $language
     ) {}
 
     public function afterSave(Entity $entity, SaveOptions $options): void
@@ -33,11 +35,19 @@ class StatusLog implements AfterSave
 
         // createdAt, createdBy do EspoCRM tự điền
         $this->entityManager->createEntity('LeadStatusLog', [
-            'name' => ($from ?? '(tạo mới)') . ' -> ' . $to,
+            // Tên hiển thị dùng nhãn trạng thái ("Mới -> Đang liên hệ"); mã thô vẫn ở fromStatus / toStatus
+            'name' => ($from === null ? '(tạo mới)' : $this->label($from)) . ' -> ' . $this->label($to),
             'leadId' => $entity->getId(),
             'fromStatus' => $from,
             'toStatus' => $to,
             'assignedUserId' => $entity->get('assignedUserId'),
         ]);
+    }
+
+    private function label(?string $status): string
+    {
+        $label = $this->language->translateOption($status, 'status', 'Lead');
+
+        return is_string($label) && $label !== '' ? $label : (string) $status;
     }
 }

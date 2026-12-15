@@ -10,14 +10,32 @@
             "readOnly": true
         },
         "fromStatus": {
-            "type": "varchar",
-            "maxLength": 50,
-            "readOnly": true
+            "type": "enum",
+            "options": [
+                "",
+                "moi",
+                "dang_lien_he",
+                "xac_minh_chinh_chu",
+                "loai_moi_gioi",
+                "da_ky_gui",
+                "da_cho_thue"
+            ],
+            "default": "",
+            "readOnly": true,
+            "displayAsLabel": true
         },
         "toStatus": {
-            "type": "varchar",
-            "maxLength": 50,
-            "readOnly": true
+            "type": "enum",
+            "options": [
+                "moi",
+                "dang_lien_he",
+                "xac_minh_chinh_chu",
+                "loai_moi_gioi",
+                "da_ky_gui",
+                "da_cho_thue"
+            ],
+            "readOnly": true,
+            "displayAsLabel": true
         },
         "assignedUser": {
             "type": "link",
