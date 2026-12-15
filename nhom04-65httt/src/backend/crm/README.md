@@ -119,13 +119,11 @@ Lead mới được gán team theo quận cũ, xem [team_map.json](team_map.json
 
 ### 3.2. Superset (phase 6)
 
-1. Cấu hình đã có sẵn trong [src/superset/superset_config.py](../../superset/superset_config.py) của nhóm: cho phép nhúng (`EMBEDDED_SUPERSET`, `TALISMAN_ENABLED = False`), phân quyền từng dashboard theo role (`DASHBOARD_RBAC`), drill-by, API quản lý role và user (`FAB_ADD_SECURITY_API`), và `MAPBOX_API_KEY` (đặt trong `.env`, Docker Compose truyền vào container) cho nền bản đồ nhiệt. Sửa cấu hình thì chạy lại `docker compose up -d --build superset`.
-   - **Key Mapbox (miễn phí):** đăng ký tài khoản ở https://account.mapbox.com/auth/signup/, vào mục *Tokens*,
-     chép "Default public token" (dạng `pk.…`) vào `MAPBOX_API_KEY` trong `.env`, rồi chạy `docker compose up -d superset`.
-     Để trống thì bản đồ nhiệt vẫn chạy nhưng không có nền.
-   - **Ngôn ngữ:** Superset 4.1 chưa có bản dịch tiếng Việt (chỉ có en, zh, fr, ja…), nên nút và menu ("Filters",
-     "EDIT DASHBOARD") vẫn là tiếng Anh dù đã đặt `BABEL_DEFAULT_LOCALE = "vi"`. Tên chart, bộ lọc và nhãn số liệu
-     do `bootstrap.py` đặt đều là tiếng Việt.
+1. Cấu hình đã có sẵn trong [src/superset/superset_config.py](../../superset/superset_config.py) của nhóm: cho phép nhúng (`EMBEDDED_SUPERSET`, `TALISMAN_ENABLED = False`), phân quyền từng dashboard theo role (`DASHBOARD_RBAC`), drill-by, API quản lý role và user (`FAB_ADD_SECURITY_API`), nền OpenStreetMap cho bản đồ nhiệt (`DECKGL_BASE_MAP`, Superset 6.1, không cần key). Sửa cấu hình thì chạy lại `docker compose up -d --build superset`.
+   - **Key Mapbox (tùy chọn):** có key `pk.…` (đăng ký miễn phí ở https://account.mapbox.com/auth/signup/, mục *Tokens*) thì đặt vào
+     `MAPBOX_API_KEY` trong `.env` để có thêm lựa chọn nền Mapbox. Để trống thì bản đồ nhiệt vẫn có nền OpenStreetMap.
+   - **Ngôn ngữ:** Superset 6.1 chưa có bản dịch tiếng Việt, nên nút và menu ("Filters", "EDIT DASHBOARD") vẫn là tiếng Anh
+     dù đã đặt `BABEL_DEFAULT_LOCALE = "vi"`. Tên chart, bộ lọc và nhãn số liệu do `bootstrap.py` đặt đều là tiếng Việt.
 2. Kết nối kho: để trống `SUPERSET_DW_URI` thì Superset dùng `POSTGRES_USER` (đủ cho demo). Nên dùng role chỉ đọc schema `dw` (không thấy `raw`, `ops`, nơi có SĐT mã hóa). Tạo một lần bằng tay, thay `<mat_khau>`:
 
    ```sql
