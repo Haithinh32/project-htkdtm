@@ -2,7 +2,7 @@ import json
 
 import httpx
 
-from etl.ai_client import AIClient
+from etl.ai_client import AIClient, dw_model
 from etl.normalize import CAN_HO_MINI
 from etl.transform import ListingRecord
 
@@ -48,3 +48,13 @@ def test_api_loi_khong_lam_hong_etl():
     rec = ListingRecord(source="chotot", source_id="1", title="x")
     assert not ai.fill_missing(rec)
     assert ai.failures == 1 and rec.area_m2 is None
+
+
+def test_ten_mo_hinh_theo_de_cuong():
+    # Logistic Regression là mô hình chính, baseline từ khóa tách riêng; tên API giữ trong version
+    assert dw_model({"model_name": "owner_score_logistic", "model_version": "1.0"}) == (
+        "owner_score", "owner_score_logistic@1.0")
+    assert dw_model({"model_name": "owner_score_baseline", "model_version": "0.1"}) == (
+        "keyword_baseline", "owner_score_baseline@0.1")
+    assert dw_model({"model_name": "owner_score", "model_version": 2}) == ("owner_score", "2")
+    assert dw_model({}) == ("owner_score", "unknown")

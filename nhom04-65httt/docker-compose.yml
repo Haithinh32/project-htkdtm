@@ -116,7 +116,30 @@ services:
       retries: 5
       start_period: 30s
 
-  # Sẽ thêm sau: scheduler
+  # Phase 7: lịch chạy tự động (crawl -> ETL -> lead, đồng bộ CRM, xóa theo hạn, email).
+  # Chỉ chạy khi bật profile (hỏi giảng viên trước): docker compose --profile scheduler up -d
+  scheduler:
+    profiles: ["scheduler"]
+    build:
+      context: ./src/backend
+    image: htkdtm-backend:local
+    container_name: htkdtm-scheduler
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      AI_API_URL: http://api:8000
+      ESPO_URL: http://espocrm
+      SUPERSET_URL: http://superset:8088
+    volumes:
+      - ./src/database/data:/app/src/database/data
 
 
 volumes:

@@ -20,6 +20,26 @@ PROPERTY_TYPE_CODES = {"nha_nguyen_can": 1, "chung_cu": 2, "can_ho_mini": 3, "ph
 GROUPS = {"chinh_chu", "moi_gioi", "pass_phong", "van_hanh_mini"}
 MAX_TEXTS_PER_POSTER = 5
 
+# Tên mô hình trong dw.dim_model theo đề cương (mục 9.2, 8.2): mô hình chính Owner Score
+# (Logistic Regression) tên "owner_score", baseline chỉ dùng từ khóa tên "keyword_baseline".
+# Tên API trả về (của phase 4) được giữ trong cột version để truy vết.
+MAIN_MODEL = "owner_score"
+BASELINE_MODEL = "keyword_baseline"
+API_MODEL_NAMES = {
+    "owner_score_logistic": MAIN_MODEL,
+    "owner_score_baseline": BASELINE_MODEL,
+}
+
+
+def dw_model(out: dict) -> tuple[str, str]:
+    """(name, version) ghi vào dw.dim_model từ phản hồi /score."""
+    api_name = str(out.get("model_name") or MAIN_MODEL)
+    version = str(out.get("model_version") or "unknown")
+    name = API_MODEL_NAMES.get(api_name, api_name)
+    if name != api_name:
+        version = f"{api_name}@{version}"
+    return name, version
+
 
 class AIClient:
     def __init__(self, base_url: str | None = None, transport: httpx.BaseTransport | None = None):
@@ -107,7 +127,7 @@ class AIClient:
                 ON CONFLICT (name, version) DO UPDATE SET name = EXCLUDED.name
                 RETURNING model_key
                 """,
-                (out.get("model_name", "owner_score"), str(out.get("model_version", "unknown"))),
+                dw_model(out),
             ).fetchone()["model_key"]
             conn.execute(
                 """

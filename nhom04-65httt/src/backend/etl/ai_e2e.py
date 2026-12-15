@@ -457,8 +457,8 @@ def verify_owner_scores(conn):
     )
 
     require(
-        row["model_name"] == "owner_score_baseline"
-        and row["model_version"] == "0.1",
+        row["model_name"] == "keyword_baseline"
+        and row["model_version"] == "owner_score_baseline@0.1",
         "Incorrect model metadata"
     )
 

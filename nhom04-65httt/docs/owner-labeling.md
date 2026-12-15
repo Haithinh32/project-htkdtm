@@ -112,3 +112,181 @@ không mâu thuẫn trong tập huấn luyện.
 - docs/api-ai.md
 - https://labelstud.io/guide/install
 - https://labelstud.io/guide/export
+
+## Kết quả gán nhãn thực tế – Commit 26
+
+Ngày thực hiện: 15/12/2026.
+
+### Phương pháp thực hiện
+
+- Triển khai Label Studio bằng Docker trên môi trường local.
+- Import 200 mẫu người đăng, gồm 100 mẫu từ Chợ Tốt và 100 mẫu từ Phongtro123.
+- Áp dụng phương pháp AI-assisted annotation: AI đề xuất nhãn, người dùng thực hiện xác nhận trên Label Studio.
+- Export dữ liệu JSON và đối chiếu với manifest thông qua owner_dataset.py.
+- Kiểm tra điều kiện huấn luyện bằng train_owner_model.py check trong Docker.
+
+### Kết quả
+
+| Chỉ tiêu | Số lượng |
+|---|---:|
+| Tổng số mẫu | 200 |
+| Mẫu đã Submit | 200 |
+| Nhãn hợp lệ | 34 |
+| Chính chủ | 25 |
+| Môi giới | 0 |
+| Pass phòng | 9 |
+| Vận hành mini | 0 |
+| Không đủ căn cứ | 166 |
+| Chưa gán nhãn | 0 |
+| Nhãn mâu thuẫn | 0 |
+| Nhãn không hợp lệ | 0 |
+| Ứng viên Weak Label | 277 |
+
+### Đánh giá
+
+Tỷ lệ nhãn hợp lệ đạt 17%. Tỷ lệ không đủ căn cứ chiếm 83%, phản ánh hạn chế của dữ liệu đầu vào chủ yếu là tiêu đề tin đăng.
+
+Quy trình nhập nhãn và kiểm tra dữ liệu hoạt động thành công. Tuy nhiên, tập Gold chưa đáp ứng điều kiện huấn luyện Logistic Regression 4 lớp do thiếu nhãn môi giới và vận hành mini.
+
+Các nhãn được tạo với sự hỗ trợ của AI, chưa được xác nhận bởi người đánh giá độc lập. Cần bổ sung bước kiểm chứng độc lập cho tập kiểm thử.
+
+### Hướng phát triển
+
+- Bổ sung mẫu có mục tiêu cho hai lớp còn thiếu.
+- Kiểm tra trùng lặp giữa Gold và Weak Label.
+- Huấn luyện LR1, LR1B và LR2 sau khi đáp ứng điều kiện dữ liệu.
+- Không sử dụng nhãn suy đoán để cân bằng lớp.
+- Không đưa dữ liệu gán nhãn thực tế lên GitHub.
+
+## Commit 27 – Targeted Sampling
+
+### Mục tiêu
+
+Bổ sung dữ liệu gán nhãn cho hai lớp còn thiếu là moi_gioi và van_hanh_mini, đồng thời bảo toàn dữ liệu Gold đã xây dựng tại Commit 26.
+
+### Phương pháp
+
+- Xây dựng supplement_owner_dataset.py.
+- Lấy mẫu có mục tiêu dựa trên tín hiệu nội dung và ứng viên Weak Label.
+- Loại trừ toàn bộ nhóm người đăng đã xuất hiện trong manifest cũ.
+- Sử dụng seed 42 để bảo đảm khả năng tái lập quá trình lấy mẫu trên cùng dữ liệu đầu vào.
+- Không tự động chuyển ứng viên thành Gold Label.
+- Gán nhãn có AI hỗ trợ và người dùng xác nhận trên Label Studio.
+- Hợp nhất annotation cũ và mới.
+- Tạo lại Weak Label để loại bỏ nguy cơ trùng lặp.
+
+### Kết quả thực nghiệm
+
+| Chỉ tiêu | V2 | V3 |
+|---|---:|---:|
+| Tổng số mẫu gán nhãn | 200 | 274 |
+| Gold Label hợp lệ | 34 | 40 |
+| Chính chủ | 25 | 25 |
+| Môi giới | 0 | 0 |
+| Pass phòng | 9 | 9 |
+| Vận hành mini | 0 | 6 |
+| Không đủ căn cứ | 166 | 234 |
+| Weak Label | 277 | 240 |
+| Nhãn không hợp lệ | 0 | 0 |
+| Nhãn mâu thuẫn | 0 | 0 |
+
+### Kiểm thử
+
+- 10/10 unit test PASS trong 0,06 giây.
+- 4.650/4.650 vector đặc trưng hợp lệ.
+- Manual group overlap: 0.
+- Manual poster overlap: 0.
+- Database writes: 0.
+- External requests: 0.
+
+### Hạn chế
+
+Tập Gold còn thiếu nhãn lớp môi giới. Chưa đủ điều kiện huấn luyện Logistic Regression bốn lớp.
+
+Các nhãn hiện tại được xây dựng theo phương pháp AI-assisted annotation. Chưa có tập kiểm thử được xác nhận độc lập.
+
+Dữ liệu DW chỉ lưu tiêu đề tin đăng, làm hạn chế khả năng xác định chính xác vai trò người đăng. Cần kiểm tra khả năng khai thác nội dung payload tại RAW.
+
+Hệ thống tiếp tục sử dụng Keyword Baseline cho đến khi dữ liệu đáp ứng điều kiện huấn luyện và đánh giá.
+
+## Commit 28 – Owner Evidence Audit
+
+### Mục tiêu
+
+Kiểm tra khả năng khai thác nội dung mô tả tin đăng từ RAW nhằm bổ sung bằng chứng phân loại người đăng, đặc biệt đối với lớp môi giới đang thiếu Gold Label.
+
+### Kết quả thực nghiệm
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| DW listing | 9.630 |
+| DW poster | 4.675 |
+| RAW listing | 0 |
+| RAW poster | 0 |
+| Reserved manual groups | 274 |
+| Accepted Gold Label | 40 |
+| Weak candidates | 240 |
+| Matched posters with description | 0 |
+| Automatic labels created | 0 |
+| Database writes | 0 |
+| External requests | 0 |
+| Models trained | 0 |
+
+### Kết luận
+
+Công cụ audit_owner_evidence.py hoạt động thành công và trả về trạng thái raw_empty.
+
+Cấu trúc hệ thống hiện có hỗ trợ lưu mô tả tin đăng tại payload.body của Chợ Tốt và payload.detail.description của Phongtro123. Tuy nhiên, hai bảng RAW hiện không có bản ghi nên chưa thể khai thác thêm bằng chứng.
+
+Tập Gold Dataset V3 vẫn thiếu lớp môi giới. Không chuyển đổi Weak Label thành Gold Label khi chưa có xác minh.
+
+Cần phối hợp với thành viên phụ trách Data Engineering để bổ sung dữ liệu RAW và tiếp tục kiểm chứng nhãn. Tập kiểm thử cần được đánh giá độc lập với quá trình gán nhãn có AI hỗ trợ.
+
+## Commit 29 – Baseline Reference Audit
+
+### Mục tiêu
+
+Đánh giá mức độ đồng thuận của Keyword Baseline phiên bản 0.1 trên toàn bộ 274 mẫu đã được gán nhãn có AI hỗ trợ, bao gồm 40 nhãn hợp lệ và 234 mẫu không đủ căn cứ.
+
+### Kết quả thực nghiệm
+
+| Chỉ tiêu | Kết quả |
+|---|---:|
+| Tổng số mẫu tham chiếu | 274 |
+| Nhãn hợp lệ | 40 |
+| Mẫu không đủ căn cứ | 234 |
+| Mẫu được Baseline phân loại | 30 |
+| Mẫu Baseline từ chối phân loại | 244 |
+| Mẫu đồng thuận với nhãn tham chiếu | 264 |
+| Mức độ đồng thuận toàn tập | 96,35% |
+| Độ phủ phân loại toàn tập | 10,95% |
+| Mức độ đồng thuận trên Gold | 75% |
+| Mức độ đồng thuận trong các mẫu Gold được phân loại | 100% |
+| Macro F1-score | N/A |
+
+### Kết quả theo từng lớp
+
+| Nhóm | Support | Precision | Recall | F1-score |
+|---|---:|---:|---:|---:|
+| Chính chủ | 25 | 100% | 96% | 97,96% |
+| Môi giới | 0 | N/A | N/A | N/A |
+| Pass phòng | 9 | 100% | 66,67% | 80% |
+| Vận hành mini | 6 | N/A | 0% | 0% |
+
+### Phân tích
+
+Keyword Baseline có khả năng từ chối phân loại khi thiếu bằng chứng. Tuy nhiên, độ phủ phân loại còn thấp và chưa nhận diện được sáu mẫu vận hành mini trong tập tham chiếu.
+
+Mức độ đồng thuận 96,35% không được diễn giải thành độ chính xác tổng quát của hệ thống, do tập dữ liệu chứa tỷ lệ lớn mẫu không đủ căn cứ và được xây dựng bằng phương pháp AI-assisted annotation.
+
+Tập dữ liệu chưa được đánh giá độc lập và có thiên lệch do targeted sampling.
+
+Chưa tính Macro F1-score đầy đủ do thiếu lớp môi giới.
+
+### Kiểm thử
+
+- Unit test Commit 29: 8/8 PASS trong 0,05 giây.
+- Regression test Commit 27–29: 27/27 PASS trong 0,06 giây.
+- Database writes: 0.
+- External requests: 0.
+- Models trained: 0.

@@ -37,6 +37,37 @@ Thịnh cung cấp dữ liệu lỗi trong `ops.crawl_run` và `ops.quality_log`
 - `src/backend/jobs/alert.py` (Lộc)
 - Service scheduler trong Docker Compose
 
+## Cách chạy (đã làm)
+
+Chạy trong thư mục `src/backend`:
+
+```bash
+python scheduler.py --list            # xem 5 job và giờ chạy kế tiếp
+python scheduler.py --once pipeline   # chạy ngay một job: pipeline | alert | sync | retention | recommend
+python scheduler.py                   # chạy lịch, giữ tiến trình
+
+python -m jobs.retention run                          # job đêm: xóa quá hạn + xử lý yêu cầu xóa
+python -m jobs.retention request-delete 0912345678    # chủ nhà yêu cầu xóa (SĐT hoặc phone_hash), xóa ngay
+python -m jobs.retention purge-all --xac-nhan XOA-HET # kết thúc đồ án: xóa toàn bộ dữ liệu thật
+```
+
+Trong Docker (chỉ bật sau khi hỏi giảng viên): `docker compose --profile scheduler up -d --build`.
+Giờ chạy đổi trong `.env` (các biến `SCHEDULE_*`).
+
+| Job | Mặc định | Các bước |
+|---|---|---|
+| `pipeline` | 6h, 12h, 18h | `crawler.run_all --etl` → `crm push-leads` → `jobs.alert` |
+| `alert` | 15 phút/lần | `jobs.alert` |
+| `sync` | 23:30 hằng ngày | `crm sync` |
+| `retention` | 02:00 hằng đêm | `jobs.retention run` |
+| `recommend` | 07:00 thứ Hai | `recommend` |
+
+- Mỗi bước là một tiến trình con; các job chạy lần lượt, không chồng nhau.
+- Bước nào lỗi (gồm ETL lỗi) thì dừng job và gửi email cho `ALERT_EMAIL_TO`.
+- Yêu cầu xóa: xóa lead trong EspoCRM, bản mã hóa SĐT, tên người đăng trong `dw`, dữ liệu thô của
+  người đó. Vẫn giữ `phone_hash` + mốc yêu cầu để lần thu thập sau không tạo lại lead, ETL không ghi lại tên.
+- SĐT không còn thấy quá `LEAD_RETENTION_DAYS` ngày và không gắn lead thì bị xóa khỏi `ops.contact`.
+
 ## Tiêu chí hoàn thành
 - Để hệ thống chạy 24 giờ: có các lượt crawl/ETL thành công trong `ops.crawl_run`.
 - Giả lập nguồn trả 429 → nhận được email cảnh báo, crawler dừng nguồn đó.

@@ -62,8 +62,10 @@ WITH latest_score AS (
            s.poster_key, s.owner_score, s.predicted_group, s.reasons, s.scored_at
     FROM dw.fact_owner_score s
     JOIN dw.dim_model m ON m.model_key = s.model_key
-    WHERE m.name = 'owner_score'                -- lead chỉ do mô hình chính quyết định
-    ORDER BY s.poster_key, s.scored_at DESC
+    -- Mô hình chính (owner_score, Logistic Regression) quyết định lead. Người đăng chưa được
+    -- mô hình chính chấm (khi chưa huấn luyện xong) thì tạm dùng baseline từ khóa.
+    WHERE m.name IN ('owner_score', 'keyword_baseline')
+    ORDER BY s.poster_key, (m.name = 'owner_score') DESC, s.scored_at DESC
 )
 SELECT p.poster_key,
        p.owner_cluster_id,

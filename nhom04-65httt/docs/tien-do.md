@@ -47,8 +47,6 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Cập nhật `raw.listing_seen`
 - [x] Chạy đợt thu thập đầu tiên (quét toàn bộ: 4.631 tin Chợ Tốt, 5.013 tin Phongtro123)
 - [x] Script xuất ~200 tin sang Label Studio (che SĐT)
-- [ ] Xuất ~200 tin sang Label Studio (sau đợt thu thập đầu)
-- [ ] Cả nhóm gán nhãn xong ~200 tin
 
 ## Phase 3 – ETL và nạp kho (Thịnh)
 - [x] Làm sạch: trùng, thiếu giá, ngoài Hà Nội, HTML, Unicode
@@ -61,13 +59,12 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Nạp Dim → Fact, nạp tăng dần theo `etl_watermark`
 - [x] Ghi `ops.quality_log`
 - [x] Tích hợp API `/extract`, `/score` (phía ETL; hợp đồng trong [api-ai.md](api-ai.md))
-- [ ] Chạy thử `/extract`, `/score` với API thật của Hiếu
+- [x] Chạy thử `/extract`, `/score` với API thật của Hiếu (5.011 tin bóc tách, 755 người đăng chấm điểm, 0 lỗi)
 - [x] Unit test chuẩn hóa giá, diện tích, SĐT
 - [x] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
 - [x] Chạy ETL trên dữ liệu thật: 9.630 tin trong `dw` (4.631 Chợ Tốt + 4.999 Phongtro123)
 - [x] Chia sẻ kho `dw` ẩn danh qua GitHub (`src/database/06_dw_snapshot.sql.gz`, tự nạp khi khởi tạo)
 - [ ] Bổ sung trang chi tiết Phongtro123 cho toàn bộ tin, xuất lại `dw` snapshot
-
 ## Phase 4 – Mô hình AI (Hiếu)
 
 ### 4.1. Chuẩn bị dữ liệu và môi trường
@@ -78,6 +75,8 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Kiểm tra 9.630 tin đăng từ Chợ Tốt và Phongtro123
 - [x] Kiểm tra 4.675 bản ghi người đăng phục vụ Owner Score
 - [ ] Dựng Label Studio, thống nhất định nghĩa 4 nhóm người đăng
+- [x] Xuất 200 mẫu người đăng ở định dạng nhập Label Studio (100 Chợ Tốt + 100 Phongtro123, xem Commit 16 ở 4.3)
+- [ ] Cả nhóm gán nhãn xong khoảng 200 mẫu người đăng
 - [ ] Hoàn thiện tập dữ liệu gán nhãn phục vụ huấn luyện và đánh giá
 
 ### 4.2. Mô hình bóc tách thông tin
@@ -137,10 +136,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 #### Tầng 2 – Xử lý ngôn ngữ tự nhiên
 
-
-#### Tầng 2 – Xử lý ngôn ngữ tự nhiên
-
-- [ ] Tích hợp Underthesea
+- [x] Tích hợp Underthesea (đã tích hợp; đánh giá trên RAW và nhãn thật còn thiếu)
   - [x] Cài đặt và cố định phiên bản Underthesea 9.5.0
   - [x] Xây dựng module nlp_extractor.py
   - [x] Tách từ tiếng Việt bằng word_tokenize
@@ -165,8 +161,6 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Đánh giá NLP trên nội dung tin đăng RAW đầy đủ
 - [ ] Đánh giá Precision, Recall và F1 trên tập gán nhãn
 
-
-#### Tầng 3 – Gemini và Instructor
 
 #### Tầng 3 – Gemini và Instructor
 
@@ -196,7 +190,20 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
   - [ ] Đánh giá tỷ lệ gọi API thực tế
 
 
-#### Kiểm chứng và đánh giá mô hình bóc tách
+##### Giải trình phương án triển khai Gemini và Instructor
+
+Theo đề cương mục 9.1, tầng bóc tách thứ ba sử dụng Gemini API kết hợp thư viện Instructor để nhận phản hồi có cấu trúc theo schema. Phiên bản hiện tại triển khai trước các thành phần cục bộ:
+
+- Pydantic: định nghĩa và kiểm tra schema đầu ra.
+- privacy_filter.py: giới hạn trường và bằng chứng được phép đưa vào payload.
+- gemini_extractor.py: xác định trường thiếu, định nghĩa schema phản hồi và Mock API phục vụ kiểm thử offline.
+- evidence_validator.py: đối chiếu giá trị với bằng chứng, kiểm tra ngữ cảnh trong văn bản gốc và bảo toàn các giá trị đã có.
+
+Việc sử dụng Pydantic trực tiếp cho phép kiểm thử schema mà không phụ thuộc vào dịch vụ LLM bên ngoài. Dry Run tại commit 13 xác định 629/9.630 tin là ứng viên xử lý tầng 3 (6,53%); số lượt gọi Gemini thật bằng 0. Tỷ lệ này không phải tỷ lệ gọi API thực tế.
+
+AI Service hiện triển khai M3_verified_local (Regex + Underthesea + kiểm chứng bằng chứng cục bộ). Mock Gemini không được dùng để tạo kết quả giả trong API vận hành. Chưa tích hợp Gemini thật và Instructor; Pydantic và Mock API không thay thế đầy đủ khả năng gọi LLM, sinh phản hồi có cấu trúc hoặc retry của Instructor.
+
+Do đó, mục tích hợp Gemini API và Instructor vẫn để chưa hoàn thành. Nếu tiếp tục triển khai dịch vụ thật, cần đáp ứng điều kiện sử dụng, kiểm chứng bảo vệ dữ liệu cá nhân, kiểm thử timeout, retry, giới hạn lượt gọi và đánh giá chất lượng trên tập gán nhãn. Không coi việc chỉ cài thư viện là hoàn thành tích hợp.
 
 #### Kiểm chứng và đánh giá mô hình bóc tách
 
@@ -230,35 +237,37 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 #### Đánh giá mô hình bóc tách - Commit 15
 
-- [ ] Xây dựng extraction_metrics.py
-  - [ ] Tính TP, FP, FN, TN theo từng trường
-  - [ ] Tính Precision, Recall và F1-score
-  - [ ] Tính tỷ lệ khớp chính xác
-  - [ ] Xử lý trường hợp mẫu số bằng 0
-  - [ ] Kiểm tra tính hợp lệ của nhãn
-  - [ ] Phân biệt nhãn thiếu và chưa gán nhãn
+- [x] Xây dựng extraction_metrics.py
+  - [x] Xây dựng cách tính TP, FP, FN, TN theo từng trường
+  - [x] Xây dựng cách tính Precision, Recall và F1-score
+  - [x] Tính tỷ lệ khớp chính xác
+  - [x] Xử lý trường hợp mẫu số bằng 0
+  - [x] Kiểm tra tính hợp lệ của nhãn
+  - [x] Phân biệt nhãn thiếu và chưa gán nhãn
 
-- [ ] Xây dựng evaluate_extraction.py
-  - [ ] Đánh giá M1 - Regex
-  - [ ] Đánh giá M2 - Regex + Underthesea
-  - [ ] Đánh giá M3 - Verified Local
-  - [ ] Thực nghiệm trên dữ liệu giả lập
-  - [ ] Thực nghiệm trên 9.630 tin đăng
-  - [ ] So sánh độ bao phủ giữa các cấu hình
-  - [ ] So sánh kết quả với DW
-  - [ ] Thống kê hiệu quả bổ sung từ bằng chứng
+- [x] Xây dựng evaluate_extraction.py
+  - [x] Xây dựng cấu hình M1 - Regex
+  - [x] Xây dựng cấu hình M2 - Regex + Underthesea
+  - [x] Xây dựng cấu hình M3 - Verified Local
+  - [x] Xây dựng chế độ thực nghiệm giả lập
+  - [x] Thực nghiệm trên 9.630 tin đăng
+  - [x] So sánh độ bao phủ giữa các cấu hình
+  - [x] So sánh kết quả với DW
+  - [x] Thống kê hiệu quả bổ sung từ bằng chứng
 
-- [ ] Xây dựng tập đánh giá gán nhãn thủ công
-  - [ ] Lấy mẫu 50 tin Chợ Tốt
-  - [ ] Lấy mẫu 50 tin Phongtro123
-  - [ ] Thống nhất quy tắc gán nhãn
+- [ ] Hoàn thiện tập đánh giá gán nhãn thủ công
+  - [x] Lấy mẫu 50 tin Chợ Tốt
+  - [x] Lấy mẫu 50 tin Phongtro123
+  - [x] Xây dựng định dạng và quy tắc gán nhãn
   - [ ] Gán nhãn và rà soát 100 tin đăng
-  - [ ] Tính Precision, Recall và F1 từng trường
-  - [ ] So sánh ba cấu hình mô hình
+  - [ ] Tính Precision, Recall và F1 từng trường trên nhãn thật
+  - [ ] So sánh chất lượng ba cấu hình trên tập gán nhãn
 
-- [ ] Bổ sung 14 trường hợp kiểm thử
-- [ ] Kiểm thử hồi quy toàn bộ module AI
-- [ ] Tổng hợp kết quả thực nghiệm
+- [x] Bổ sung bộ kiểm thử cho extraction_metrics.py
+- [ ] Xác nhận lại kiểm thử hồi quy toàn bộ module AI bằng log pytest
+- [x] Tổng hợp kết quả thực nghiệm trên DW
+
+**Lưu ý:** Độ bao phủ và tỷ lệ khớp với DW chỉ là chỉ số đối chiếu tham khảo, không thay thế Precision, Recall và F1 trên tập gán nhãn thủ công.
 
 #### Các hạn chế cần tiếp tục xử lý
 
@@ -422,7 +431,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [ ] Xác nhận kết quả pytest
 - [ ] Kiểm thử hồi quy toàn bộ module AI
 - [ ] Xác nhận lưu và đọc lại Joblib
-- [ ] Kiểm tra điều kiện huấn luyện thực tế
+- [x] Kiểm tra điều kiện huấn luyện thực tế (chưa đủ nhãn để huấn luyện)
 - [ ] Hoàn thành tập nhãn thủ công
 - [ ] Huấn luyện mô hình trên dữ liệu thật
 - [ ] Lưu mô hình được huấn luyện thực tế
@@ -496,14 +505,14 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 - [ ] Thống nhất định nghĩa 4 nhóm người đăng
 - [ ] Xử lý dữ liệu gán nhãn từ Label Studio
-- [ ] Xây dựng baseline Owner Score chỉ dùng từ khóa
-- [ ] Xây dựng đặc trưng hành vi người đăng
-- [ ] Xây dựng đặc trưng nội dung tin đăng
-- [ ] Khai thác company_ad làm nhãn yếu
-- [ ] Chia tập huấn luyện và kiểm thử theo người đăng
+- [x] Xây dựng baseline Owner Score chỉ dùng từ khóa
+- [x] Xây dựng đặc trưng hành vi người đăng
+- [x] Xây dựng đặc trưng nội dung tin đăng
+- [x] Xây dựng cơ chế khai thác company_ad làm ứng viên nhãn yếu (chưa kiểm chứng chất lượng nhãn)
+- [x] Xây dựng cơ chế chia train/test theo cụm người đăng (chưa chia tập nhãn thật)
 - [ ] Huấn luyện mô hình Logistic Regression
-- [ ] Tính Owner Score theo thang điểm 0-100
-- [ ] Giải thích kết quả phân loại
+- [x] Xây dựng cách tính Owner Score theo thang điểm 0-100
+- [x] Xây dựng cơ chế giải thích kết quả phân loại
 - [ ] Đánh giá Precision, Recall và F1 theo từng nhóm
 - [ ] So sánh Logistic Regression với baseline từ khóa
 - [ ] Lưu mô hình và phiên bản mô hình
@@ -584,10 +593,71 @@ Các nội dung còn phụ thuộc:
 - [ ] Đánh giá mô hình trên dữ liệu thật
 - [ ] Lựa chọn mô hình bằng validation độc lập
 - [ ] Triển khai Logistic Regression thực tế
-- [ ] Tích hợp Docker Compose với ETL
-- [ ] Kiểm thử End-to-End với PostgreSQL
+- [x] Tích hợp Docker Compose với ETL
+- [x] Kiểm thử End-to-End với PostgreSQL thử nghiệm (dữ liệu giả lập, rollback)
 - [ ] Tích hợp Gemini thật nếu đủ điều kiện
 
+
+#### Commit 22 - Docker Compose và tích hợp ETL
+
+- [x] Xây dựng Dockerfile và .dockerignore cho AI Service
+- [x] Đóng gói AI Service và khai báo service api trong Docker Compose
+- [x] Cấu hình Healthcheck, AI_API_PORT và AI_API_URL
+- [x] Tích hợp với AIClient của ETL
+- [x] Xây dựng etl/ai_smoke.py
+- [x] Kiểm tra bổ sung trường thiếu và bảo toàn trường đã có
+- [x] Kiểm tra bỏ qua tin đủ thông tin
+- [x] Kiểm tra Owner Score và trường hợp không đủ căn cứ
+- [x] Kiểm tra chế độ vô hiệu hóa AI và xử lý lỗi HTTP 503
+- [x] Kiểm thử HTTP Integration: 6/6 PASS (xác nhận lại tại commit 24)
+
+#### Commit 23 - Kiểm thử End-to-End
+
+- [x] Xây dựng etl/ai_e2e.py
+- [x] Khởi tạo PostgreSQL thử nghiệm độc lập, không dùng kho chính
+- [x] Tạo dữ liệu RAW giả lập, chạy ETL và gọi HTTP API thật
+- [x] Kiểm tra fact_listing, dim_poster, dim_model và fact_owner_score
+- [x] Kiểm tra đặc trưng hành vi, ETL Watermark và Quality Log
+- [x] Kiểm tra nạp tăng dần và không sinh bản ghi trùng trong kịch bản thử nghiệm
+- [x] Kiểm tra true_group không bị tự động điền
+- [x] Rollback giao dịch và xác nhận bằng kết nối độc lập
+- [x] Xây dựng tài liệu bàn giao ai-handover.md
+- [x] Kiểm thử PostgreSQL End-to-End: PASS (xác nhận lại tại commit 24)
+
+#### Commit 24 - Sửa lỗi tích hợp sau khi merge
+
+- [x] Đồng bộ nhánh nhóm đến 7bbbd00
+- [x] Chạy lại 05_ops.sql, 06_crm.sql và 07_bi_views.sql
+- [x] Cập nhật dependency backend; pip check không phát hiện xung đột
+- [x] Đồng bộ kỳ vọng metadata trong ai_smoke.py và ai_e2e.py
+- [x] Giữ nguyên tên mô hình API; kiểm tra hàm dw_model() của ETL
+- [x] AIClient: 5/5 PASS
+- [x] HTTP Integration: 6/6 PASS
+- [x] PostgreSQL End-to-End: PASS
+- [x] Không phát sinh lỗi API thật trong các bài kiểm thử
+- [x] Rollback thành công; không để lại bản ghi thử nghiệm
+- [x] Push commit e3a5d92 lên nhánh cá nhân
+
+#### Commit 25 - Hoàn thiện tiến độ và tài liệu
+
+- [x] Cập nhật trạng thái tích hợp Underthesea
+- [x] Cập nhật trạng thái extraction_metrics.py và evaluate_extraction.py
+- [x] Cập nhật tiến độ Docker Compose và End-to-End
+- [x] Giải trình Gemini và Instructor; phân biệt Mock API và dịch vụ thật
+- [x] Bổ sung kết quả thực nghiệm tích hợp
+- [ ] Đồng bộ ai-handover.md và api-ai.md với tiến độ mới
+- [ ] Commit và push tài liệu lên nhánh cá nhân
+
+#### Công việc còn lại của Phase 4
+
+- [ ] Dựng Label Studio, thống nhất quy tắc với nhóm và hoàn thành gán nhãn khoảng 200 mẫu người đăng
+- [ ] Hoàn thiện tập đánh giá bóc tách thông tin
+- [ ] Huấn luyện Logistic Regression trên nhãn thật
+- [ ] Đánh giá Precision, Recall và F1 trên nhãn thật
+- [ ] So sánh Logistic Regression với Keyword Baseline và kiểm chứng hiệu quả nhãn yếu
+- [ ] Lựa chọn mô hình bằng validation phù hợp, độc lập với tập test cuối
+- [ ] Triển khai mô hình Logistic Regression thật và kiểm thử tích hợp sau triển khai
+- [ ] Tích hợp Gemini API và Instructor nếu đáp ứng điều kiện sử dụng và bảo vệ dữ liệu
 
 ### 4.5. Kết quả thực nghiệm
 
@@ -827,7 +897,7 @@ trong tiêu đề, đồng thời tạo cơ sở để nghiên cứu
 - Chưa khai thác company_ad làm nhãn yếu.
 - Chưa sử dụng đầy đủ nội dung RAW.
 - Owner Score là điểm quy tắc, không phải xác suất.
-- Chưa tích hợp baseline vào FastAPI và ETL.
+- Tại commit 17, baseline chưa tích hợp vào FastAPI và ETL (đã thực hiện ở commit 21–24).
 
 
 #### Kết quả thực nghiệm Commit 18 - Feature Engineering
@@ -1134,9 +1204,197 @@ trên tập dữ liệu giả lập.
 
 - Chưa có mô hình Logistic Regression huấn luyện thực tế.
 - Chưa tích hợp Gemini API thật.
-- Chưa kiểm thử tích hợp trực tiếp với ETL.
-- Chưa kiểm thử ghi kết quả Owner Score vào PostgreSQL.
+- Tại commit 21, chưa kiểm thử tích hợp trực tiếp với ETL hoặc ghi Owner Score vào PostgreSQL; đã kiểm chứng trên môi trường thử nghiệm ở commit 24 (xem kết quả bên dưới).
 - Chưa đánh giá hiệu năng API dưới tải lớn.
+
+#### Kết quả thực nghiệm tích hợp - Commit 22, 23 và 24
+
+**Môi trường:** Windows host; Python 3.11.9; pytest 8.3.4; AI Service trong Docker Linux, FastAPI/Uvicorn; PostgreSQL PostGIS 16-3.4. API version 0.1.0; host API tại 127.0.0.1:8001. PostgreSQL thử nghiệm riêng trên cổng 55432. Kết quả ghi nhận từ log kiểm thử commit 24 sau khi đồng bộ bản sửa lỗi của nhóm trưởng ngày 14/12/2026.
+
+**Cập nhật cơ sở dữ liệu chính:**
+
+| Chỉ tiêu | Kết quả |
+|---|---|
+| 05_ops.sql | Thành công |
+| 06_crm.sql | Thành công |
+| 07_bi_views.sql | Thành công |
+| Số view trong schema ops | 1 |
+| Số view trong schema dw | 12 |
+| Số tin đăng trong DW | 9.630 |
+| Số bản ghi RAW | 0 |
+| pip check | No broken requirements found |
+
+Không chạy ETL --full vì kho chính trên máy kiểm thử đang sử dụng DW snapshot, không có dữ liệu RAW.
+
+**Kết quả kiểm thử:**
+
+| Hạng mục | Kết quả | Thời gian |
+|---|---|---:|
+| AIClient Unit Test | 5/5 PASS | 0,72 giây |
+| HTTP Integration Smoke Test | 6/6 PASS | 0,2848 giây |
+| PostgreSQL End-to-End | PASS | 0,4659 giây |
+
+Số lỗi API thật trong smoke test và E2E bằng 0. Ba cảnh báo HTTP 503 ở smoke test là lỗi giả lập chủ động để kiểm tra khả năng xử lý lỗi. Smoke test sử dụng HTTP thật nhưng mô phỏng SQL; E2E thực thi SQL trên PostgreSQL thử nghiệm thật, thay thế ngữ cảnh kết nối để kiểm soát giao dịch và rollback.
+
+**Kết quả hai lượt ETL:**
+
+| Chỉ tiêu | Lượt 1 | Lượt 2 |
+|---|---:|---:|
+| Tin được nạp | 2 | 0 |
+| Tin bị loại | 0 | 0 |
+| Tin được AI bổ sung | 2 | 0 |
+| Cập nhật hoạt động | 2 | 0 |
+| Gộp người đăng | 2 | 0 |
+| Cập nhật đặc trưng hành vi | 2 | 0 |
+| Người đăng được chấm điểm | 1 | 0 |
+| Lỗi AI | 0 | 0 |
+
+Watermark bằng 2, khớp raw_id lớn nhất. Quality Log ghi nhận 2 tin có giá, 0 tin thiếu giá. Lượt thứ hai không nạp lại dữ liệu cũ trong kịch bản này.
+
+**Kết quả bóc tách và Owner Score:**
+
+| Trường | Tin giả lập 1 | Tin giả lập 2 |
+|---|---|---|
+| Giá thuê (VNĐ/tháng) | 3.500.000 | 3.500.000 |
+| Diện tích (m2) | 25 | 25 |
+| property_type_key | 4 (phòng trọ) | 4 (phòng trọ) |
+| Số phòng ngủ | 1 | 1 |
+| Giá trên m2 (VNĐ) | 140.000 | 140.000 |
+| Nhóm trong DW | chinh_chu | chua_xac_dinh |
+| Owner Score | 90 | Không ghi điểm |
+
+Phân loại 1/2 người đăng, từ chối phân loại 1/2. true_group của bản ghi điểm vẫn là null. Không biến dự đoán thành nhãn thủ công.
+
+**Metadata mô hình theo đề cương:**
+
+| Tên API | Tên DW | Phiên bản DW |
+|---|---|---|
+| owner_score_baseline | keyword_baseline | owner_score_baseline@0.1 |
+| owner_score_logistic | owner_score | `owner_score_logistic@<model_version>` |
+
+Quy ước Baseline đã được xác nhận bằng smoke test và E2E. Quy ước Logistic Regression được xây dựng trong ETL nhưng chưa được kiểm chứng với mô hình huấn luyện trên nhãn thật. Hàm dw_model() chịu trách nhiệm ánh xạ, không đổi tên mô hình ở API. ops.v_lead_candidates ưu tiên owner_score và dùng keyword_baseline khi chưa có điểm từ mô hình chính.
+
+**Kiểm chứng rollback:**
+
+| Bảng | Trước test | Trong test | Sau rollback |
+|---|---:|---:|---:|
+| raw.listing_raw | 0 | 2 | 0 |
+| raw.listing_seen | 0 | 2 | 0 |
+| dw.dim_poster | 0 | 2 | 0 |
+| dw.dim_model | 0 | 1 | 0 |
+| dw.fact_listing | 0 | 2 | 0 |
+| dw.fact_owner_score | 0 | 1 | 0 |
+| dw.dim_location | 0 | 1 | 0 |
+| dw.dim_time | 730 | 730 | 730 |
+| ops.etl_watermark | 0 | 2 | 0 |
+| ops.quality_log | 0 | 12 | 0 |
+| ops.contact | 0 | 0 | 0 |
+
+- rollback_verified: true.
+- persistent_test_rows: 0.
+- Container PostgreSQL thử nghiệm đã được dừng; không sử dụng kho chính trong E2E.
+
+**Kết luận:** Kiểm thử xác nhận tính tương thích kỹ thuật của AI Service, ETL và PostgreSQL trên các kịch bản giả lập đã xây dựng. Không khẳng định độ chính xác trên dữ liệu thật, khả năng chịu tải hoặc hành vi commit giao dịch mặc định từ kết quả E2E này. AI Service vẫn chạy M3_verified_local và Keyword Baseline 0.1, chưa tải Logistic Regression thật và chưa gọi Gemini.
+
+### Commit 26 – Owner Score Labeling
+
+- [x] Triển khai Label Studio bằng Docker.
+- [x] Import 200 mẫu dữ liệu thực tế.
+- [x] Gán nhãn có AI hỗ trợ.
+- [x] Submit và export 200 mẫu.
+- [x] Kiểm tra tính hợp lệ của annotation.
+- [x] Tạo tập owner_gold.json.
+- [x] Kiểm tra training readiness.
+- [ ] Bổ sung Gold Label cho lớp môi giới.
+- [ ] Bổ sung Gold Label cho lớp vận hành mini.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện Logistic Regression trên dữ liệu thực tế.
+
+**Kết quả:** 34 Gold Label hợp lệ, 166 mẫu không đủ căn cứ, 277 ứng viên Weak Label. Chưa huấn luyện mô hình thực tế do chưa đáp ứng điều kiện phân bố lớp.
+
+### Commit 27 – Targeted Owner Sampling
+
+- [x] Xây dựng công cụ lấy mẫu bổ sung.
+- [x] Loại trừ 200 nhóm người đăng đã lấy mẫu.
+- [x] Lấy 74 ứng viên bổ sung từ DW.
+- [x] Gán nhãn và export bằng Label Studio.
+- [x] Hợp nhất 274 annotation.
+- [x] Tạo Gold Dataset V3.
+- [x] Tạo lại Weak Label Dataset.
+- [x] Kiểm tra trùng lặp giữa Gold và Weak.
+- [x] Kiểm tra training readiness.
+- [x] Kiểm thử công cụ lấy mẫu: 10/10 PASS.
+- [ ] Bổ sung Gold Label cho lớp môi giới.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện Logistic Regression thực tế.
+
+Kết quả: 40 Gold Label hợp lệ, gồm 25 chính chủ, 9 pass phòng và 6 vận hành mini; 234 mẫu không đủ căn cứ; 240 ứng viên Weak Label.
+
+Chưa đủ điều kiện huấn luyện do thiếu lớp môi giới.
+
+### Commit 28 – Owner Evidence Audit
+
+- [x] Kiểm tra schema RAW và DW.
+- [x] Kiểm tra cấu trúc dữ liệu crawler.
+- [x] Xây dựng audit_owner_evidence.py.
+- [x] Kiểm tra số lượng bản ghi RAW và DW.
+- [x] Kiểm tra độ phủ nội dung mô tả.
+- [x] Xác định nguyên nhân thiếu bằng chứng cho lớp môi giới.
+- [ ] Bổ sung dữ liệu RAW có nội dung mô tả.
+- [ ] Bổ sung Gold Label lớp môi giới.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện Logistic Regression thực tế.
+
+Trạng thái: BLOCKED BY DATA AVAILABILITY.
+
+Hệ thống tiếp tục sử dụng Keyword Baseline. Pipeline huấn luyện chưa được thực thi trên dữ liệu thực tế do chưa đáp ứng điều kiện tối thiểu của bốn lớp.
+
+### Commit 29 – Baseline Reference Audit
+
+- [x] Xây dựng evaluate_owner_review.py.
+- [x] Đánh giá Keyword Baseline trên 40 nhãn Gold.
+- [x] Đánh giá toàn bộ 274 mẫu tham chiếu.
+- [x] Phân tích Precision, Recall và F1-score theo lớp.
+- [x] Phân tích Confusion Matrix.
+- [x] Đánh giá khả năng từ chối phân loại.
+- [x] Phân tích kết quả theo nguồn dữ liệu.
+- [x] Unit test: 8/8 PASS.
+- [x] Regression test: 27/27 PASS.
+- [ ] Bổ sung Gold Label lớp môi giới.
+- [ ] Kiểm chứng độc lập tập kiểm thử.
+- [ ] Huấn luyện và đánh giá Logistic Regression thực tế.
+
+Kết quả: mức độ đồng thuận toàn tập đạt 96,35%, độ phủ phân loại 10,95%, mức độ đồng thuận trên Gold đạt 75%.
+
+Các chỉ số mang tính chẩn đoán trên tập tham chiếu có AI hỗ trợ, không đại diện cho hiệu năng tổng quát của mô hình.
+
+### Commit 30 – Final AI Integration and Handover
+
+- [x] Build lại Docker AI Service.
+- [x] Health API PASS.
+- [x] AI Unit Test: 389/389 PASS.
+- [x] Dependencies Check PASS.
+- [x] Kiểm tra Gold Dataset V3.
+- [x] Tái lập kết quả Baseline trong Docker.
+- [x] AIClient Unit Test: 5/5 PASS.
+- [x] HTTP Smoke Test: 6/6 PASS.
+- [x] PostgreSQL End-to-End PASS.
+- [x] Rollback Verified.
+- [x] Persistent Test Rows: 0.
+- [x] Dọn dẹp môi trường kiểm thử.
+- [x] Hoàn thiện báo cáo tổng kết AI.
+
+Tổng cộng: 400 Unit Test và HTTP Smoke Test PASS, cùng một bài kiểm thử End-to-End thành công.
+
+Các nhiệm vụ chưa hoàn thành do giới hạn dữ liệu và điều kiện triển khai:
+
+- [ ] Gold Label lớp môi giới.
+- [ ] Huấn luyện Logistic Regression thực tế.
+- [ ] Đánh giá trên tập kiểm thử độc lập.
+- [ ] Triển khai Logistic Regression vào API.
+- [ ] Gemini và Instructor thực tế.
+
+Báo cáo tổng kết: docs/ai-final-report.md.
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
@@ -1159,19 +1417,19 @@ trên tập dữ liệu giả lập.
 - [ ] Viết 3–5 insight có số liệu
 
 ## Phase 7 – Tự động hóa và bảo vệ dữ liệu (Thịnh, Lộc)
-- [ ] `scheduler.py`: crawl → ETL → chấm điểm → tạo lead vài lần/ngày
-- [ ] Job đồng bộ lead hằng ngày
-- [ ] Job xóa lead quá 90 ngày và xóa theo yêu cầu
+- [x] `scheduler.py`: crawl → ETL → chấm điểm → tạo lead vài lần/ngày (APScheduler, lỗi thì gửi email)
+- [x] Job đồng bộ lead hằng ngày (scheduler gọi `crm sync` lúc 23:30)
+- [x] Job xóa lead quá 90 ngày và xóa theo yêu cầu (`jobs/retention.py`, có lệnh `purge-all` cho cuối đồ án)
 - [x] Email cảnh báo nguồn bị chặn / ETL lỗi (Lộc)
 - [x] Email khuyến nghị hằng tuần (Lộc)
 - [ ] Hỏi giảng viên trước khi bật chạy định kỳ
-- [ ] Đóng gói scheduler vào Docker Compose
+- [x] Đóng gói scheduler vào Docker Compose (profile `scheduler`, chỉ chạy khi bật)
 - [ ] Chạy thử 24 giờ liên tục
 
 ## Phase 8 – Kiểm thử, báo cáo, demo (cả nhóm)
 - [ ] Kiểm thử end-to-end trên máy sạch
 - [ ] Kiểm thử phân quyền 3 vai trò
-- [ ] Kiểm tra không có SĐT rõ trong `dw`
+- [x] Kiểm tra không có SĐT rõ trong `dw` (ETL che số trong tiêu đề và URL; đã kiểm: 0 số rõ)
 - [ ] Cập nhật `danhsachnhom.md` (nhiệm vụ, tỷ lệ đóng góp, email, hướng dẫn chạy)
 - [ ] Báo cáo cuối kỳ
 - [ ] Slide
