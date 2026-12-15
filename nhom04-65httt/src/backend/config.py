@@ -33,6 +33,10 @@ class Settings:
     crawl_delay: float = float(_get("CRAWLER_DELAY_SECONDS", "4"))
 
     ai_api_url: str = _get("AI_API_URL", "")
+    # Gemini phân loại người đăng mà baseline từ khóa chưa xếp được (etl/owner_gemini.py)
+    gemini_api_key: str = _get("GEMINI_API_KEY", "")
+    gemini_model: str = _get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    gemini_fallback_model: str = _get("GEMINI_FALLBACK_MODEL", "gemini-3.1-flash-lite")
 
     @property
     def dsn(self) -> str:

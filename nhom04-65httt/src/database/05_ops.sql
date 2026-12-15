@@ -56,6 +56,16 @@ CREATE TABLE IF NOT EXISTS ops.phone_view_log (
 -- Ứng viên lead cho CRM: người đăng có điểm mới nhất là chính chủ và có SĐT.
 -- Đặt ở schema ops (không phải dw) vì có tham chiếu bản mã hóa SĐT.
 -- Bên CRM giải mã bằng: pgp_sym_decrypt(phone_enc, '<PHONE_ENC_KEY>')
+-- Cache tra tọa độ theo tên đường (OpenStreetMap Nominatim): mỗi câu hỏi chỉ gửi một lần.
+-- Chỉ chứa tên đường + phường/quận, không có số nhà hay thông tin người đăng.
+CREATE TABLE IF NOT EXISTS ops.geocode_cache (
+    query       TEXT PRIMARY KEY,
+    lat         DOUBLE PRECISION,
+    lon         DOUBLE PRECISION,
+    found       BOOLEAN NOT NULL,
+    fetched_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE OR REPLACE VIEW ops.v_lead_candidates AS
 WITH latest_score AS (
     SELECT DISTINCT ON (s.poster_key)
@@ -63,8 +73,9 @@ WITH latest_score AS (
     FROM dw.fact_owner_score s
     JOIN dw.dim_model m ON m.model_key = s.model_key
     -- Mô hình chính (owner_score, Logistic Regression) quyết định lead. Người đăng chưa được
-    -- mô hình chính chấm (khi chưa huấn luyện xong) thì tạm dùng baseline từ khóa.
-    WHERE m.name IN ('owner_score', 'keyword_baseline')
+    -- mô hình chính chấm (khi chưa huấn luyện xong) thì tạm dùng baseline từ khóa, hoặc
+    -- Gemini (gemini_owner, chỉ chấm người đăng baseline chưa xếp được nhóm).
+    WHERE m.name IN ('owner_score', 'keyword_baseline', 'gemini_owner')
     ORDER BY s.poster_key, (m.name = 'owner_score') DESC, s.scored_at DESC
 )
 SELECT p.poster_key,
