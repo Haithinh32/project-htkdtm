@@ -95,6 +95,17 @@ class CrawlRun:
         self.run_id = None
 
     def __enter__(self):
+        # Lượt trước của cùng nguồn bị ngắt (tắt máy, kill tiến trình) thì vẫn kẹt 'running'.
+        # jobs.alert dừng mốc trước lượt 'running' sớm nhất, nên phải đóng lại để không chặn cảnh báo.
+        self.conn.execute(
+            """
+            UPDATE ops.crawl_run
+            SET status = 'failed', finished_at = now(),
+                error_message = 'Lượt chạy bị ngắt giữa chừng (tiến trình dừng trước khi kết thúc)'
+            WHERE source = %s AND status = 'running'
+            """,
+            (self.source,),
+        )
         self.run_id = self.conn.execute(
             "INSERT INTO ops.crawl_run (source) VALUES (%s) RETURNING run_id", (self.source,)
         ).fetchone()["run_id"]

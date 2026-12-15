@@ -1427,8 +1427,8 @@ Báo cáo tổng kết: docs/ai-final-report.md.
 - [ ] Chạy thử 24 giờ liên tục
 
 ## Phase 8 – Kiểm thử, báo cáo, demo (cả nhóm)
-- [ ] Kiểm thử end-to-end trên máy sạch
-- [ ] Kiểm thử phân quyền 3 vai trò
+- [x] Kiểm thử end-to-end trên máy sạch (Playwright 15/12: 35/40 bước đạt, lỗi còn lại ghi trong `kiem-tra-tich-hop.md`)
+- [x] Kiểm thử phân quyền 3 vai trò (EspoCRM: Quản trị, Trưởng nhóm, Môi giới; Superset: MoiGioi, TruongNhom)
 - [x] Kiểm tra không có SĐT rõ trong `dw` (ETL che số trong tiêu đề và URL; đã kiểm: 0 số rõ)
 - [ ] Cập nhật `danhsachnhom.md` (nhiệm vụ, tỷ lệ đóng góp, email, hướng dẫn chạy)
 - [ ] Báo cáo cuối kỳ
