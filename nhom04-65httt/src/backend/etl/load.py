@@ -21,6 +21,9 @@ from etl.transform import MISSING_PRICE, OUT_OF_HANOI, TRANSFORMERS, ListingReco
 BATCH = 500
 
 
+# dw.fact_listing.geo_source: "nguon" = tọa độ do trang nguồn ghi, "duong" = tra theo tên đường
+GEO_SOURCE = "nguon"
+
 class Loader:
     def __init__(self, conn):
         self.conn = conn
@@ -134,9 +137,11 @@ class Loader:
             """
             INSERT INTO dw.fact_listing (
                 source_key, source_listing_id, poster_key, location_key, property_type_key,
-                posted_date_key, title, url, price_vnd, area_m2, price_per_m2, bedrooms, n_images)
+                posted_date_key, title, url, price_vnd, area_m2, price_per_m2, bedrooms, n_images,
+                lat, lon, geo_source, street)
             VALUES (%(sk)s, %(sid)s, %(poster)s, %(loc)s, %(ptype)s, %(posted)s, %(title)s, %(url)s,
-                    %(price)s, %(area)s, %(ppm2)s, %(bed)s, %(img)s)
+                    %(price)s, %(area)s, %(ppm2)s, %(bed)s, %(img)s,
+                    %(lat)s, %(lon)s, %(geo)s, %(street)s)
             ON CONFLICT (source_key, source_listing_id) DO UPDATE SET
                 poster_key        = COALESCE(EXCLUDED.poster_key, dw.fact_listing.poster_key),
                 location_key      = EXCLUDED.location_key,
@@ -145,7 +150,13 @@ class Loader:
                 title = EXCLUDED.title, url = EXCLUDED.url,
                 price_vnd = EXCLUDED.price_vnd, area_m2 = EXCLUDED.area_m2,
                 price_per_m2 = EXCLUDED.price_per_m2, bedrooms = EXCLUDED.bedrooms,
-                n_images = EXCLUDED.n_images, updated_at = now()
+                n_images = EXCLUDED.n_images,
+                street = EXCLUDED.street,
+                -- tọa độ nguồn thay mới; chưa có thì giữ tọa độ đã tra theo đường (etl/geocode.py)
+                lat = COALESCE(EXCLUDED.lat, dw.fact_listing.lat),
+                lon = COALESCE(EXCLUDED.lon, dw.fact_listing.lon),
+                geo_source = COALESCE(EXCLUDED.geo_source, dw.fact_listing.geo_source),
+                updated_at = now()
             """,
             {
                 "sk": source_key, "sid": rec.source_id,
@@ -156,6 +167,8 @@ class Loader:
                 "title": mask_phone(rec.title) if rec.title else rec.title, "url": mask_phone_url(rec.url),
                 "price": rec.price_vnd, "area": rec.area_m2,
                 "ppm2": rec.price_per_m2, "bed": rec.bedrooms, "img": rec.n_images,
+                "lat": rec.lat, "lon": rec.lon, "geo": GEO_SOURCE if rec.lat is not None else None,
+                "street": rec.street,
             },
         )
         return poster_key

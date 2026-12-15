@@ -28,6 +28,13 @@ CREATE TABLE IF NOT EXISTS dw.fact_listing (
 CREATE INDEX IF NOT EXISTS ix_fact_listing_poster   ON dw.fact_listing (poster_key);
 CREATE INDEX IF NOT EXISTS ix_fact_listing_location ON dw.fact_listing (location_key);
 CREATE INDEX IF NOT EXISTS ix_fact_listing_posted   ON dw.fact_listing (posted_date_key);
+-- Tọa độ từng tin cho bản đồ nhiệt (trống thì dùng tâm phường của dim_location).
+-- geo_source: 'nguon' = trang nguồn ghi (Chợ Tốt), 'duong' = tra theo tên đường (etl/geocode.py).
+-- street: tên đường không kèm số nhà. Thêm bằng ALTER để kho đã tạo trước vẫn chạy lại được.
+ALTER TABLE dw.fact_listing ADD COLUMN IF NOT EXISTS lat        DOUBLE PRECISION;
+ALTER TABLE dw.fact_listing ADD COLUMN IF NOT EXISTS lon        DOUBLE PRECISION;
+ALTER TABLE dw.fact_listing ADD COLUMN IF NOT EXISTS geo_source TEXT;
+ALTER TABLE dw.fact_listing ADD COLUMN IF NOT EXISTS street     TEXT;
 
 -- Grain: 1 dòng = 1 người đăng × 1 lần chấm × 1 mô hình
 CREATE TABLE IF NOT EXISTS dw.fact_owner_score (

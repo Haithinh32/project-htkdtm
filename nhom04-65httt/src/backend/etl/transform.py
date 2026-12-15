@@ -21,6 +21,32 @@ OUT_OF_HANOI = "out_of_hanoi"
 
 UNKNOWN_WARD = "Chưa xác định"
 
+# Khung Hà Nội để giữ tọa độ nguồn (Chợ Tốt có tin ghi tọa độ sai tỉnh)
+HANOI_LAT = (20.53, 21.39)
+HANOI_LON = (105.28, 106.03)
+# Tên đường/phố trong địa chỉ Phongtro123 (bỏ số nhà, ngõ, ngách) để tra tọa độ theo đường
+STREET_RE = re.compile(r"\b((?:Đường|Phố)\s+[^,0-9]+?)\s*(?:,|$)", re.IGNORECASE)
+
+
+def hanoi_point(lat, lon) -> tuple[float, float] | None:
+    """(lat, lon) nếu là số và nằm trong khung Hà Nội, ngược lại None."""
+    try:
+        la, lo = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return None
+    if HANOI_LAT[0] <= la <= HANOI_LAT[1] and HANOI_LON[0] <= lo <= HANOI_LON[1]:
+        return round(la, 6), round(lo, 6)
+    return None
+
+
+def street_name(address: str | None) -> str | None:
+    """'12A Ngõ 34 Đường Khương Trung, Phường ...' -> 'Đường Khương Trung' (không lấy số nhà)."""
+    m = STREET_RE.search(address or "")
+    if not m:
+        return None
+    name = re.sub(r"\s+", " ", m.group(1)).strip()
+    return name if len(name.split()) >= 2 else None
+
 
 def _hanoi_location(address, ward_hint=None, district_hint=None) -> Location | None:
     """Tin ở Hà Nội: chuẩn hóa phường; không ra phường nhưng biết quận cũ thì để 'Chưa xác định'."""
@@ -54,6 +80,9 @@ class ListingRecord:
     property_type_key: int | None = None
     posted_at: datetime | None = None
     location: Location | None = None
+    lat: float | None = None             # tọa độ của tin (Chợ Tốt ghi sẵn); trống thì dùng tâm phường
+    lon: float | None = None
+    street: str | None = None            # tên đường (không số nhà), để tra tọa độ khi nguồn không có
     phones: list[str] = field(default_factory=list)   # E.164, CHỈ dùng để băm/mã hóa
     poster: PosterInfo = field(default_factory=PosterInfo)
     reject_reason: str | None = None
@@ -110,6 +139,7 @@ def from_phongtro123(source_id: str, versions: list[dict]) -> ListingRecord:
     in_hanoi = is_hanoi(address, jsonld.get("addressLocality"))
     if in_hanoi:
         rec.location = _hanoi_location(address, district_hint=district_from_text(*breadcrumb))
+        rec.street = street_name(address)
 
     phones = [normalize_phone(jsonld.get("telephone"))] + extract_phones(rec.description)
     rec.phones = list(dict.fromkeys(p for p in phones if p))
@@ -139,6 +169,9 @@ def from_chotot(source_id: str, versions: list[dict]) -> ListingRecord:
         rec.location = _hanoi_location(
             p.get("street_name"), ward_hint=p.get("ward_name"), district_hint=p.get("area_name")
         )
+        point = hanoi_point(p.get("latitude"), p.get("longitude"))
+        if point:
+            rec.lat, rec.lon = point
     # Chợ Tốt che SĐT; chỉ lấy số chủ nhà tự ghi trong mô tả
     rec.phones = extract_phones(rec.description)
     rec.poster = PosterInfo(

@@ -10,7 +10,7 @@ Bảo vệ dữ liệu cá nhân (file này CÔNG KHAI):
 - Bỏ tên người đăng (dim_poster.display_name = NULL).
 - Che SĐT trong tiêu đề tin và trong đường dẫn (slug Phongtro123 hay chứa SĐT).
 - Kiểm tra lại: còn chuỗi giống SĐT trong trường văn bản thì hủy file, báo lỗi.
-- Không xuất raw.* và ops.contact. Ai cần dữ liệu thô thì tự chạy crawler.
+- Không xuất raw.* và ops.contact (ops.geocode_cache chỉ có tên đường + phường thì xuất). Ai cần dữ liệu thô thì tự chạy crawler.
 """
 import gzip
 import json
@@ -36,6 +36,8 @@ TABLES = [
     ("dw.fact_listing", "listing_key"),
     ("dw.fact_owner_score", "score_id"),
     ("dw.fact_lead_activity", "activity_id"),
+    # Cache tọa độ theo tên đường (không có dữ liệu cá nhân): máy khác khỏi tra lại Nominatim
+    ("ops.geocode_cache", "query"),
 ]
 SERIALS = [
     ("dw.dim_location", "location_key"), ("dw.dim_model", "model_key"),
@@ -44,7 +46,8 @@ SERIALS = [
     ("dw.fact_lead_activity", "activity_id"),
 ]
 # Trường văn bản tự do có thể chứa SĐT/tên
-TEXT_FIELDS = {"dw.dim_poster": ("display_name",), "dw.fact_listing": ("title", "url")}
+TEXT_FIELDS = {"dw.dim_poster": ("display_name",), "dw.fact_listing": ("title", "url", "street"),
+               "ops.geocode_cache": ("query",)}
 
 
 def scrub(table: str, row: dict) -> dict:
