@@ -1,0 +1,11 @@
+# Context la src/: chi lay backend + frontend, KHONG lay du lieu that (database/data) va moi truong ao
+database
+ai
+superset
+**/.env
+**/.venv
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+frontend/dist
+backend/tests

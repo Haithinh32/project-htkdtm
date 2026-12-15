@@ -1,0 +1,22 @@
+body { margin: 0; background: #f4f6f5; }
+.app-logo { color: #fff; font-weight: 700; font-size: 16px; padding: 18px 20px; letter-spacing: .3px; }
+.app-logo small { display: block; font-weight: 400; font-size: 12px; opacity: .7; }
+.page-title { margin: 0 0 4px !important; }
+.page-sub { color: #667; margin-bottom: 20px; }
+.log-box {
+  background: #101614; color: #d7e4df; font: 12px/1.55 Consolas, 'Cascadia Mono', monospace;
+  padding: 12px 14px; border-radius: 8px; max-height: 60vh; overflow: auto; white-space: pre-wrap;
+  word-break: break-word; margin: 0;
+}
+.login-wrap { min-height: 100vh; display: grid; place-items: center;
+  background: linear-gradient(135deg, #e3efe9 0%, #f4f6f5 60%); }
+.danger-zone { border-color: #ffccc7 !important; }
+.embed-wrap { position: relative; height: calc(100vh - 64px); background: #fff; }
+.embed-column { display: flex; flex-direction: column; }
+.embed-frame { width: 100%; height: 100%; border: 0; display: block; }
+.embed-spin { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); }
+.embed-pad { padding: 24px; }
+.bi-toolbar { padding: 10px 16px; border-bottom: 1px solid #eef0ef; overflow-x: auto; }
+.bi-mount { flex: 1; min-height: 0; }
+.bi-mount iframe { width: 100%; height: 100%; border: 0; display: block; }
+.ai-result { background: #f7faf9; border-radius: 8px; padding: 12px 16px; }

@@ -36,10 +36,17 @@ Thịnh cung cấp dữ liệu lỗi trong `ops.crawl_run` và `ops.quality_log`
 - `src/backend/scheduler.py`, `src/backend/jobs/retention.py` (Thịnh)
 - `src/backend/jobs/alert.py` (Lộc)
 - Service scheduler trong Docker Compose
+- Website hệ thống (Thịnh): `src/backend/admin` (FastAPI) + `src/frontend` (React), service `admin`, <http://localhost:8090>:
+  một địa chỉ, đăng nhập một lần, CRM (EspoCRM ở `/crm`), 4 dashboard (Superset nhúng bằng guest token), AI và vận hành.
+  Bộ chạy job dùng chung `src/backend/jobs/runner.py`, lịch sử chạy `ops.job_run` (`src/database/08_admin.sql`)
 
 ## Cách chạy (đã làm)
 
-Chạy trong thư mục `src/backend`:
+Cách chính: cổng quản trị <http://localhost:8090> → trang **Lịch chạy tự động** (bật / tắt, mặc định TẮT),
+trang **Vận hành** (chạy ngay từng job, xem log), trang **Bảo vệ dữ liệu** (yêu cầu xóa, xóa toàn bộ).
+Hướng dẫn: [src/frontend/README.md](../../src/frontend/README.md).
+
+Dòng lệnh tương đương, chạy trong thư mục `src/backend`:
 
 ```bash
 python scheduler.py --list            # xem 5 job và giờ chạy kế tiếp
@@ -56,13 +63,15 @@ Giờ chạy đổi trong `.env` (các biến `SCHEDULE_*`).
 
 | Job | Mặc định | Các bước |
 |---|---|---|
-| `pipeline` | 6h, 12h, 18h | `crawler.run_all --etl` → `crm push-leads` → `jobs.alert` |
+| `pipeline` | 6h, 12h, 18h | `crawler.run_all` → `etl.load` → `crm push-leads` → `jobs.alert` |
 | `alert` | 15 phút/lần | `jobs.alert` |
 | `sync` | 23:30 hằng ngày | `crm sync` |
 | `retention` | 02:00 hằng đêm | `jobs.retention run` |
 | `recommend` | 07:00 thứ Hai | `recommend` |
 
-- Mỗi bước là một tiến trình con; các job chạy lần lượt, không chồng nhau.
+- Mỗi bước là một tiến trình con; cả hệ thống chỉ một job chạy tại một thời điểm (khóa advisory PostgreSQL,
+  dùng chung giữa cổng quản trị và service scheduler); job đến giờ mà đang bận thì bỏ lượt đó.
+- Mỗi lần chạy ghi vào `ops.job_run` (output đã che mật khẩu, API key).
 - Bước nào lỗi (gồm ETL lỗi) thì dừng job và gửi email cho `ALERT_EMAIL_TO`.
 - Yêu cầu xóa: xóa lead trong EspoCRM, bản mã hóa SĐT, tên người đăng trong `dw`, dữ liệu thô của
   người đó. Vẫn giữ `phone_hash` + mốc yêu cầu để lần thu thập sau không tạo lại lead, ETL không ghi lại tên.

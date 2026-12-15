@@ -11,16 +11,28 @@ Tiến độ: [docs/tien-do.md](docs/tien-do.md) · Sơ đồ kho: [docs/star-sc
 ```powershell
 Copy-Item .env.example .env        # sửa mật khẩu, khóa, SUPERSET_SECRET_KEY
 docker compose up -d --build
-docker compose ps                  # chờ các dịch vụ ở trạng thái healthy/running
 ```
+
+Sau đó cả hệ thống nằm trong **một website** <http://localhost:8090>, không cần dòng lệnh và không phải
+mở từng địa chỉ riêng:
+
+1. Đăng nhập bằng `ESPOCRM_ADMIN_USERNAME` / `ESPOCRM_ADMIN_PASSWORD` trong `.env`.
+2. Vào **Vận hành → Khởi tạo hệ thống → Chạy** (chỉ lần đầu, khoảng vài phút): rebuild EspoCRM, tạo
+   team / role / tài khoản demo, 4 dashboard Superset, nạp dữ liệu, chạy ETL + AI, tạo lead, đồng bộ lead về kho.
+3. Từ đó mọi người (quản trị, trưởng nhóm, môi giới) đăng nhập **một lần** bằng tài khoản EspoCRM và dùng ngay
+   trong trang: **Quản lý lead** (EspoCRM nằm trong cổng, đã đăng nhập sẵn), **Báo cáo** (4 dashboard Superset
+   theo vai trò, không cần tài khoản Superset), **Phân tích AI** (bóc tách tin, chấm Owner Score) và các trang
+   quản trị. Chi tiết: [src/frontend/README.md](src/frontend/README.md).
 
 | Dịch vụ | Địa chỉ | Tài khoản |
 |---|---|---|
+| **Website hệ thống** | <http://localhost:8090> | tài khoản EspoCRM (demo tạo ở bước 2) |
+| EspoCRM (gốc, khi cần sửa sâu) | <http://localhost:8080> | như trên; trong website là <http://localhost:8090/crm/> |
+| Superset (gốc, khi cần sửa chart) | <http://localhost:8088> | `SUPERSET_ADMIN_USERNAME` / `SUPERSET_ADMIN_PASSWORD` |
+| API AI | <http://localhost:8001/docs> | |
 | PostgreSQL (kho) | `localhost:5432` | `POSTGRES_USER` / `POSTGRES_PASSWORD` |
-| EspoCRM | <http://localhost:8080> | `ESPOCRM_ADMIN_USERNAME` / `ESPOCRM_ADMIN_PASSWORD` |
-| Superset | <http://localhost:8088> | `SUPERSET_ADMIN_USERNAME` / `SUPERSET_ADMIN_PASSWORD` |
 
-Lần đầu EspoCRM mất 1–2 phút để cài đặt; Superset mất khoảng 1 phút để khởi tạo.
+Lần đầu EspoCRM mất 1–2 phút để cài đặt; Superset mất khoảng 1 phút để khởi tạo (job Khởi tạo tự đợi).
 
 ### Kiểm tra kho dữ liệu
 
@@ -47,7 +59,7 @@ Lần `docker compose up` đầu tiên tự nạp `src/database/06_dw_snapshot.s
 từ dữ liệu thật (~9.600 tin Phongtro123 + Chợ Tốt), **đã ẩn danh** (không SĐT, không tên người đăng).
 Đủ để làm dashboard (phase 6), thử SQL OLAP, huấn luyện/thử Owner Score trên đặc trưng hành vi.
 
-Không có dữ liệu thô (`raw.*`) và SĐT mã hóa (`ops.contact`). Ai cần thì tự thu thập:
+Không có dữ liệu thô (`raw.*`) và SĐT mã hóa (`ops.contact`). Ai cần thì tự thu thập: bấm **Vận hành → Thu thập tin mới** rồi **Chạy ETL** trên cổng quản trị, hoặc chạy tay:
 
 ```powershell
 cd src/backend
@@ -62,13 +74,11 @@ Người giữ dữ liệu thô cập nhật file chia sẻ bằng `python -m et
 ## Chạy tự động (phase 7)
 
 Lịch chạy bằng APScheduler, chi tiết trong [docs/phases/phase-7-tu-dong-hoa-va-bao-ve-du-lieu.md](docs/phases/phase-7-tu-dong-hoa-va-bao-ve-du-lieu.md).
-Chỉ bật sau khi hỏi giảng viên:
+Bật / tắt trên cổng quản trị, trang **Lịch chạy tự động** (mặc định TẮT; chỉ bật sau khi hỏi giảng viên).
 
-```bash
-docker compose --profile scheduler up -d --build
-```
-
-Chạy tay một job: `cd src/backend` rồi `python scheduler.py --once pipeline` (hoặc `alert`, `sync`, `retention`, `recommend`).
+Không dùng cổng quản trị thì có thể chạy service scheduler riêng (không bật cùng lúc với lịch trên cổng):
+`docker compose --profile scheduler up -d --build`, hoặc chạy tay một job: `cd src/backend` rồi
+`python scheduler.py --once pipeline` (hoặc `alert`, `sync`, `retention`, `recommend`).
 
 ## Lưu ý
 - Các file trong `src/database/` chỉ chạy khi volume còn trống. Máy đã có dữ liệu thì chạy tay file SQL

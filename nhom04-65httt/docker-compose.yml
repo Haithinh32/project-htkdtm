@@ -54,7 +54,8 @@ services:
       ESPOCRM_DATABASE_PASSWORD: ${ESPOCRM_DB_PASSWORD}
       ESPOCRM_ADMIN_USERNAME: ${ESPOCRM_ADMIN_USERNAME}
       ESPOCRM_ADMIN_PASSWORD: ${ESPOCRM_ADMIN_PASSWORD}
-      ESPOCRM_SITE_URL: http://localhost:${ESPOCRM_PORT:-8080}
+      # CRM dùng bên trong cổng http://localhost:8090/crm (link trong email mở đúng chỗ đó)
+      ESPOCRM_SITE_URL: http://localhost:${ADMIN_PORT:-8090}/crm
       ESPOCRM_CONFIG_TIME_ZONE: Asia/Ho_Chi_Minh
       ESPOCRM_CONFIG_LANGUAGE: vi_VN
     ports:
@@ -139,11 +140,66 @@ services:
       ESPO_URL: http://espocrm
       SUPERSET_URL: http://superset:8088
     volumes:
-      - ./src/database/data:/app/src/database/data
+      # Bản lưu dữ liệu thô (data/) và file SQL (08_admin.sql tạo bảng ops.job_run)
+      - ./src/database:/app/src/database
+
+  # Website tích hợp (Thịnh): một địa chỉ http://localhost:8090 cho cả hệ thống.
+  # Đăng nhập một lần bằng tài khoản EspoCRM; CRM (EspoCRM ở /crm), 4 dashboard Superset và AI
+  # nằm ngay trong trang, không mở link riêng. Quản trị viên vào Vận hành -> "Khởi tạo hệ thống"
+  # ở lần chạy đầu; lịch chạy tự động bật/tắt trên giao diện.
+  admin:
+    build:
+      context: ./src
+      dockerfile: frontend/Dockerfile
+    image: htkdtm-admin:local
+    container_name: htkdtm-admin
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      ADMIN_HOST: 0.0.0.0
+      ADMIN_PORT: "8090"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      AI_API_URL: http://api:8000
+      ESPO_URL: http://espocrm
+      SUPERSET_URL: http://superset:8088
+      ESPOCRM_SITE_URL: http://localhost:${ADMIN_PORT:-8090}/crm
+      # Địa chỉ EspoCRM cũ (để sửa link chuyển hướng về /crm) và địa chỉ Superset trình duyệt
+      # tải khung dashboard nhúng (người dùng không cần mở trực tiếp)
+      ESPOCRM_PUBLIC_URL: http://localhost:${ESPOCRM_PORT:-8080}
+      SUPERSET_PUBLIC_URL: http://localhost:${SUPERSET_PORT:-8088}
+    ports:
+      - "127.0.0.1:${ADMIN_PORT:-8090}:8090"
+    volumes:
+      - ./src/database:/app/src/database
+
+  # Công cụ gán nhãn Owner Score (Phase 4) - chỉ bật khi gán nhãn:
+  #   docker compose --profile labeling up -d label-studio
+  # Dữ liệu nhãn nằm trong volume riêng, không đi vào repo / GitHub.
+  label-studio:
+    profiles: ["labeling"]
+    image: heartexlabs/label-studio:1.23.2
+    container_name: htkdtm-label-studio
+    restart: unless-stopped
+    environment:
+      TZ: Asia/Ho_Chi_Minh
+      LABEL_STUDIO_USERNAME: ${LABEL_STUDIO_USERNAME:-admin@nhom04.local}
+      LABEL_STUDIO_PASSWORD: ${LABEL_STUDIO_PASSWORD:-}
+      LABEL_STUDIO_USER_TOKEN: ${LABEL_STUDIO_TOKEN:-}
+      LABEL_STUDIO_DISABLE_SIGNUP_WITHOUT_LINK: "true"
+    ports:
+      - "127.0.0.1:${LABEL_STUDIO_PORT:-8091}:8080"
+    volumes:
+      - label_studio_data:/label-studio/data
 
 
 volumes:
   pgdata:
+  label_studio_data:
   espocrm_db:
   espocrm_data:
   superset_home:

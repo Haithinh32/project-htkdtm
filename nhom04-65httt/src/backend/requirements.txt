@@ -18,3 +18,7 @@ APScheduler==3.10.4
 
 # Kiem thu
 pytest==8.3.4
+
+# Cong quan tri (src/backend/admin + src/frontend)
+fastapi==0.115.12
+uvicorn==0.34.0
