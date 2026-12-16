@@ -48,6 +48,12 @@ def client(monkeypatch):
         raising=False
     )
 
+    # Container api co GEMINI_API_KEY that: test khong duoc phu thuoc moi truong
+    monkeypatch.delenv(
+        "GEMINI_API_KEY",
+        raising=False
+    )
+
     application = main.create_app()
 
     with TestClient(application) as test_client:

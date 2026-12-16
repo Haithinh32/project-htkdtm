@@ -2,3 +2,6 @@
 data/
 # Bản lưu raw thật dùng khi mất mạng (có SĐT, tên người đăng) – không commit, xóa sau đồ án
 src/database/data/
+
+# Mô hình Owner Score huấn luyện (joblib) - chia sẻ riêng, không commit
+src/ai/models/

@@ -109,9 +109,13 @@ services:
 
     volumes:
       - type: bind
+        # Trống AI_OWNER_MODEL_HOST: mount thư mục rỗng ./src/ai/models (gitignore), API chạy baseline.
+        # create_host_path: Docker Engine trên Linux báo lỗi nếu thư mục nguồn chưa có.
         source: ${AI_OWNER_MODEL_HOST:-./src/ai/models}
         target: /models/owner
         read_only: true
+        bind:
+          create_host_path: true
 
     ports:
       - "127.0.0.1:${AI_API_PORT:-8001}:8000"
