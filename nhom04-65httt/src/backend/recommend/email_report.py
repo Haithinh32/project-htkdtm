@@ -17,7 +17,9 @@ log = logging.getLogger(__name__)
 
 
 def lead_link(settings: Settings, lead_id: str) -> str:
-    return mailer.link(f"{settings.espo_url}/#Lead/view/{lead_id}", "Mở lead")
+    # địa chỉ trình duyệt mở được (không phải tên service Docker http://espocrm)
+    base = settings.espo_public_url or settings.espo_url
+    return mailer.link(f"{base}/#Lead/view/{lead_id}", "Mở lead")
 
 
 def section_call_first(settings: Settings, rows: list[dict], title: str) -> str:
@@ -66,7 +68,8 @@ def section_conversion(rows: list[dict]) -> str:
 
 
 def footer(settings: Settings) -> str:
-    return f"Dashboard: {mailer.link(settings.superset_url, settings.superset_url)}"
+    url = settings.report_url or settings.superset_public_url or settings.superset_url
+    return f"Dashboard: {mailer.link(url, url)}"
 
 
 def render_broker(settings: Settings, broker_name: str, data: dict) -> str:
@@ -88,9 +91,20 @@ def render_leader(settings: Settings, reco) -> str:
     ], footer(settings))
 
 
+def _send(settings: Settings, to: list[str], subject: str, body: str, failed: list[str]) -> int:
+    """Lỗi SMTP với một người nhận không làm mất email của những người còn lại."""
+    try:
+        return int(mailer.send(settings, to, subject, body))
+    except Exception as exc:
+        log.error("Gửi email '%s' tới %s lỗi: %s", subject, to, exc)
+        failed.extend(to)
+        return 0
+
+
 def send_all(settings: Settings, espo: EspoClient, reco) -> int:
     week = reco.ref_date.strftime("%d/%m/%Y")
     sent = 0
+    failed: list[str] = []
     for uid in sorted(reco.broker_ids()):
         try:
             user = espo.get(f"User/{uid}")
@@ -99,9 +113,15 @@ def send_all(settings: Settings, espo: EspoClient, reco) -> int:
             continue
         if user.get("emailAddress"):
             name = user.get("name") or user.get("userName") or uid
-            sent += mailer.send(settings, [user["emailAddress"]], f"[HTKDTM] Khuyến nghị tuần {week}",
-                                render_broker(settings, name, reco.for_broker(uid)))
+            sent += _send(settings, [user["emailAddress"]], f"[HTKDTM] Khuyến nghị tuần {week}",
+                          render_broker(settings, name, reco.for_broker(uid)), failed)
+        else:
+            log.warning("Môi giới %s chưa có email trong EspoCRM, bỏ qua", uid)
     if settings.leader_email_to:
-        sent += mailer.send(settings, settings.leader_email_to, f"[HTKDTM] Tổng hợp tuần {week}",
-                            render_leader(settings, reco))
+        sent += _send(settings, settings.leader_email_to, f"[HTKDTM] Tổng hợp tuần {week}",
+                      render_leader(settings, reco), failed)
+    else:
+        log.warning("Chưa đặt LEADER_EMAIL_TO trong .env: không gửi email tổng hợp cho trưởng nhóm")
+    if failed:                            # báo lỗi để job bị đánh dấu thất bại và quản trị nhận cảnh báo
+        raise RuntimeError(f"Gửi email lỗi cho {len(failed)} người nhận (đã gửi được {sent})")
     return sent

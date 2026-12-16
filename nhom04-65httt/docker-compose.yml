@@ -143,6 +143,9 @@ services:
       AI_API_URL: http://api:8000
       ESPO_URL: http://espocrm
       SUPERSET_URL: http://superset:8088
+      # Địa chỉ trình duyệt mở được, dùng cho link trong email khuyến nghị (ESPO_URL ở trên là tên service nội bộ)
+      ESPOCRM_SITE_URL: http://localhost:${ADMIN_PORT:-8090}/crm
+      SUPERSET_PUBLIC_URL: http://localhost:${SUPERSET_PORT:-8088}
     volumes:
       # Bản lưu dữ liệu thô (data/) và file SQL (08_admin.sql tạo bảng ops.job_run)
       - ./src/database:/app/src/database
