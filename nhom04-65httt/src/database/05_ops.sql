@@ -89,10 +89,11 @@ WITH latest_score AS (
            s.poster_key, s.owner_score, s.predicted_group, s.reasons, s.scored_at
     FROM dw.fact_owner_score s
     JOIN dw.dim_model m ON m.model_key = s.model_key
-    -- Mô hình chính (owner_score, Logistic Regression) quyết định lead. Người đăng chưa được
-    -- mô hình chính chấm (khi chưa huấn luyện xong) thì tạm dùng baseline từ khóa, hoặc
-    -- Gemini (gemini_owner, chỉ chấm người đăng baseline chưa xếp được nhóm).
-    WHERE m.name IN ('owner_score', 'keyword_baseline', 'gemini_owner')
+    -- Chỉ AI quyết định lead (src/backend/etl/owner_decision.py): Logistic Regression
+    -- (owner_score) trước, chưa có thì Gemini (gemini_owner, đọc tiêu đề + hành vi đăng).
+    -- Baseline từ khóa KHÔNG quyết định lead: nó chỉ dò chữ "chính chủ", không xét hành vi,
+    -- nên môi giới ghi "chính chủ" bị xếp nhầm. Người đăng chỉ có điểm baseline phải chờ Gemini.
+    WHERE m.name IN ('owner_score', 'gemini_owner')
     ORDER BY s.poster_key, (m.name = 'owner_score') DESC, s.scored_at DESC
 )
 SELECT p.poster_key,
@@ -113,4 +114,8 @@ WHERE ls.predicted_group = 'chinh_chu'
   AND c.delete_requested_at IS NULL
   -- Khi bổ sung trang chi tiết, tin có thể chuyển từ danh tính tạm sang tài khoản thật.
   -- Không dùng điểm của danh tính cũ để đại diện cụm nếu nó không còn tin nào.
-  AND EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = p.poster_key);
+  AND EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = p.poster_key)
+  -- Chặn theo hành vi: SĐT/tài khoản đăng từ 10 tin hoặc ở từ 4 phường là dấu hiệu môi giới,
+  -- không thành lead chính chủ dù mô hình nào xếp (ngưỡng ở etl/owner_decision.py).
+  AND p.n_listings < 10
+  AND p.n_locations < 4;

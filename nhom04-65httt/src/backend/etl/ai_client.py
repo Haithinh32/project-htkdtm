@@ -11,6 +11,7 @@ import httpx
 
 from config import settings
 from etl.normalize import parse_area, parse_price
+from etl.owner_decision import refresh_poster_group
 from etl.phone import mask_phone
 from etl.transform import ListingRecord
 
@@ -100,10 +101,12 @@ class AIClient:
 
     # ------------------------------------------------------------ /score
     def score_posters(self, conn, poster_keys: list[int]) -> int:
-        """Chấm Owner Score cho các người đăng; ghi fact_owner_score + dim_poster.poster_group."""
+        """Chấm Owner Score cho các người đăng; ghi fact_owner_score, rồi cập nhật dim_poster.poster_group
+        theo etl/owner_decision.py (baseline không đè kết quả Gemini / Logistic Regression)."""
         if not self.enabled or not poster_keys:
             return 0
         n = 0
+        scored: list[int] = []
         for row in conn.execute(
             """
             SELECT p.poster_key, s.code AS source, p.n_listings, p.n_locations, p.n_property_types,
@@ -162,9 +165,8 @@ class AIClient:
                 (row["poster_key"], model_key, max(0, min(100, float(out["owner_score"]))),
                  out["predicted_group"], json.dumps(out.get("reasons", []), ensure_ascii=False)),
             )
-            conn.execute(
-                "UPDATE dw.dim_poster SET poster_group = %s WHERE poster_key = %s",
-                (out["predicted_group"], row["poster_key"]),
-            )
+            scored.append(row["poster_key"])
             n += 1
+        # Nhóm người đăng theo mô hình có quyền cao nhất: baseline chấm sau không đè Gemini / LR
+        refresh_poster_group(conn, scored)
         return n

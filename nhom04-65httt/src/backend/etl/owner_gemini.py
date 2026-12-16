@@ -1,7 +1,10 @@
-"""Gemini phân loại người đăng mà baseline từ khóa chưa xếp được nhóm.
+"""Gemini phân loại người đăng (chính chủ / môi giới / pass phòng / vận hành mini).
 
-Baseline (API AI, phase 4) chỉ xếp nhóm khi tiêu đề có từ khóa rõ; phần lớn người đăng
-không có nên ở "chua_xac_dinh". Bước này gửi Gemini theo lô:
+Gemini là bộ quyết định khi chưa triển khai Logistic Regression (xem etl/owner_decision.py).
+Hỏi MỌI người đăng còn tin mà chưa có kết quả Gemini hay Logistic Regression, kể cả người baseline
+từ khóa đã xếp: baseline chỉ dò chữ "chính chủ", không xét hành vi, nên môi giới ghi "chính chủ"
+vẫn bị xếp là chính chủ. Người baseline xếp chính chủ được hỏi trước (họ sắp thành lead).
+Gửi Gemini theo lô:
 - chỉ đặc trưng hành vi (số tin, số khu vực, số loại hình, số tin đang hiển thị, tin công ty)
   và tối đa 5 tiêu đề đã che SĐT; KHÔNG gửi tên, SĐT, mã băm, đường dẫn.
 - id trong lô là số thứ tự 0..n-1, không phải poster_key.
@@ -26,6 +29,7 @@ import db
 from config import settings
 from etl.load import Loader
 from etl.normalize import VN_TZ
+from etl.owner_decision import LEAD_DECIDERS, refresh_all, refresh_poster_group
 from etl.phone import mask_phone
 
 log = logging.getLogger(__name__)
@@ -93,12 +97,12 @@ SELECT p.poster_key, s.code AS source, p.n_listings, p.n_locations, p.n_property
             ORDER BY f.updated_at DESC LIMIT %(k)s) x) AS titles
 FROM dw.dim_poster p
 JOIN dw.dim_source s ON s.source_key = p.source_key
-WHERE p.poster_group = %(unknown)s
-  AND EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = p.poster_key)
+WHERE EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = p.poster_key)
+  -- đã có Gemini hoặc Logistic Regression (quyền cao hơn) thì không hỏi lại
   AND NOT EXISTS (SELECT 1 FROM dw.fact_owner_score fs
                   JOIN dw.dim_model m ON m.model_key = fs.model_key
-                  WHERE fs.poster_key = p.poster_key AND m.name = %(model)s)
-ORDER BY p.n_listings DESC, p.poster_key
+                  WHERE fs.poster_key = p.poster_key AND m.name = ANY(%(deciders)s))
+ORDER BY (p.poster_group = 'chinh_chu') DESC, p.n_listings DESC, p.poster_key
 LIMIT %(limit)s
 """
 
@@ -223,22 +227,25 @@ def _save(conn, model_key: int, row: dict, res: dict) -> str:
         """,
         (row["poster_key"], model_key, res["owner_score"], group, json.dumps(reasons, ensure_ascii=False)),
     )
-    if group != UNKNOWN:
-        conn.execute("UPDATE dw.dim_poster SET poster_group = %s WHERE poster_key = %s",
-                     (group, row["poster_key"]))
+    # Gemini "chua_ro" cũng là kết quả của bộ quyết định: người đăng về chua_xac_dinh, không giữ
+    # nhãn baseline (không đủ căn cứ thì không coi là chính chủ)
+    refresh_poster_group(conn, [row["poster_key"]])
     return group
 
 
 def run(limit: int | None = None, batch: int = DEFAULT_BATCH, client: GeminiClient | None = None) -> dict:
     client = client or GeminiClient()
-    stats = {"asked": 0, "classified": 0, "unclear": 0, "skipped": 0, "calls": 0, "stopped": None}
+    stats = {"asked": 0, "classified": 0, "unclear": 0, "skipped": 0, "calls": 0, "regrouped": 0,
+             "stopped": None}
     if not client.enabled:
         stats["stopped"] = "GEMINI_API_KEY trống, bỏ qua"
         return stats
     with db.connect() as conn:
         # Bảo đảm có ngày hôm nay trong dim_time (FK của scored_date_key)
         Loader(conn).date_key(datetime.now(VN_TZ).date())
-        rows = conn.execute(CANDIDATE_SQL, {"k": MAX_TITLES, "unknown": UNKNOWN, "model": GEMINI_MODEL_NAME,
+        # Nhóm người đăng theo mô hình quyền cao nhất (sửa dữ liệu cũ: baseline từng đè kết quả Gemini)
+        stats["regrouped"] = refresh_all(conn)
+        rows = conn.execute(CANDIDATE_SQL, {"k": MAX_TITLES, "deciders": list(LEAD_DECIDERS),
                                             "limit": limit}).fetchall()
         model_keys: dict[str, int] = {}
         conn.commit()
@@ -275,7 +282,7 @@ def run(limit: int | None = None, batch: int = DEFAULT_BATCH, client: GeminiClie
 if __name__ == "__main__":
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    ap = argparse.ArgumentParser(description="Gemini phân loại người đăng chưa xác định")
+    ap = argparse.ArgumentParser(description="Gemini phân loại người đăng chưa có kết quả AI")
     ap.add_argument("--limit", type=int, default=None, help="tối đa N người đăng (mặc định: tất cả)")
     ap.add_argument("--batch", type=int, default=DEFAULT_BATCH)
     args = ap.parse_args()

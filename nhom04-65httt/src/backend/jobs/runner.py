@@ -33,6 +33,9 @@ log = logging.getLogger("jobs.runner")
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 DATA_MANIFEST = ROOT_DIR / "src" / "database" / "data" / "manifest.json"
 ADMIN_SQL = ROOT_DIR / "src" / "database" / "08_admin.sql"
+# View lead (ops.v_lead_candidates) và bảng ops.*: file chạy lại được, áp lại khi khởi động để kho
+# đã tạo từ trước cũng nhận thay đổi (initdb chỉ chạy file SQL một lần khi tạo volume)
+OPS_SQL = ROOT_DIR / "src" / "database" / "05_ops.sql"
 STEP_TIMEOUT = int(os.getenv("SCHEDULE_STEP_TIMEOUT", str(6 * 3600)))   # giây
 LOCK_KEY = 4_065_004             # khóa advisory chung cho mọi job
 OUTPUT_LINES = 400               # số dòng output cuối giữ trong ops.job_run
@@ -114,7 +117,7 @@ ETL_STEP = Step("ETL: làm sạch, chuẩn hóa, gộp chủ nhà, AI chấm Own
 # Hai bước gọi dịch vụ ngoài có giới hạn mỗi lượt để job không kéo dài; phần còn lại lượt sau làm tiếp
 GEO_STEP = Step("Tra tọa độ theo tên đường cho bản đồ nhiệt (OpenStreetMap, tối đa 300 đường/lượt)",
                 ("etl.geocode", "--limit", "300"))
-GEMINI_STEP = Step("Gemini phân loại người đăng baseline chưa xếp được (tối đa 600/lượt; "
+GEMINI_STEP = Step("Gemini phân loại người đăng chưa có kết quả AI (tối đa 600/lượt; "
                    "trống GEMINI_API_KEY thì bỏ qua)",
                    ("etl.owner_gemini", "--limit", "600"))
 EXTRACT_LLM_STEP = Step("Gemini bóc tách trường còn thiếu sau regex + underthesea (tầng 3, tối đa 400 tin/lượt; "
@@ -145,7 +148,7 @@ JOB_SPECS: dict[JobName, JobSpec] = {spec.name: spec for spec in (
             "Nạp src/database/data (dữ liệu thật, chỉ có trên máy được chia sẻ riêng) vào raw.*.",
             JobGroup.DATA, (Step("Nạp bản lưu", ("crawler.snapshot", "import"), DATA_MANIFEST),)),
     JobSpec(JobName.ETL, "Chạy ETL", "Xử lý dữ liệu thô mới vào kho dw, gọi API AI bóc tách và chấm điểm, "
-            "Gemini phân loại người đăng còn chưa xác định và bóc tách trường còn thiếu.",
+            "Gemini phân loại người đăng chưa có kết quả AI và bóc tách trường còn thiếu.",
             JobGroup.DATA, (ETL_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP)),
     JobSpec(JobName.EXPORT_DW, "Xuất bản kho ẩn danh",
             "Ghi src/database/06_dw_snapshot.sql.gz (không SĐT, không tên) để chia sẻ cho nhóm.",
@@ -192,9 +195,10 @@ def connect(autocommit: bool = True) -> psycopg.Connection:
 
 
 def ensure_schema() -> None:
-    """Tạo ops.job_run / ops.app_setting nếu kho cũ chưa có (file chạy lại được)."""
+    """Tạo ops.job_run / ops.app_setting nếu kho cũ chưa có, áp lại view lead (file chạy lại được)."""
     with connect() as conn:
         conn.execute(ADMIN_SQL.read_text(encoding="utf-8"))
+        conn.execute(OPS_SQL.read_text(encoding="utf-8"))
 
 
 def get_setting(conn: psycopg.Connection, key: str) -> str | None:
