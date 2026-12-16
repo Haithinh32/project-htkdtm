@@ -284,3 +284,26 @@ Lấy mẫu theo seed 42 từ phiên bản mới nhất, 50 tin mỗi nguồn. V
 | Địa chỉ | 0 | 10 | 10 |
 
 Sau tầng 2, có 91/100 tin thiếu ít nhất một trường API. Bộ kiểm chứng cục bộ loại 308/316 cụm ứng viên. Có 21 tin đủ điều kiện gửi Gemini, số cuộc gọi thật là 0 vì chưa có khóa. Các số trên đo độ phủ và điều kiện gọi dịch vụ. Chưa có nhãn thủ công nên chưa tính được P/R/F1 bóc tách.
+
+## 14. So sánh Owner Score V5 và V4 ngày 17/12/2026
+
+Giữ phân hoạch V4 theo người đăng. V5 dùng 143 mẫu train thủ công, thêm sáu đặc trưng hành vi và TF-IDF từ 1–2 tiếng cùng ký tự 3–5 trong từng từ. Giữ dấu tiếng Việt, che liên hệ và thay chuỗi chữ số bằng từ chung. Fit IDF và chuẩn hóa trong từng fold. LR2 dùng thêm 262 mẫu yếu chỉ có vector số V4. Kết quả so sánh phản ánh cả sự khác nhau về dữ liệu huấn luyện.
+
+Thử 18 tổ hợp tham số với 5 fold theo nhóm, lặp ở 3 seed. V5 chọn C=10, trọng số lớp balanced, hệ số văn bản 4. Macro F1 trung bình trên các dự đoán ngoài fold là 54,95% so với 48,58% của LR2. Vì chính các fold này dùng để chọn tham số, kết quả có thể lạc quan.
+
+| Kiểm thử trên 37 mẫu | LR2 V4 | LR5 V5 |
+|---|---:|---:|
+| Số dự đoán đúng | 21 | 22 |
+| Accuracy | 56,76% | 59,46% |
+| Macro F1 | 56,31% | 63,56% |
+| Precision chính chủ | 88,89% | 80,00% |
+| Recall môi giới | 30,00% | 40,00% |
+
+| Nhãn thật | Số mẫu | Precision V5 | Recall V5 | F1 V5 |
+|---|---:|---:|---:|---:|
+| Chính chủ | 12 | 80,00% | 66,67% | 72,73% |
+| Môi giới | 10 | 36,36% | 40,00% | 38,10% |
+| Pass phòng | 5 | 100,00% | 80,00% | 88,89% |
+| Vận hành mini | 10 | 50,00% | 60,00% | 54,55% |
+
+**Quyết định giữ LR2.** V5 chỉ nhận đúng 8/12 chính chủ như LR2, nhưng gán nhầm một môi giới và một đơn vị vận hành thành chính chủ. V4 gán nhầm một trường hợp. V5 bỏ sót 6/10 môi giới, trong đó 5 bị xếp sang vận hành mini. F1 pass phòng tăng do giảm số dương tính giả từ 4 xuống 0. Tập test nhỏ và đã xem từ V4. Chưa đạt các mục tiêu thử nghiệm và cần tập đánh giá mới trước khi thay thế mô hình. Không điều chỉnh tiếp theo 37 nhãn test.

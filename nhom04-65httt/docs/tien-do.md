@@ -1503,6 +1503,11 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - Chọn hệ số văn bản 4, C=10, balanced. Kết quả lần lượt 57,20%, 54,02%, 53,62%, trung bình 54,95%. LR2 cùng các phần chia đạt 49,91%, 47,15%, 48,67%, trung bình 48,58%.
 - V5 dùng 143 nhãn thủ công. 262 mẫu yếu chỉ có vector V4 nên chỉ dùng cho LR2. Chưa thể quy chênh lệch cho riêng TF-IDF. Tệp V5 lưu ngoài Git, tách khỏi V4.
 
+### Commit 41 – Đánh giá V5 trên phân hoạch V4
+
+- V5 đạt 22/37, accuracy 59,46%, macro F1 63,56%. Precision chính chủ 80% thấp hơn 88,89% của LR2. Giữ LR2 trên API. Xem mục 14 của báo cáo AI.
+- Sáu kiểm thử kiểm tra điều kiện triển khai đạt. Báo cáo so sánh lưu riêng trong owner_model_v5/comparison.json.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
