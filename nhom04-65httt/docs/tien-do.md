@@ -1491,6 +1491,29 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
   biểu đồ "Từ khóa xếp → AI xếp". View `dw.v_owner_ai_vs_keyword`; cổng quản trị tự áp lại `07_bi_views.sql`.
 - [x] Báo cáo kết quả đối chiếu kết quả dự kiến, số liệu lấy theo dashboard: `docs/bao-cao-ket-qua.md`.
 
+### Commit 39 – Phân tích lỗi và đặc trưng V5
+
+- LR2 V4 sai 16/37 mẫu. Trong 10 môi giới, 4 bị xếp sang vận hành mini, 3 sang pass phòng. Có 3/12 chính chủ bị xếp sang vận hành mini.
+- Thêm tỷ lệ tin theo khu vực, mức phân tán loại hình, quy mô và số tin hoạt động khác, cùng TF-IDF từ và ký tự tiếng Việt. Chỉ fit từ điển và bộ chuẩn hóa trên từng phần train. Hai kiểm thử đạt.
+- Quy tắc thử nghiệm trước khi so sánh: chọn theo macro F1 kiểm tra chéo trên train. Chỉ triển khai thử khi vượt LR2 về macro F1 cả trên kiểm tra chéo lẫn test, đồng thời accuracy và precision chính chủ trên test không giảm. Tập test đã xem từ V4, cần tập độc lập mới để xác nhận.
+
+### Commit 40 – Tối ưu hồi quy logistic V5
+
+- Thử 18 tổ hợp C (0,1 / 1 / 10), hệ số TF-IDF (1 / 4 / 12) và trọng số lớp (đều / cân bằng). Chia StratifiedGroupKFold 5 phần, seed 42, 43, 44, tính macro F1 ngoài phần huấn luyện cho từng seed rồi lấy trung bình.
+- Chọn hệ số văn bản 4, C=10, balanced. Kết quả lần lượt 57,20%, 54,02%, 53,62%, trung bình 54,95%. LR2 cùng các phần chia đạt 49,91%, 47,15%, 48,67%, trung bình 48,58%.
+- V5 dùng 143 nhãn thủ công. 262 mẫu yếu chỉ có vector V4 nên chỉ dùng cho LR2. Chưa thể quy chênh lệch cho riêng TF-IDF. Tệp V5 lưu ngoài Git, tách khỏi V4.
+
+### Commit 41 – Đánh giá V5 trên phân hoạch V4
+
+- V5 đạt 22/37, accuracy 59,46%, macro F1 63,56%. Precision chính chủ 80% thấp hơn 88,89% của LR2. Giữ LR2 trên API. Xem mục 14 của báo cáo AI.
+- Sáu kiểm thử kiểm tra điều kiện triển khai đạt. Báo cáo so sánh lưu riêng trong owner_model_v5/comparison.json.
+
+### Commit 42 – Hồi quy hệ thống và nghiệm thu thử
+
+- [x] 451 kiểm thử AI, 139 kiểm thử backend, HTTP 6/6 ở mỗi chế độ. Kiểm tra PostgreSQL, EspoCRM riêng và truy vấn 29 biểu đồ.
+- [x] Chạy ETL trên bản sao RAW thật. Chấm 91 người đăng, không trùng cụm trong hàng đợi. V5 chạy ngoại tuyến, trùng dự đoán với V4 ở 51/91 người.
+- [x] Xem mục 14–15 của [báo cáo AI](ai-final-report.md). Tiếp tục dùng LR2 vì precision chính chủ của V5 giảm. Chưa có nhãn mới để đánh giá độc lập.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu

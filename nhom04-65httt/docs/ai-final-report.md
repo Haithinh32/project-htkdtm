@@ -284,3 +284,57 @@ Lấy mẫu theo seed 42 từ phiên bản mới nhất, 50 tin mỗi nguồn. V
 | Địa chỉ | 0 | 10 | 10 |
 
 Sau tầng 2, có 91/100 tin thiếu ít nhất một trường API. Bộ kiểm chứng cục bộ loại 308/316 cụm ứng viên. Có 21 tin đủ điều kiện gửi Gemini, số cuộc gọi thật là 0 vì chưa có khóa. Các số trên đo độ phủ và điều kiện gọi dịch vụ. Chưa có nhãn thủ công nên chưa tính được P/R/F1 bóc tách.
+
+## 14. So sánh Owner Score V5 và V4 ngày 17/12/2026
+
+Giữ phân hoạch V4 theo người đăng. V5 dùng 143 mẫu train thủ công, thêm sáu đặc trưng hành vi và TF-IDF từ 1–2 tiếng cùng ký tự 3–5 trong từng từ. Giữ dấu tiếng Việt, che liên hệ và thay chuỗi chữ số bằng từ chung. Fit IDF và chuẩn hóa trong từng fold. LR2 dùng thêm 262 mẫu yếu chỉ có vector số V4. Kết quả so sánh phản ánh cả sự khác nhau về dữ liệu huấn luyện.
+
+Thử 18 tổ hợp tham số với 5 fold theo nhóm, lặp ở 3 seed. V5 chọn C=10, trọng số lớp balanced, hệ số văn bản 4. Macro F1 trung bình trên các dự đoán ngoài fold là 54,95% so với 48,58% của LR2. Vì chính các fold này dùng để chọn tham số, kết quả có thể lạc quan.
+
+| Kiểm thử trên 37 mẫu | LR2 V4 | LR5 V5 |
+|---|---:|---:|
+| Số dự đoán đúng | 21 | 22 |
+| Accuracy | 56,76% | 59,46% |
+| Macro F1 | 56,31% | 63,56% |
+| Precision chính chủ | 88,89% | 80,00% |
+| Recall môi giới | 30,00% | 40,00% |
+
+| Nhãn thật | Số mẫu | Precision V5 | Recall V5 | F1 V5 |
+|---|---:|---:|---:|---:|
+| Chính chủ | 12 | 80,00% | 66,67% | 72,73% |
+| Môi giới | 10 | 36,36% | 40,00% | 38,10% |
+| Pass phòng | 5 | 100,00% | 80,00% | 88,89% |
+| Vận hành mini | 10 | 50,00% | 60,00% | 54,55% |
+
+**Quyết định giữ LR2.** V5 chỉ nhận đúng 8/12 chính chủ như LR2, nhưng gán nhầm một môi giới và một đơn vị vận hành thành chính chủ. V4 gán nhầm một trường hợp. V5 bỏ sót 6/10 môi giới, trong đó 5 bị xếp sang vận hành mini. F1 pass phòng tăng do giảm số dương tính giả từ 4 xuống 0. Tập test nhỏ và đã xem từ V4. Chưa đạt các mục tiêu thử nghiệm và cần tập đánh giá mới trước khi thay thế mô hình. Không điều chỉnh tiếp theo 37 nhãn test.
+
+## 15. Kiểm thử tích hợp và kết luận nghiệm thu ngày 17/12/2026
+
+Đã đồng bộ nhánh nhóm tại 1b92903. Dùng bản sao tạm của đợt RAW 123 tin ngày 16/12 và schema mới. Không kết nối CRM thật với dữ liệu liên hệ của đợt này.
+
+| Kiểm tra | Kết quả |
+|---|---|
+| AI / backend | 451/451 và 139/139 đạt |
+| HTTP trên LR2 và baseline | 6/6 mỗi chế độ |
+| ETL PostgreSQL với dữ liệu mô phỏng | Đạt, rollback thành công |
+| ETL trên dữ liệu thật | 122/123 tin được nạp, 1 bị loại, 91 người đăng có điểm và không lỗi API |
+| Lượt ETL tăng dần kế tiếp | 0 tin mới, 0 điểm mới |
+| CRM trên dữ liệu thật | 20 ứng viên, 19 cụm trong hàng đợi, 0 trùng owner_key, 0 Lead được gửi |
+| EspoCRM riêng | Tạo, cập nhật, nối lại và dọn Lead mô phỏng thành công |
+| Dashboard | Truy vấn của 29 biểu đồ trên 4 dashboard chạy được với snapshot và dữ liệu CRM kiểm thử |
+| Dịch vụ nhóm trên máy | Trang quản trị, EspoCRM, health Superset và API trả HTTP 200 |
+
+Trên đợt RAW, view BI có 91 dòng so sánh người đăng. 103 tin lấy trường từ nguồn và 19 tin dùng từ khóa. Sáu lần gọi bóc tách không điền thêm trường nên không có tin được ghi nhận phương thức AI. Kiểm thử đã cập nhật theo quy tắc loại ứng viên có từ 10 tin hoặc từ 4 khu vực và cách Superset biểu diễn chiều nhóm bằng biểu thức SQL.
+
+### So sánh ngoại tuyến trên 91 người đăng
+
+| Nhóm dự đoán | LR2 V4 | LR5 V5 |
+|---|---:|---:|
+| Chính chủ | 35 | 46 |
+| Môi giới | 35 | 29 |
+| Pass phòng | 8 | 2 |
+| Vận hành mini | 13 | 14 |
+
+Hai mô hình cùng dự đoán một nhóm cho 51/91 người đăng, gồm 29 trường hợp cùng xếp chính chủ. Có 17 trường hợp chỉ V5 xếp chính chủ và 6 trường hợp chỉ V4 xếp chính chủ. Chưa có nhãn xác minh cho đợt này. Không thể kết luận mô hình nào đúng hơn từ độ đồng thuận. Nên ưu tiên xác minh 23 trường hợp bất đồng về chính chủ để phân tích lỗi và lấy thêm mẫu ngẫu nhiên độc lập để ước lượng chất lượng.
+
+**Kết luận.** Luồng tích hợp LR2 đã qua các bài kiểm thử trên. Chưa thay mô hình và chưa ghi điểm V5 vào kho. Kiểm tra HTTP và SQL không bao gồm rà soát trực quan từng dashboard, kiểm thử tải hay gửi liên hệ thật. Phần đánh giá bóc tách độc lập ở mục 13 vẫn còn mở.

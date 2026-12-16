@@ -15,7 +15,8 @@ from etl.ai_client import AIClient
 
 @pytest.mark.skipif(not os.getenv("AI_E2E_CRM_PASSWORD"), reason="requires disposable EspoCRM")
 def test_owner_lead_lifecycle():
-    espo = EspoClient("http://127.0.0.1:18080", username="admin",
+    port = int(os.getenv("AI_E2E_CRM_PORT", "18080"))
+    espo = EspoClient(f"http://127.0.0.1:{port}", username="admin",
                       password=os.environ["AI_E2E_CRM_PASSWORD"])
     teams = TeamResolver(espo)
     settings = SimpleNamespace(phone_enc_key=uuid4().hex)

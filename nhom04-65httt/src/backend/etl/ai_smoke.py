@@ -64,6 +64,7 @@ class FakeCursor:
 
     def __init__(self, rows=None):
         self.rows = rows or []
+        self.rowcount = len(self.rows)
 
     def fetchall(self):
         return self.rows
@@ -309,9 +310,13 @@ def test_score_posters(client):
         "keyword_baseline", "owner_score_baseline@0.1"
     )
     require(scored == (2 if lr else 1), "Unexpected classified count")
-    require(len(connection.writes) == 3 * scored, "Unexpected number of writes")
+    # owner_decision refreshes all scored posters in one statement.
+    require(len(connection.writes) == 2 * scored + 1, "Unexpected number of writes")
+    poster = connection.writes[-1]
+    require(poster == ("dim_poster", {"keys": [r["poster_key"] for r in connection.rows[:scored]]}),
+            "Incorrect batch group refresh")
     for i in range(scored):
-        model, fact, poster = connection.writes[3 * i:3 * i + 3]
+        model, fact = connection.writes[2 * i:2 * i + 2]
         require(model == ("dim_model", expected), "Incorrect model metadata")
         require(fact[0] == "fact_owner_score", "Missing score fact")
         key, model_key, score, group, reasons = fact[1]
@@ -321,7 +326,7 @@ def test_score_posters(client):
             require(score == 90 and group == "chinh_chu", "Incorrect baseline")
         parsed = json.loads(reasons)
         require(isinstance(parsed, list) and parsed, "Missing prediction reasons")
-        require(poster == ("dim_poster", (group, key)), "Incorrect poster update")
+
 
     return {
         "posters_requested": 2,

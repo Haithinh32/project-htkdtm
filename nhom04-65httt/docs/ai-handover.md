@@ -566,3 +566,19 @@ docker compose run --rm --no-deps -v "${dir}:/review:ro" api python evaluate_ext
 Để đánh giá bổ sung với Gemini, cấu hình `GEMINI_API_KEY` trong `.env` cục bộ rồi chạy lại lệnh Docker cuối có thêm `--gemini`. Lệnh này có thể phát sinh phí và chỉ gửi các cụm bằng chứng được phép. Báo cáo ghi riêng số mẫu gửi đi và số lần gọi API. Không suy ra chỉ số từ dữ liệu chưa gán.
 
 Để kiểm tra lại ETL trên dữ liệu đợt này, đặt `$env:POSTGRES_DB="htkdtm_v4_raw_20261216"` trong phiên PowerShell riêng ở `src/backend`, rồi chạy `.\.venv\Scripts\python.exe -m etl.audit_owner_leads`. Công cụ chỉ đọc và báo lỗi nếu thiếu điểm, lệch nhóm, có ứng viên không còn tin hoặc trùng cụm. Bản sửa view đã áp dụng cho database riêng. Cổng quản trị (admin, scheduler) tự áp lại `src/database/05_ops.sql` mỗi lần khởi động, nên database cũ nhận view mới sau `docker compose up -d --build admin`. Không xóa volume để cập nhật view.
+
+## Thử nghiệm V5 ngày 17/12/2026
+
+Giữ cấu hình API ở LR2 V4. Thư mục V5 chỉ dùng cho đánh giá ngoại tuyến. Không sao chép artifact V5 vào thư mục V4. Từ src/ai, dùng môi trường scikit-learn 1.9.1 và các thư mục tin cậy ngoài Git. Khi chạy lại, chọn tên thư mục đầu ra mới.
+
+```powershell
+$dir = "$env:LOCALAPPDATA/htkdtm-ai"
+$inputs = @("--gold", "$dir/owner_score_v4", "--v4", "$dir/owner_model_v4", "--out", "$dir/owner_model_v5_repeat")
+python train_owner_v5.py @inputs
+python evaluate_owner_v5.py @inputs
+python shadow_owner_v5.py --v4 "$dir/owner_model_v4" --out "$dir/owner_model_v5_repeat"
+```
+
+Chạy lệnh cuối với POSTGRES_DB trỏ tới database cần đối chiếu. Lệnh đọc người đăng có tiêu đề, chỉ in thống kê tổng hợp. Ba tệp đầu ra gồm cv.json, LR5.joblib và comparison.json. Mô hình chứa từ điển văn bản, cần giữ riêng như dữ liệu huấn luyện. Xem mục 14–15 của báo cáo AI để biết tiêu chí triển khai và giới hạn kết quả.
+
+Đối với kiểm thử EspoCRM, biến AI_E2E_CRM_PORT cho phép chọn cổng của dịch vụ dùng riêng cho kiểm thử trên localhost. Lần chạy này dùng 28080 để tránh tác động tới hệ thống nhóm đang dùng cổng 18080.
