@@ -1497,6 +1497,12 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - Thêm tỷ lệ tin theo khu vực, mức phân tán loại hình, quy mô và số tin hoạt động khác, cùng TF-IDF từ và ký tự tiếng Việt. Chỉ fit từ điển và bộ chuẩn hóa trên từng phần train. Hai kiểm thử đạt.
 - Quy tắc thử nghiệm trước khi so sánh: chọn theo macro F1 kiểm tra chéo trên train. Chỉ triển khai thử khi vượt LR2 về macro F1 cả trên kiểm tra chéo lẫn test, đồng thời accuracy và precision chính chủ trên test không giảm. Tập test đã xem từ V4, cần tập độc lập mới để xác nhận.
 
+### Commit 40 – Tối ưu hồi quy logistic V5
+
+- Thử 18 tổ hợp C (0,1 / 1 / 10), hệ số TF-IDF (1 / 4 / 12) và trọng số lớp (đều / cân bằng). Chia StratifiedGroupKFold 5 phần, seed 42, 43, 44, tính macro F1 ngoài phần huấn luyện cho từng seed rồi lấy trung bình.
+- Chọn hệ số văn bản 4, C=10, balanced. Kết quả lần lượt 57,20%, 54,02%, 53,62%, trung bình 54,95%. LR2 cùng các phần chia đạt 49,91%, 47,15%, 48,67%, trung bình 48,58%.
+- V5 dùng 143 nhãn thủ công. 262 mẫu yếu chỉ có vector V4 nên chỉ dùng cho LR2. Chưa thể quy chênh lệch cho riêng TF-IDF. Tệp V5 lưu ngoài Git, tách khỏi V4.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
