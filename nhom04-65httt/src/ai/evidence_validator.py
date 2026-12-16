@@ -774,3 +774,109 @@ def validate_evidence(
 
         verified[evidence] == value
     )
+
+
+# ============================================================
+# 15. KIEM CHUNG LUA CHON CUA GEMINI (TANG 3 THAT)
+# ============================================================
+#
+# validate_evidence o tren tu choi moi van ban co nhieu gia tri
+# khac nhau - dung cac truong hop ma tang cuc bo M3 khong tu
+# chot duoc, nen Gemini khong bao gio duoc phep bo sung.
+# Ham nay cho Gemini CHON giua cac ung vien, nhung van bat buoc:
+#   1. bang chung nam trong payload da gui (khong bia cum moi),
+#   2. bang chung co that trong van ban goc, o mot menh de co
+#      ngu canh hop le (vd khong phai tien coc, phi dich vu),
+#   3. gia tri dung bang gia tri doc truc tiep tu bang chung.
+
+def validate_llm_choice(
+
+    field,
+
+    value,
+
+    evidence,
+
+    original_text,
+
+    allowed_evidence
+):
+
+    if field not in PARSERS or not isinstance(evidence, str):
+
+        return False
+
+    if evidence not in allowed_evidence:
+
+        return False
+
+    if field in ("price_vnd", "bedrooms"):
+
+        if type(value) is not int:
+            return False
+
+    elif field == "area_m2":
+
+        if type(value) not in (int, float):
+            return False
+
+    elif not isinstance(value, str):
+
+        return False
+
+    if parse_evidence(field, evidence) != value:
+
+        return False
+
+    for raw_clause in CLAUSE_SEPARATOR.split(original_text or ""):
+
+        clause = fold_text(raw_clause)
+
+        spans = sorted({
+
+            match.span()
+
+            for pattern in FIELD_PATTERNS.get(field, ())
+
+            for match in re.finditer(pattern, clause)
+        })
+
+        for i, (start, end) in enumerate(spans):
+
+            if clause[start:end] != evidence:
+                continue
+
+            # Ngu canh = doan giua ung vien lien truoc va lien sau,
+            # de "gia 3tr5, coc 5tr" hay "2pn ... phong khach" duoc
+            # xet rieng tung cum thay vi tu choi ca menh de.
+            left = clause[spans[i - 1][1] if i else 0:start]
+
+            right = clause[end:spans[i + 1][0] if i + 1 < len(spans) else len(clause)]
+
+            if window_context_ok(field, left, evidence, right):
+                return True
+
+    return False
+
+
+def window_context_ok(field, left, evidence, right):
+    """Ngu canh toi thieu cho lua chon cua Gemini.
+
+    Luat M3 (fullmatch ca menh de) qua chat cho tin that, vd
+    "can ho 2pn feliz homes - 10.5tr". O day Gemini da chon nghia,
+    nen chi chan cac truong hop sai ro rang:
+      - gia: giu nguyen valid_price_context (khong nham tien coc, phi),
+      - phong ngu: khong phu dinh / uoc luong / khoang / nhu cau thue,
+      - dien tich, loai hinh: chi can co that trong van ban.
+    """
+
+    if field == "price_vnd":
+        return valid_price_context(left, right)
+
+    if field == "bedrooms":
+        return not (
+            BED_BAD_PREFIX.search(left)
+            or BED_RANGE_PREFIX.search(left)
+        )
+
+    return True

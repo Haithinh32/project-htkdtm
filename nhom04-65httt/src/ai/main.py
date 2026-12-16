@@ -21,7 +21,16 @@ from api_schemas import (
     ExtractResponse,
     ScoreRequest,
     ScoreResponse,
-    HealthResponse
+    HealthResponse,
+    LlmExtractRequest,
+    LlmExtractResponse,
+    LlmExtractResult
+)
+
+from gemini_extractor import (
+    GeminiQuotaExhausted,
+    client_from_env,
+    extract_llm_batch
 )
 
 from api_contract import normalize_api_response
@@ -182,7 +191,8 @@ def score_poster(request, registry):
 
 def create_app(
     model_dir=None,
-    configuration=None
+    configuration=None,
+    gemini_client=None
 ):
 
     @asynccontextmanager
@@ -191,6 +201,13 @@ def create_app(
         application.state.registry = load_registry(
             model_dir=model_dir,
             configuration=configuration
+        )
+
+        # Tang 3: chi bat khi co GEMINI_API_KEY
+        application.state.gemini = (
+            gemini_client
+            if gemini_client is not None
+            else client_from_env()
         )
 
         log.info(
@@ -264,7 +281,9 @@ def create_app(
                 registry.trained_model_loaded
             ),
 
-            gemini_enabled=False
+            gemini_enabled=(
+                request.app.state.gemini is not None
+            )
         )
 
     # ========================================================
@@ -298,6 +317,92 @@ def create_app(
                 detail="Extraction service unavailable"
 
             ) from None
+
+    # ========================================================
+    # 8B. TANG 3 GEMINI THEO LO
+    # ========================================================
+
+    @application.post(
+        "/extract/llm",
+        response_model=LlmExtractResponse
+    )
+    def extract_llm(
+        payload: LlmExtractRequest,
+        request: Request
+    ):
+
+        client = request.app.state.gemini
+
+        if client is None:
+
+            raise HTTPException(
+                status_code=503,
+                detail="Gemini disabled (GEMINI_API_KEY empty)"
+            )
+
+        items = [
+
+            {
+                "id": item.id,
+
+                "text": "\n".join(
+                    part.strip()
+                    for part in (
+                        mask_listing_phone(item.title),
+                        mask_listing_phone(item.text)
+                    )
+                    if part.strip()
+                ),
+
+                "fields": item.fields
+            }
+
+            for item in payload.items
+        ]
+
+        try:
+
+            results, meta = extract_llm_batch(items, client)
+
+        except GeminiQuotaExhausted:
+
+            raise HTTPException(
+                status_code=429,
+                detail="Gemini daily quota exhausted"
+            ) from None
+
+        except Exception as error:
+
+            log.error(
+                "LLM extraction failed: %s",
+                type(error).__name__
+            )
+
+            raise HTTPException(
+                status_code=503,
+                detail="LLM extraction unavailable"
+            ) from None
+
+        return LlmExtractResponse(
+
+            results=[
+                LlmExtractResult(
+                    id=key,
+                    status=value["status"],
+                    added=value["added"],
+                    local=value.get("local") or {}
+                )
+                for key, value in results.items()
+            ],
+
+            sent_to_gemini=meta["sent_to_gemini"],
+
+            gemini_calls=meta["gemini_calls"],
+
+            added_fields=meta["added_fields"],
+
+            model=meta["model"]
+        )
 
     # ========================================================
     # 9. SCORE ENDPOINT

@@ -117,6 +117,9 @@ GEO_STEP = Step("Tra tọa độ theo tên đường cho bản đồ nhiệt (Op
 GEMINI_STEP = Step("Gemini phân loại người đăng baseline chưa xếp được (tối đa 600/lượt; "
                    "trống GEMINI_API_KEY thì bỏ qua)",
                    ("etl.owner_gemini", "--limit", "600"))
+EXTRACT_LLM_STEP = Step("Gemini bóc tách trường còn thiếu sau regex + underthesea (tầng 3, tối đa 400 tin/lượt; "
+                        "API AI chưa có GEMINI_API_KEY thì bỏ qua)",
+                        ("etl.extract_gemini", "--limit", "400"))
 PUSH_STEP = Step("Tạo / cập nhật lead trong EspoCRM", ("crm", "push-leads"))
 ALERT_STEP = Step("Email cảnh báo (nguồn bị chặn, thiếu trường)", ("jobs.alert",))
 SYNC_STEP = Step("Đồng bộ trạng thái lead EspoCRM → kho", ("crm", "sync"))
@@ -131,19 +134,19 @@ JOB_SPECS: dict[JobName, JobSpec] = {spec.name: spec for spec in (
                 Step("Cấu hình EspoCRM: team, role, API user, tài khoản demo", ("crm", "setup", "--demo-users")),
                 Step("Tạo kết nối kho, dataset, 4 dashboard Superset", ("superset.bootstrap",)),
                 Step("Nạp bản lưu dữ liệu thô src/database/data", ("crawler.snapshot", "import"), DATA_MANIFEST),
-                ETL_STEP, GEO_STEP, GEMINI_STEP, PUSH_STEP, SYNC_STEP,
+                ETL_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP, PUSH_STEP, SYNC_STEP,
             ), (JobParam.DEMO_PASSWORD,)),
     JobSpec(JobName.PIPELINE, "Thu thập → ETL → lead → cảnh báo",
             "Job chính của lịch tự động: thu thập tin mới, ETL + AI, tạo lead, gửi cảnh báo.",
-            JobGroup.DATA, (CRAWL_STEP, ETL_STEP, GEO_STEP, GEMINI_STEP, PUSH_STEP, ALERT_STEP), (JobParam.MAX_PAGES,), scheduled=True),
+            JobGroup.DATA, (CRAWL_STEP, ETL_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP, PUSH_STEP, ALERT_STEP), (JobParam.MAX_PAGES,), scheduled=True),
     JobSpec(JobName.CRAWL, "Thu thập tin mới", "Chỉ thu thập (tôn trọng robots.txt, giãn cách, dừng khi bị chặn).",
             JobGroup.DATA, (CRAWL_STEP,), (JobParam.MAX_PAGES,)),
     JobSpec(JobName.IMPORT_SNAPSHOT, "Nạp bản lưu dữ liệu thô",
             "Nạp src/database/data (dữ liệu thật, chỉ có trên máy được chia sẻ riêng) vào raw.*.",
             JobGroup.DATA, (Step("Nạp bản lưu", ("crawler.snapshot", "import"), DATA_MANIFEST),)),
     JobSpec(JobName.ETL, "Chạy ETL", "Xử lý dữ liệu thô mới vào kho dw, gọi API AI bóc tách và chấm điểm, "
-            "Gemini phân loại người đăng còn chưa xác định.",
-            JobGroup.DATA, (ETL_STEP, GEO_STEP, GEMINI_STEP)),
+            "Gemini phân loại người đăng còn chưa xác định và bóc tách trường còn thiếu.",
+            JobGroup.DATA, (ETL_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP)),
     JobSpec(JobName.EXPORT_DW, "Xuất bản kho ẩn danh",
             "Ghi src/database/06_dw_snapshot.sql.gz (không SĐT, không tên) để chia sẻ cho nhóm.",
             JobGroup.DATA, (Step("Xuất kho ẩn danh", ("etl.dw_snapshot",)),)),

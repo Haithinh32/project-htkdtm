@@ -284,3 +284,30 @@ def test_invalid_response_fallback():
     assert metadata["status"] == "error"
 
     assert metadata["gemini_calls"] == 0
+
+
+# 12. Tang 3 chon giua nhieu ung vien (truoc day luon bi tu choi)
+def test_choose_among_candidates():
+
+    text = "Cho thuê phòng, tiền cọc 5tr, giá thuê 3tr5"
+
+    deposit = MockGeminiClient({
+        "price_vnd": 5000000,
+        "evidence": {"price_vnd": "5tr"}
+    })
+
+    merged, metadata = apply_mock_fallback(text, empty_result(), deposit)
+
+    # Tien coc khong phai gia thue
+    assert merged["price_vnd"] is None
+
+    rent = MockGeminiClient({
+        "price_vnd": 3500000,
+        "evidence": {"price_vnd": "3tr5"}
+    })
+
+    merged, metadata = apply_mock_fallback(text, empty_result(), rent)
+
+    assert merged["price_vnd"] == 3500000
+
+    assert metadata["added_fields"] == ["price_vnd"]
