@@ -66,6 +66,23 @@ CREATE TABLE IF NOT EXISTS ops.geocode_cache (
     fetched_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- Tầng 3 bóc tách (etl/extract_gemini.py): mỗi tin còn thiếu trường chỉ xét một lần.
+-- status: no_evidence (văn bản không có cụm bằng chứng, không gọi Gemini), completed (đã bổ sung),
+-- rejected_or_null / no_answer (Gemini không chắc hoặc giá trị không khớp văn bản gốc).
+-- Không chứa văn bản tin, chỉ mã tin và giá trị đã bổ sung.
+CREATE TABLE IF NOT EXISTS ops.llm_extract_log (
+    source_key         SMALLINT NOT NULL,
+    source_listing_id  TEXT     NOT NULL,
+    requested          TEXT[]   NOT NULL,
+    status             TEXT     NOT NULL,
+    area_m2            NUMERIC(8, 2),
+    bedrooms           SMALLINT,
+    property_type_key  SMALLINT,
+    model              TEXT,
+    tried_at           TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source_key, source_listing_id)
+);
+
 CREATE OR REPLACE VIEW ops.v_lead_candidates AS
 WITH latest_score AS (
     SELECT DISTINCT ON (s.poster_key)

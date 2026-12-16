@@ -165,7 +165,18 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 
 #### Tầng 3 – Gemini và Instructor
 
-- [ ] Tích hợp Gemini API và Instructor
+- [x] Tích hợp Gemini API thật (Thịnh, 16/12): `GeminiClient` trong `src/ai/gemini_extractor.py`, endpoint
+  `POST /extract/llm`, bước ETL `etl/extract_gemini.py` chạy trong job ETL / lịch tự động.
+  Không dùng thư viện instructor: dùng `responseSchema` JSON của Gemini + Pydantic (cùng mục đích, ít phụ thuộc)
+  - [x] Chỉ gửi cụm bằng chứng (vd "25 m2", "2pn"), không gửi văn bản tin, tên, SĐT
+  - [x] Giá trị Gemini phải khớp một cụm có thật trong văn bản gốc, đúng ngữ cảnh (không nhầm tiền cọc):
+    `validate_llm_choice` trong `evidence_validator.py`
+  - [x] Hết hạn mức ngày thì dừng, lượt sau chạy tiếp; quá tải 503 thì đổi model dự phòng
+  - [x] Sửa lỗi thiết kế: `merge_response` trước dùng `validate_evidence`, hàm này từ chối mọi văn bản có nhiều
+    giá trị khác nhau, mà văn bản chỉ có một giá trị thì M3 đã tự điền -> tầng 3 không bao giờ bổ sung được gì.
+    Nay dùng `validate_llm_choice` (Gemini chọn giữa các ứng viên có thật trong văn bản); M3 cục bộ giữ luật chặt
+  - [x] Sửa lỗi ETL: `fill_missing` không gọi `/extract` khi tin chỉ thiếu số phòng ngủ; nay gọi cả với nhà
+    nguyên căn / chung cư thiếu phòng ngủ (phòng trọ, căn hộ mini thì không)
   - [x] Xây dựng schema đầu ra bằng Pydantic
   - [x] Chuẩn hóa kiểu dữ liệu đầu ra
   - [x] Xây dựng privacy_filter.py
@@ -275,7 +286,11 @@ Do đó, mục tích hợp Gemini API và Instructor vẫn để chưa hoàn th�
 - [ ] Đánh giá trên nội dung RAW đầy đủ
 - [ ] Đánh giá trường số điện thoại bằng nhãn phù hợp
 - [ ] Đánh giá Gemini và Instructor với dịch vụ thật
-- [ ] Thống kê tỷ lệ gọi Gemini thực tế
+- [x] Thống kê tỷ lệ gọi Gemini thực tế (kho thật 16/12, `ops.llm_extract_log`): 1.954/9.630 tin còn thiếu
+  trường sau tầng 1–2; chỉ **1 tin** có bằng chứng mà tầng cục bộ không chốt được nên phải gọi Gemini (0,01%),
+  Gemini điền 1 trường hợp lệ; 12 tin thiếu số phòng ngủ được điền bằng tầng 1–2; 1.941 tin văn bản không ghi
+  thông tin (để trống, không bịa). Thử trên 50 tin nhiều ứng viên: Gemini trả null cho tin đăng nhiều căn
+  (đúng), chọn được 3 giá trị hợp lệ
 - [ ] Kiểm chứng độc lập toàn bộ kết quả Regex và NLP
 
 
@@ -1424,6 +1439,8 @@ Báo cáo tổng kết: docs/ai-final-report.md.
 - [x] Email cảnh báo nguồn bị chặn / ETL lỗi (Lộc)
 - [x] Email khuyến nghị hằng tuần (Lộc)
 - [ ] Hỏi giảng viên trước khi bật chạy định kỳ
+- [x] Bật lịch chạy tự động trên cổng 8090 (16/12/2026 11:13, admin): thu thập 6h/12h/18h, cảnh báo 15 phút,
+  đồng bộ lead 23:30, xóa quá hạn 02:00, khuyến nghị thứ Hai 07:00
 - [x] Đóng gói scheduler vào Docker Compose (profile `scheduler`, chỉ chạy khi bật)
 - [x] Cổng quản trị web (`src/frontend` + `src/backend/admin`, cổng 8090): khởi tạo hệ thống, chạy mọi job, xem log,
   nhật ký thu thập / chất lượng, yêu cầu xóa, bật/tắt lịch, không cần dòng lệnh (đề cương 12.2, mục 16)

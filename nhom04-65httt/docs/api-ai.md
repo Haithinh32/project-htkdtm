@@ -28,6 +28,29 @@ Phản hồi (mọi trường đều không bắt buộc, không trích được
 `property_type` ∈ `nha_nguyen_can`, `chung_cu`, `can_ho_mini`, `phong_tro`.
 `price_vnd`, `area_m2` có thể là số hoặc chuỗi ("3tr5", "25 m2"): ETL chuẩn hóa lại.
 
+## `POST /extract/llm` (tầng 3 Gemini, theo lô)
+
+Chỉ bật khi service có `GEMINI_API_KEY` (`/health` trả `gemini_enabled: true`), nếu không trả 503.
+ETL gọi qua `src/backend/etl/extract_gemini.py` cho tin trong kho còn thiếu trường.
+
+```json
+{"items": [{"id": "0", "title": "...", "text": "...", "fields": ["area_m2", "bedrooms"]}]}
+```
+
+- Tối đa 25 tin mỗi lô. `fields` là các trường kho đang thiếu (để trống = mọi trường).
+- Service tự che SĐT, chạy lại tầng 1-2, chỉ gửi Gemini **các cụm bằng chứng** của trường còn thiếu
+  (không gửi văn bản tin). Giá trị Gemini trả về phải khớp một cụm có thật trong văn bản gốc.
+- Hết hạn mức ngày: 429. Lỗi khác: 503.
+
+```json
+{"results": [{"id": "0", "status": "completed", "added": {"bedrooms": 2, "price_vnd": null, "area_m2": null, "property_type": null},
+              "local": {"area_m2": 30.0, "...": null}}],
+ "sent_to_gemini": 1, "gemini_calls": 1, "added_fields": 1, "model": "gemini-3.5-flash-lite"}
+```
+
+`status`: `local` (tầng 1-2 tự tìm được, không gọi Gemini), `no_evidence` (văn bản không có thông tin),
+`completed` (Gemini bổ sung, đã kiểm chứng), `rejected_or_null` / `no_answer` (Gemini không chắc hoặc giá trị bị loại).
+
 ## `POST /score`
 
 Gọi cho mỗi người đăng có tin mới trong lượt ETL, **sau khi** đã tính đặc trưng hành vi.

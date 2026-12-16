@@ -43,6 +43,22 @@ def test_khong_goi_khi_du_truong():
     assert not make_client(handler).fill_missing(rec)
 
 
+def test_goi_khi_chi_thieu_phong_ngu_nha_nguyen_can_chung_cu():
+    def handler(request):
+        return httpx.Response(200, json={"price_vnd": None, "area_m2": None, "property_type": None, "bedrooms": 2})
+
+    rec = ListingRecord(source="phongtro123", source_id="1", title="Chung cư 2PN", price_vnd=9_000_000,
+                        area_m2=60, property_type_key=2)
+    assert make_client(handler).fill_missing(rec) and rec.bedrooms == 2
+
+    # Phòng trọ không có số phòng ngủ là bình thường -> không gọi
+    def boom(request):
+        raise AssertionError("không được gọi API")
+
+    tro = ListingRecord(source="phongtro123", source_id="2", price_vnd=1, area_m2=20, property_type_key=4)
+    assert not make_client(boom).fill_missing(tro)
+
+
 def test_api_loi_khong_lam_hong_etl():
     ai = make_client(lambda request: httpx.Response(500))
     rec = ListingRecord(source="chotot", source_id="1", title="x")

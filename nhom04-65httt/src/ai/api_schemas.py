@@ -208,3 +208,77 @@ class HealthResponse(StrictSchema):
     trained_model_loaded: bool
 
     gemini_enabled: bool = False
+
+
+# ============================================================
+# 8. TANG 3 GEMINI THEO LO (POST /extract/llm)
+# ============================================================
+
+ExtractField = Literal[
+    "price_vnd",
+    "area_m2",
+    "property_type",
+    "bedrooms"
+]
+
+
+class LlmExtractItem(StrictSchema):
+
+    id: Annotated[
+        str,
+        StringConstraints(min_length=1, max_length=64)
+    ]
+
+    title: ListingTitle = ""
+
+    text: str = Field(
+        default="",
+        max_length=20000
+    )
+
+    # Truong kho dang thieu; de trong = moi truong con thieu
+    fields: list[ExtractField] | None = None
+
+
+class LlmExtractRequest(StrictSchema):
+
+    items: list[LlmExtractItem] = Field(
+        min_length=1,
+        max_length=25
+    )
+
+
+class LlmExtractResult(StrictSchema):
+
+    id: str
+
+    status: Literal[
+        "local",
+        "no_evidence",
+        "no_answer",
+        "completed",
+        "rejected_or_null"
+    ]
+
+    # Chi cac truong da qua kiem chung bang chung
+    added: ExtractResponse = Field(
+        default_factory=ExtractResponse
+    )
+
+    # Gia tri tang 1-2 (+ M3) tu tim duoc cho truong duoc hoi
+    local: ExtractResponse = Field(
+        default_factory=ExtractResponse
+    )
+
+
+class LlmExtractResponse(StrictSchema):
+
+    results: list[LlmExtractResult]
+
+    sent_to_gemini: int
+
+    gemini_calls: int
+
+    added_fields: int
+
+    model: str | None = None
