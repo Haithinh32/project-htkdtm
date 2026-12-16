@@ -149,14 +149,7 @@ def score_poster(request, registry):
 
     features = request.features.model_dump()
 
-    texts = [
-
-        mask_text(text)
-
-        for text in request.texts
-
-        if text.strip()
-    ]
+    texts = list(dict.fromkeys(mask_text(t) for t in request.texts if t.strip()))
 
     result = registry.predict(
 
@@ -164,7 +157,8 @@ def score_poster(request, registry):
 
         features=features,
 
-        texts=texts
+        texts=texts,
+        description=mask_text(request.description) or None
     )
 
     # Only expose the public API contract.

@@ -11,7 +11,8 @@ from extractor import extract_information
 
 from nlp_extractor import analyze_text
 
-from gemini_extractor import prepare_request
+from gemini_extractor import client_from_env, extract_llm_batch, prepare_request
+from owner_dataset import mask_text
 
 from evidence_validator import (
     get_verified_evidence
@@ -281,7 +282,7 @@ def export_gold_sample(
 # 4. DANH GIA TREN TAP GAN NHAN
 # ============================================================
 
-def evaluate_labeled_rows(rows):
+def evaluate_labeled_rows(rows, gemini_client=None):
 
     if not rows:
 
@@ -298,13 +299,13 @@ def evaluate_labeled_rows(rows):
 
         sample_id = row["sample_id"]
 
-        if sample_id in seen_ids:
+        if str(sample_id) in seen_ids:
 
             raise ValueError(
                 "Duplicate sample ID"
             )
 
-        seen_ids.add(sample_id)
+        seen_ids.add(str(sample_id))
 
         if (
             not isinstance(row["title"], str)
@@ -365,6 +366,21 @@ def evaluate_labeled_rows(rows):
                 stages[model]
             )
 
+    calls = sent = 0
+    if gemini_client is not None:
+        combined = []
+        for start_index in range(0, len(rows), 25):
+            batch = rows[start_index:start_index + 25]
+            items = [{"id": str(r["sample_id"]), "text": mask_text(r["title"])} for r in batch]
+            results, meta = extract_llm_batch(items, gemini_client)
+            calls += meta["gemini_calls"]
+            sent += meta["sent_to_gemini"]
+            for index, item in enumerate(items, start_index):
+                local = predictions["M3_verified_local"][index]
+                added = results[item["id"]]["added"]
+                combined.append({**local, **{k: v for k, v in added.items() if local[k] is None}})
+        predictions["M4_verified_gemini"] = combined
+
     return {
 
         "evaluated_listings": len(rows),
@@ -388,7 +404,7 @@ def evaluate_labeled_rows(rows):
                 predictions[model]
             )
 
-            for model in MODELS
+            for model in predictions
         },
 
         "elapsed_seconds": round(
@@ -398,19 +414,14 @@ def evaluate_labeled_rows(rows):
             2
         ),
 
-        "gemini_calls": 0,
-
-        "external_requests": 0,
-
-        "note": (
-            "Exact-value field-level evaluation. "
-            "M3 uses verified local evidence, "
-            "not Gemini responses."
-        )
+        "gemini_calls": calls,
+        "sent_to_gemini": sent,
+        "external_requests": calls,
+        "note": "M3 is local. M4 adds verified Gemini values only when available."
     }
 
 
-def evaluate_gold_file(input_path):
+def evaluate_gold_file(input_path, use_gemini=False):
 
     with Path(input_path).open(
         encoding="utf-8"
@@ -424,9 +435,10 @@ def evaluate_gold_file(input_path):
             "Unsupported schema version"
         )
 
-    report = evaluate_labeled_rows(
-        document["rows"]
-    )
+    client = client_from_env() if use_gemini else None
+    if use_gemini and client is None:
+        raise ValueError("Set GEMINI_API_KEY before using --gemini")
+    report = evaluate_labeled_rows(document["rows"], client)
 
     report["mode"] = (
         "manual_gold_evaluation"
@@ -869,6 +881,8 @@ def main():
         required=True
     )
 
+    evaluate.add_argument("--gemini", action="store_true",
+                          help="Call Gemini only for missing fields with permitted evidence")
     args = parser.parse_args()
 
     print("=" * 60)
@@ -901,7 +915,7 @@ def main():
     else:
 
         report = evaluate_gold_file(
-            args.input
+            args.input, use_gemini=args.gemini
         )
 
     print("=" * 60)

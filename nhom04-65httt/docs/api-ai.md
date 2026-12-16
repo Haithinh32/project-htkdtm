@@ -61,16 +61,16 @@ Yêu cầu:
   "poster_key": 12,
   "source": "chotot",
   "features": {
-    "n_listings": 3,
-    "n_locations": 2,
+    "n_listings": 1,
+    "n_locations": 1,
     "n_property_types": 1,
-    "source_active_ads": 28,
-    "is_company_ad": true
+    "source_active_ads": null,
+    "is_company_ad": false
   },
-  "texts": ["Tiêu đề tin 1", "Tiêu đề tin 2"]
+  "texts": ["Chính chủ cho thuê phòng"]
 }
 ```
-`n_*` tính trên cả cụm chủ nhà (`owner_cluster_id`). `texts`: tối đa 5 tiêu đề mới nhất.
+`n_*` tính trên cả cụm chủ nhà (`owner_cluster_id`). `texts`: tối đa 5 tiêu đề mới nhất. Trường tùy chọn `description` chứa tối đa 700 ký tự từ mô tả RAW gần nhất đã che SĐT. Cả baseline và LR dùng mô tả để tìm từ khóa. Độ dài và độ tương đồng tiêu đề chỉ tính trên `texts`.
 
 Phản hồi:
 ```json
@@ -88,9 +88,16 @@ và thêm mô hình vào `dw.dim_model` nếu chưa có. Tên trong kho theo đ�
 
 | API trả `model_name` | `dim_model.name` | `dim_model.version` |
 |---|---|---|
+| `owner_score` | `owner_score` (LR V4) | Phiên bản LR kèm 12 ký tự đầu của SHA-256 artifact |
 | `owner_score_logistic` | `owner_score` (mô hình chính) | `owner_score_logistic@<model_version>` |
 | `owner_score_baseline` | `keyword_baseline` (baseline từ khóa) | `owner_score_baseline@<model_version>` |
 | tên khác | giữ nguyên | `<model_version>` |
 
 Lead (`ops.v_lead_candidates`) lấy theo `owner_score`. Người đăng chưa được mô hình chính chấm
 thì tạm dùng `keyword_baseline`.
+
+## Triển khai Owner Score V4
+
+Đặt `AI_OWNER_MODEL_HOST` trong `.env` trỏ tới thư mục mô hình tin cậy ngoài Git, chứa `split.json` và ba tệp Joblib từ cùng lần huấn luyện. Đặt `AI_OWNER_MODEL_CONFIG=LR2`. Compose gắn thư mục chỉ đọc và tự đặt `AI_OWNER_MODEL_DIR=/models/owner` bên trong API.
+
+Chạy `docker compose up -d --build api`. Kiểm tra `GET /health` có `trained_model_loaded=true`, `score_mode=logistic_regression` và `model_name=owner_score`. Khi gọi `POST /score`, điểm là 100 lần xác suất lớp chính chủ, làm tròn hai chữ số. Nhóm dự đoán là lớp có xác suất lớn nhất. Để quay về baseline, xóa giá trị cả hai biến trong `.env` rồi tạo lại service API.

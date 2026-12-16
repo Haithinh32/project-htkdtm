@@ -29,7 +29,8 @@ from collections import Counter
 from itertools import combinations
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
+AI_DIR = Path(__file__).resolve().parent
+ROOT_DIR = AI_DIR.parent.parent if AI_DIR.parent.name == "src" else AI_DIR
 
 CONTAINER = "htkdtm-label-studio"
 

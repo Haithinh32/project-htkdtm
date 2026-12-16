@@ -110,4 +110,7 @@ FROM dw.dim_poster p
 JOIN latest_score ls ON ls.poster_key = p.poster_key
 JOIN ops.contact c   ON c.phone_hash = p.phone_hash
 WHERE ls.predicted_group = 'chinh_chu'
-  AND c.delete_requested_at IS NULL;
+  AND c.delete_requested_at IS NULL
+  -- Khi bổ sung trang chi tiết, tin có thể chuyển từ danh tính tạm sang tài khoản thật.
+  -- Không dùng điểm của danh tính cũ để đại diện cụm nếu nó không còn tin nào.
+  AND EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = p.poster_key);

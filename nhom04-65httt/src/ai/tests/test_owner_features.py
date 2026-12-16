@@ -590,3 +590,12 @@ def test_company_ad_states():
     assert company_ad_state(None) == "missing"
 
     assert company_ad_state(1) == "invalid"
+
+
+def test_description_only_affects_content():
+    titles = [f"Phòng {i}" for i in range(5)]
+    values = build_features({}, titles, "Chính chủ cho thuê")
+    assert values["keyword_chinh_chu_count"] == 1
+    assert values["title_count"] == 5
+    assert build_features({}, titles, None) == build_features({}, titles)
+    assert build_features({}, titles, "Không nhận ký gửi")["keyword_moi_gioi_count"] == 0

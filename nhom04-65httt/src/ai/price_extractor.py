@@ -49,10 +49,10 @@ OTHER_COST = re.compile(
     r"\b(?:cọc|đặt cọc|điện|nước|"
     r"phí(?:\s+dịch vụ|\s+quản lý|"
     r"\s+gửi xe|\s+môi giới)?|"
-    r"giảm(?:\s+giá)?|"
+    r"giảm(?:\s+giá)?|tặng|hỗ trợ|lì xì|ra lộc|khuyến m[ạã]i|"
     r"giá\s+bán|bán|internet|wifi)"
     r"\s*(?:là\s+|giá\s+|"
-    r"chỉ\s+|từ\s+)?[:=]?\s*$"
+    r"chỉ\s+|ngay\s+|từ\s+)?[:=]?\s*$"
 )
 
 
@@ -62,7 +62,7 @@ NON_MONTHLY = re.compile(
     r"1\s+|per\s+)"
     r"(?:ngày|đêm|giờ|tuần|năm|"
     r"m2|m²|mét vuông|kwh|"
-    r"khối|m3|m³|người|xe)(?!\w)"
+    r"khối|m3|m³|người|ng|xe|số)(?!\w)"
 )
 
 MONTHLY = re.compile(
@@ -153,9 +153,11 @@ def convert_price_amount(amount, default_unit=None):
             else:
                 return None
 
-            value = Decimal(
-                match[1].replace(",", ".")
-            ) * factor
+            number = match[1]
+            # In rental listings, 1.600k means 1,600 thousand VND.
+            if factor == 1000 and re.fullmatch(r"[1-9]\d{0,2}[.,]\d{3}", number):
+                number = re.sub(r"[.,]", "", number)
+            value = Decimal(number.replace(",", ".")) * factor
 
     result = round(value)
 
@@ -196,6 +198,13 @@ def _candidates(text):
 
         # Bo qua gia theo ngay, gio, met vuong
         if NON_MONTHLY.match(right):
+            continue
+
+        # Avoid reading street numbers (24 Đồng Me, 136 Đ. ...) or
+        # apartment layout abbreviations (1K 1N) as rent.
+        if match["fixed"] and re.fullmatch(
+            r"(?:\d{1,3}\s*(?:đ|đồng)|1\s*k)", match["fixed"]
+        ):
             continue
 
         # Bo qua tin ban bat dong san

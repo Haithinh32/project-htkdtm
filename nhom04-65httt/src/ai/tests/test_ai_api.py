@@ -866,9 +866,17 @@ def test_trained_model_integration(
         assert 0 <= result["owner_score"] <= 100
 
         assert result["model_name"] == (
-            "owner_score_logistic"
+            "owner_score"
         )
 
         assert result["model_version"].startswith(
             "0.1-LR2-"
         )
+
+
+def test_score_description(client):
+    payload = score_payload()
+    payload.update(texts=[], description="Chính chủ cho thuê")
+    assert client.post("/score", json=payload).json()["predicted_group"] == "chinh_chu"
+    payload["description"] = "x" * 701
+    assert client.post("/score", json=payload).status_code == 422

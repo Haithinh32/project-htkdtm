@@ -19,7 +19,7 @@ from owner_baseline import (
 # 1. FEATURE SCHEMA
 # ============================================================
 
-FEATURE_VERSION = "1.0"
+FEATURE_VERSION = "1.1"
 
 COUNT_FIELDS = (
     "n_listings",
@@ -240,15 +240,11 @@ def has_pattern(texts, pattern):
 # 5. DAC TRUNG TU KHOA
 # ============================================================
 
-def content_features(texts):
+def content_features(texts, description=None):
 
-    detected = detect_signals(
-        texts
-    )
+    detected = detect_signals(texts, description)
 
-    normalized = normalize_texts(
-        texts
-    )
+    normalized = normalize_texts(texts, description)
 
     result = {}
 
@@ -448,14 +444,15 @@ def text_features(texts):
 
 def build_features(
     features=None,
-    texts=None
+    texts=None,
+    description=None
 ):
 
     result = {
 
         **behavior_features(features),
 
-        **content_features(texts),
+        **content_features(texts, description),
 
         **text_features(texts)
     }
@@ -477,14 +474,16 @@ def build_features(
 def feature_vector(
     features=None,
     texts=None,
-    use_weak_labels=False
+    use_weak_labels=False,
+    description=None
 ):
 
     values = build_features(
 
         features,
 
-        texts
+        texts,
+        description
     )
 
     names = (

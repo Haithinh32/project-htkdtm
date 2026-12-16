@@ -108,10 +108,21 @@ class AIClient:
             """
             SELECT p.poster_key, s.code AS source, p.n_listings, p.n_locations, p.n_property_types,
                    p.source_active_ads, p.is_company_ad,
-                   (SELECT array_agg(t ORDER BY t) FROM (
-                        SELECT f.title AS t FROM dw.fact_listing f
-                        WHERE f.poster_key = p.poster_key
-                        ORDER BY f.updated_at DESC LIMIT %(k)s) x) AS titles
+                   ARRAY(SELECT f.title FROM dw.fact_listing f
+                         WHERE f.poster_key = p.poster_key AND btrim(f.title) <> ''
+                         ORDER BY f.updated_at DESC NULLS LAST, f.listing_key DESC
+                         LIMIT %(k)s) AS titles,
+                   (SELECT left(coalesce(r.payload->'detail'->>'description',
+                                         r.payload->'jsonld'->>'description',
+                                         r.payload->>'description', r.payload->>'body'), 700)
+                    FROM dw.fact_listing f
+                    JOIN dw.dim_source s2 ON s2.source_key = f.source_key
+                    JOIN LATERAL (SELECT payload FROM raw.listing_raw r
+                                  WHERE r.source = s2.code AND r.source_id = f.source_listing_id
+                                  ORDER BY r.raw_id DESC LIMIT 1) r ON TRUE
+                    WHERE f.poster_key = p.poster_key
+                    ORDER BY f.updated_at DESC NULLS LAST, f.listing_key DESC
+                    LIMIT 1) AS description
             FROM dw.dim_poster p
             JOIN dw.dim_source s ON s.source_key = p.source_key
             WHERE p.poster_key = ANY(%(keys)s)
@@ -128,6 +139,7 @@ class AIClient:
                     "source_active_ads": row["source_active_ads"],
                     "is_company_ad": row["is_company_ad"],
                 },
+                "description": mask_phone(row.get("description") or "")[:700] or None,
                 "texts": [mask_phone(t) for t in (row["titles"] or [])],
             })
             if not out or out.get("predicted_group") not in GROUPS or "owner_score" not in out:

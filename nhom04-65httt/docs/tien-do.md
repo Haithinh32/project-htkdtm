@@ -106,7 +106,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Xây dựng evaluate_price.py để đánh giá kết quả
 - [x] Đối chiếu kết quả bóc tách với giá trong DW
 - [x] Kiểm thử hồi quy toàn bộ module AI sau commit 09
-- [ ] Phân tích 89 trường hợp giá không khớp với DW
+- [x] Phân tích 89 trường hợp giá không khớp với DW (mục 11 báo cáo AI)
 - [x] Chuẩn hóa đầu ra theo hợp đồng API AI - ETL
   - [x] Xây dựng module api_contract.py
   - [x] Chuẩn hóa 4 mã loại hình bất động sản
@@ -276,7 +276,7 @@ Do đó, mục tích hợp Gemini API và Instructor vẫn để chưa hoàn th�
   - [ ] So sánh chất lượng ba cấu hình trên tập gán nhãn
 
 - [x] Bổ sung bộ kiểm thử cho extraction_metrics.py
-- [ ] Xác nhận lại kiểm thử hồi quy toàn bộ module AI bằng log pytest
+- [x] Kiểm thử hồi quy toàn bộ module AI tại Commit 36, 426/426 đạt
 - [x] Tổng hợp kết quả thực nghiệm trên DW
 
 **Lưu ý:** Độ bao phủ và tỷ lệ khớp với DW chỉ là chỉ số đối chiếu tham khảo, không thay thế Precision, Recall và F1 trên tập gán nhãn thủ công.
@@ -1411,6 +1411,59 @@ Các nhiệm vụ chưa hoàn thành do giới hạn dữ liệu và điều ki�
 - [ ] Gemini và Instructor thực tế.
 
 Báo cáo tổng kết: docs/ai-final-report.md.
+
+### Commit 31 – Kiểm tra tập Gold Owner Score V4
+
+- [x] Nhập lại 200 mẫu từ bản xuất Label Studio của Hiếu và đối chiếu với tập Gold đã lưu.
+- [x] Xác nhận 180 nhãn hợp lệ, 20 mẫu không đủ căn cứ và 0 nhãn xung đột.
+- [x] Kiểm tra ngưỡng 20 nhãn mỗi nhóm. Có 58 chính chủ, 50 môi giới, 23 pass phòng và 49 vận hành mini.
+- [x] Đồng bộ ví dụ `POST /score` với Keyword Baseline 0.1.
+- [ ] Huấn luyện Logistic Regression và so sánh với baseline trên cùng tập kiểm thử V4.
+
+Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, mục 3.1](ai-final-report.md).
+
+### Commit 32 – Đặc trưng và nhãn yếu V4
+
+- [x] Dùng mô tả cho từ khóa ở bước huấn luyện, đánh giá và API. Giữ riêng thống kê tiêu đề. Phiên bản đặc trưng 1.1.
+- [x] Tạo 262 nhãn yếu môi giới từ company_ad. Không trùng poster_key hoặc split_group với 200 mẫu dành cho gán tay. LR1B và LR2 bỏ cả cờ company_ad và cờ thiếu tương ứng.
+- [x] 411 kiểm thử AI và 7 kiểm thử AIClient đạt. Dữ liệu đặt ngoài Git.
+- Kho cục bộ thiếu RAW nên các mẫu yếu chỉ có tiêu đề và đặc trưng hành vi. Kiểm tra ID không loại trừ được khả năng cùng người dùng nhiều tài khoản ở hai bản dữ liệu.
+
+### Commit 33 – Huấn luyện và đánh giá Logistic Regression
+
+- [x] Chia 143/37 theo nhóm, seed 42. Huấn luyện LR1, LR1B, LR2. Không có nhãn yếu trong tập test.
+- [x] Báo cáo P/R/F1 và ma trận nhầm lẫn ở mục 9 của báo cáo AI. Macro F1 trên test đạt 40% với baseline, 59,02% với LR1, 57,27% với LR1B và 56,31% với LR2.
+- [x] Chọn LR2 theo kiểm tra chéo 5 phần trên tập train. 39 kiểm thử mô hình và đánh giá đạt.
+
+### Commit 34 – Triển khai LR2 và tích hợp ETL
+
+- [x] Gắn thư mục mô hình chỉ đọc. FastAPI trả owner_score phiên bản 0.1-LR2-4a5132a7d99a. Cả 41 kiểm thử API đạt.
+- [x] ETL chạy trên PostgreSQL cô lập với hai tin giả lập. Xác nhận một dim_model, hai fact_owner_score, không ghi true_group, không phát sinh thêm điểm khi chạy lại và không còn dữ liệu thử sau rollback.
+- Chưa chấm lại toàn kho. Cấu hình triển khai và cách quay về baseline nằm trong [hợp đồng API](api-ai.md).
+
+### Commit 35 – Owner Score và Lead EspoCRM
+
+- [x] LR2 chấm hai mẫu giả lập. Chính chủ đạt 80,59 điểm, môi giới 24,02 điểm. Chỉ một Lead được tạo khi có liên hệ hợp lệ và tin còn hoạt động. Không tạo nếu thiếu liên hệ, có yêu cầu xóa hoặc không còn tin hoạt động.
+- [x] Chạy lại không nhân đôi Lead. Khi mất ánh xạ, job nối lại bằng phoneHash. Khi cập nhật, trạng thái đang liên hệ được giữ nguyên.
+- [x] Mô phỏng điểm mới đổi nhóm sang môi giới. Người đăng rời danh sách ứng viên, Lead cũ được giữ để bảo toàn lịch sử CRM.
+- [x] Mô phỏng API từ chối phân loại có và không có lịch sử. ETL bỏ qua phản hồi, không ghi điểm mới. Kết quả hợp lệ trước đó vẫn còn hiệu lực. LR2 hiện chọn lớp có xác suất lớn nhất, chưa có ngưỡng từ chối.
+- [x] 15 kiểm thử đạt, gồm kịch bản tích hợp trên EspoCRM 9.0 riêng, 7 kiểm thử CRM/BI với kho thử và 7 kiểm thử AIClient. Lead thử đã được dọn và giao dịch PostgreSQL đã rollback.
+
+### Commit 36 – Đánh giá bóc tách và bàn giao
+
+- [x] Chuẩn bị 100 đoạn mô tả trích từ RAW V4, 50 mỗi nguồn, lưu riêng ngoài Git. Đã đo độ phủ Regex và Underthesea.
+- [x] Kiểm tra bằng chứng trên 100 đoạn. Bộ kiểm chứng cục bộ loại 322/330 cụm ứng viên. 31 đoạn đủ điều kiện xem xét Gemini.
+- [x] Phân nhóm 89 chênh lệch giá. Sau sửa có 2.081/2.135 giá khớp và 54 giá lệch.
+- [x] Hồi quy đạt 426 kiểm thử AI, 125 backend, 6 HTTP cho mỗi chế độ và ETL PostgreSQL. Xem [báo cáo](ai-final-report.md) và [bàn giao](ai-handover.md).
+- [ ] Gán tay và rà soát các trường của 100 mẫu. Chưa có nhãn bóc tách để tính P/R/F1.
+- [ ] Đo Gemini thật trên cùng bộ nhãn khi có khóa API. Cần RAW đầy đủ để đánh giá trên tin nguyên vẹn.
+
+### Commit 37 – Chạy ETL trên RAW thật và kiểm tra ứng viên Lead
+
+- [x] Lấy 123 tin mới, nạp 122 tin và chấm đủ 91/91 người đăng hiện có tin. Chạy lại tăng dần không tạo thêm điểm.
+- [x] Loại 5 ứng viên không còn tin gắn với danh tính. Kiểm tra 19 cụm trong truy vấn CRM, không trùng owner_key. Không đẩy liên hệ thật.
+- [x] Nạp 100 mẫu độc lập vào Label Studio, đối chiếu nội dung và đo độ phủ. 438 kiểm thử AI và 7 kiểm thử AIClient đạt.
+- [ ] Chờ nhãn thủ công và khóa Gemini để đo chất lượng bóc tách. Chi tiết ở [báo cáo mục 13](ai-final-report.md).
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái

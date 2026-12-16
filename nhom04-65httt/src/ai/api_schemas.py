@@ -136,6 +136,8 @@ class ScoreRequest(StrictSchema):
         default_factory=ScoreFeatures
     )
 
+    description: str | None = Field(default=None, max_length=700)
+
     texts: list[ListingTitle] = Field(
         default_factory=list,
         max_length=5

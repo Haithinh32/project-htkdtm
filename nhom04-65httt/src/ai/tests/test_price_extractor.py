@@ -103,3 +103,21 @@ def test_reject_invalid_or_ambiguous_price(text):
     assert result["price_min_vnd"] is None
 
     assert result["price_max_vnd"] is None
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("Phòng trọ 3.300k/tháng", 3300000),
+    ("Cho thuê 1.600 k/tháng", 1600000),
+    ("Phòng trọ 2,5tr được tặng 500k tháng đầu", 2500000),
+    ("Phòng trọ hỗ trợ ngay 1 triệu tiền cọc", None),
+    ("Phòng trọ giảm ngay 300k", None),
+    ("Phòng trọ 1K 1N", None),
+    ("Phòng trọ 1N 1K giá 6.250k/tháng", 6250000),
+    ("Phòng trọ điện 2,5k/số", None),
+    ("Phòng trọ ngõ 24 Đồng Me", None),
+    ("Phòng trọ tại 136 Đ. Tô Hiệu", None),
+    ("Cho thuê 1.250k/ng/tháng", None),
+    ("Giá 15 triệu/năm", None),
+])
+def test_price_audit_regressions(text, expected):
+    assert extract_information(text)["price_vnd"] == expected

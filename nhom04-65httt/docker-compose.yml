@@ -97,8 +97,8 @@ services:
 
     environment:
       TZ: Asia/Ho_Chi_Minh
-      AI_OWNER_MODEL_DIR: ""
-      AI_OWNER_MODEL_CONFIG: ""
+      AI_OWNER_MODEL_DIR: ${AI_OWNER_MODEL_HOST:+/models/owner}
+      AI_OWNER_MODEL_CONFIG: ${AI_OWNER_MODEL_CONFIG:-}
       # Tầng 3 bóc tách (POST /extract/llm). Trống key thì tắt, /extract vẫn chạy cục bộ.
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
@@ -106,6 +106,12 @@ services:
       OMP_NUM_THREADS: "1"
       OPENBLAS_NUM_THREADS: "1"
       MKL_NUM_THREADS: "1"
+
+    volumes:
+      - type: bind
+        source: ${AI_OWNER_MODEL_HOST:-./src/ai/models}
+        target: /models/owner
+        read_only: true
 
     ports:
       - "127.0.0.1:${AI_API_PORT:-8001}:8000"
