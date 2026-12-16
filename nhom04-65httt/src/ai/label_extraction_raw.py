@@ -92,7 +92,7 @@ def convert(tasks, expected):
         data = task["data"]
         sid = data["sample_id"]
         original = lookup.pop(sid, None)
-        if not original or any(data.get(k) != v for k, v in original.items()):
+        if "review_source" in data or not original or any(data.get(k) != v for k, v in original.items()):
             raise ValueError("Duplicate or modified task")
         annotations = [a for a in task["annotations"] if not a.get("was_cancelled")]
         if len(annotations) != 1 or task.get("predictions") or annotations[0].get("prediction"):
