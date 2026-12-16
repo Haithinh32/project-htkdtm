@@ -1491,6 +1491,12 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
   biểu đồ "Từ khóa xếp → AI xếp". View `dw.v_owner_ai_vs_keyword`; cổng quản trị tự áp lại `07_bi_views.sql`.
 - [x] Báo cáo kết quả đối chiếu kết quả dự kiến, số liệu lấy theo dashboard: `docs/bao-cao-ket-qua.md`.
 
+### Commit 39 – Phân tích lỗi và đặc trưng V5
+
+- LR2 V4 sai 16/37 mẫu. Trong 10 môi giới, 4 bị xếp sang vận hành mini, 3 sang pass phòng. Có 3/12 chính chủ bị xếp sang vận hành mini.
+- Thêm tỷ lệ tin theo khu vực, mức phân tán loại hình, quy mô và số tin hoạt động khác, cùng TF-IDF từ và ký tự tiếng Việt. Chỉ fit từ điển và bộ chuẩn hóa trên từng phần train. Hai kiểm thử đạt.
+- Quy tắc thử nghiệm trước khi so sánh: chọn theo macro F1 kiểm tra chéo trên train. Chỉ triển khai thử khi vượt LR2 về macro F1 cả trên kiểm tra chéo lẫn test, đồng thời accuracy và precision chính chủ trên test không giảm. Tập test đã xem từ V4, cần tập độc lập mới để xác nhận.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
