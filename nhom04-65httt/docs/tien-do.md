@@ -1441,6 +1441,14 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] ETL chạy trên PostgreSQL cô lập với hai tin giả lập. Xác nhận một dim_model, hai fact_owner_score, không ghi true_group, không phát sinh thêm điểm khi chạy lại và không còn dữ liệu thử sau rollback.
 - Chưa chấm lại toàn kho. Cấu hình triển khai và cách quay về baseline nằm trong [hợp đồng API](api-ai.md).
 
+### Commit 35 – Owner Score và Lead EspoCRM
+
+- [x] LR2 chấm hai mẫu giả lập. Chính chủ đạt 80,59 điểm, môi giới 24,02 điểm. Chỉ một Lead được tạo khi có liên hệ hợp lệ và tin còn hoạt động. Không tạo nếu thiếu liên hệ, có yêu cầu xóa hoặc không còn tin hoạt động.
+- [x] Chạy lại không nhân đôi Lead. Khi mất ánh xạ, job nối lại bằng phoneHash. Khi cập nhật, trạng thái đang liên hệ được giữ nguyên.
+- [x] Mô phỏng điểm mới đổi nhóm sang môi giới. Người đăng rời danh sách ứng viên, Lead cũ được giữ để bảo toàn lịch sử CRM.
+- [x] Mô phỏng API từ chối phân loại có và không có lịch sử. ETL bỏ qua phản hồi, không ghi điểm mới. Kết quả hợp lệ trước đó vẫn còn hiệu lực. LR2 hiện chọn lớp có xác suất lớn nhất, chưa có ngưỡng từ chối.
+- [x] 15 kiểm thử đạt, gồm kịch bản tích hợp trên EspoCRM 9.0 riêng, 7 kiểm thử CRM/BI với kho thử và 7 kiểm thử AIClient. Lead thử đã được dọn và giao dịch PostgreSQL đã rollback.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
