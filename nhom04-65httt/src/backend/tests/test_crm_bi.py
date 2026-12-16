@@ -31,6 +31,7 @@ try:        # máy chỉ cài requirements.txt chung (chưa có requests) thì b
 except ImportError:
     raise unittest.SkipTest("Chưa cài requests (pip install requests) cho phần CRM/BI")
 
+from etl.owner_decision import BROKER_MIN_LISTINGS, BROKER_MIN_LOCATIONS
 from crm import db, lead_admin, push_leads, sync_status  # noqa: E402
 from crm.espo_client import EspoError  # noqa: E402
 from crm.settings import load_settings  # noqa: E402
@@ -55,7 +56,7 @@ UPDATE dw.dim_poster SET poster_group = 'chua_xac_dinh' WHERE poster_group <> 'c
 
 # Người đăng THẬT có SĐT, còn tin hiển thị, biết quận cũ; ưu tiên tin mới thấy gần đây
 SEED_PICK_SQL = """
-SELECT p.poster_key, p.phone_hash
+SELECT p.poster_key, p.phone_hash, p.n_listings, p.n_locations
 FROM dw.dim_poster p
 JOIN LATERAL (SELECT max(t.full_date) AS last_active
               FROM dw.fact_listing f
@@ -229,8 +230,11 @@ class CrmBiTest(unittest.TestCase):
         self.assertIn(lead["teamsIds"][0], {"t1", "t2"})
         self.assertGreaterEqual(lead["listingCount"], 1)
         self.assertIn("miễn trung gian", lead["ownerReason"])
-        # mọi người đăng được chấm (tin thật, phần lớn Phongtro123 không có ngày đăng) đều thành lead
-        self.assertEqual(r1.created, len(self.seeded))
+        # Check identities, including the behavior veto even for high Owner Scores.
+        expected = {p["phone_hash"].strip() for p in self.seeded
+                    if p["n_listings"] < BROKER_MIN_LISTINGS and p["n_locations"] < BROKER_MIN_LOCATIONS}
+        self.assertEqual({l["phoneHash"] for l in self.espo.records["Lead"].values()}, expected)
+        self.assertEqual(r1.created, len(expected))
         self.assertTrue(all(l["lastPostedAt"] for l in self.espo.records["Lead"].values()))
         # mỗi chủ nhà (cụm) chỉ có 1 lead
         keys = [l["ownerKey"] for l in self.espo.records["Lead"].values()]
@@ -320,6 +324,7 @@ class CrmBiTest(unittest.TestCase):
                         + list(p.get("groupbyRows") or []) + list(p.get("groupbyColumns") or [])
                     if p.get("spatial"):
                         dims += [p["spatial"]["latCol"], p["spatial"]["lonCol"]]
+                    dims = [d["sqlExpression"] if isinstance(d, dict) else d for d in dims]
                     where = " AND ".join(f["sqlExpression"] for f in p.get("adhoc_filters", [])) or "TRUE"
                     if p.get("query_mode") == "raw":
                         sql = f"SELECT {', '.join(p['all_columns'])} FROM dw.{c.dataset} LIMIT 5"

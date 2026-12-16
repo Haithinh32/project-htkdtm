@@ -1508,6 +1508,12 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - V5 đạt 22/37, accuracy 59,46%, macro F1 63,56%. Precision chính chủ 80% thấp hơn 88,89% của LR2. Giữ LR2 trên API. Xem mục 14 của báo cáo AI.
 - Sáu kiểm thử kiểm tra điều kiện triển khai đạt. Báo cáo so sánh lưu riêng trong owner_model_v5/comparison.json.
 
+### Commit 42 – Hồi quy hệ thống và nghiệm thu thử
+
+- [x] 451 kiểm thử AI, 139 kiểm thử backend, HTTP 6/6 ở mỗi chế độ. Kiểm tra PostgreSQL, EspoCRM riêng và truy vấn 29 biểu đồ.
+- [x] Chạy ETL trên bản sao RAW thật. Chấm 91 người đăng, không trùng cụm trong hàng đợi. V5 chạy ngoại tuyến, trùng dự đoán với V4 ở 51/91 người.
+- [x] Xem mục 14–15 của [báo cáo AI](ai-final-report.md). Tiếp tục dùng LR2 vì precision chính chủ của V5 giảm. Chưa có nhãn mới để đánh giá độc lập.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
