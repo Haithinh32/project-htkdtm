@@ -1458,6 +1458,13 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [ ] Gán tay và rà soát các trường của 100 mẫu. Chưa có nhãn bóc tách để tính P/R/F1.
 - [ ] Đo Gemini thật trên cùng bộ nhãn khi có khóa API. Cần RAW đầy đủ để đánh giá trên tin nguyên vẹn.
 
+### Commit 37 – Chạy ETL trên RAW thật và kiểm tra ứng viên Lead
+
+- [x] Lấy 123 tin mới, nạp 122 tin và chấm đủ 91/91 người đăng hiện có tin. Chạy lại tăng dần không tạo thêm điểm.
+- [x] Loại 5 ứng viên không còn tin gắn với danh tính. Kiểm tra 19 cụm trong truy vấn CRM, không trùng owner_key. Không đẩy liên hệ thật.
+- [x] Nạp 100 mẫu độc lập vào Label Studio, đối chiếu nội dung và đo độ phủ. 438 kiểm thử AI và 7 kiểm thử AIClient đạt.
+- [ ] Chờ nhãn thủ công và khóa Gemini để đo chất lượng bóc tách. Chi tiết ở [báo cáo mục 13](ai-final-report.md).
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu

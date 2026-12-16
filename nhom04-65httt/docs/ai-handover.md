@@ -546,3 +546,23 @@ Chạy `docker compose exec -T api python -m pytest -p no:cacheprovider -q tests
 - `etl.ai_e2e` dùng PostgreSQL cổng 55432, database `htkdtm_ai_e2e`, user `ai_e2e`, biến `AI_E2E_PASSWORD`, schema 01–06 không nạp snapshot.
 - `tests/test_owner_crm_e2e.py` cần thêm EspoCRM 9.0 riêng tại 127.0.0.1 cổng 18080 với trường tùy chỉnh của nhóm, tài khoản admin và biến `AI_E2E_CRM_PASSWORD`. Kịch bản có tạo, cập nhật và dọn Lead thử.
 - `tests/test_crm_bi.py` dùng `DW_TEST_DSN` trỏ tới kho thử khác có snapshot. Bộ kiểm thử này làm sạch các bảng thử nên chỉ dùng database riêng có chữ test trong tên.
+
+## Đợt RAW mới và gán nhãn trực tiếp trong Label Studio
+
+Đây là tập đánh giá mới thay cho các đoạn trích V4 trong hướng dẫn trước. Chỉ gán nhãn một lần trong Label Studio. Không cần điền lại tệp JSON cũ. Dữ liệu RAW của đợt này nằm riêng trong database `htkdtm_v4_raw_20261216` trên PostgreSQL cục bộ. Không đưa dữ liệu RAW, tác vụ, khóa hoặc nhãn cá nhân lên Git.
+
+Mở dự án **Bóc tách RAW V4 - 100 tin** tại [Label Studio cục bộ](http://127.0.0.1:8091/). Chỉ đọc phần tiêu đề và mô tả trên màn hình. Không tra dữ liệu trong DW, không dùng dự đoán AI. Nhập giá theo tháng bằng số đồng không kèm dấu phân cách, diện tích theo m², số phòng ngủ bằng số nguyên, chọn loại hình rồi chép địa chỉ và tên người đăng nếu nêu rõ. Nhập `-` khi tin không đề cập, `SKIP` khi có nhiều giá trị mâu thuẫn hoặc không thể đánh giá. Lưu từng mẫu bằng Submit.
+
+Sau khi đủ 100 mẫu, chạy từ thư mục nhóm trong PowerShell. Bộ xuất đối chiếu mã và nội dung với tệp tác vụ ban đầu, từ chối tác vụ thiếu trường, đã bị sửa, có dự đoán đính kèm hoặc có nhiều lượt gán. Tệp Gold cũ sẽ không bị ghi đè.
+
+```powershell
+$dir = "$env:LOCALAPPDATA/htkdtm-ai/extraction_raw_20261216"
+$env:LABEL_STUDIO_TOKEN = docker compose exec -T label-studio printenv LABEL_STUDIO_USER_TOKEN
+& ./src/ai/venv/Scripts/python.exe src/ai/label_extraction_raw.py export --dir $dir
+if ($LASTEXITCODE -ne 0) { throw "Kiểm tra lại tiến độ hoặc dữ liệu đã gán" }
+docker compose run --rm --no-deps -v "${dir}:/review:ro" api python evaluate_extraction.py evaluate --input /review/gold.json
+```
+
+Để đánh giá bổ sung với Gemini, cấu hình `GEMINI_API_KEY` trong `.env` cục bộ rồi chạy lại lệnh Docker cuối có thêm `--gemini`. Lệnh này có thể phát sinh phí và chỉ gửi các cụm bằng chứng được phép. Báo cáo ghi riêng số mẫu gửi đi và số lần gọi API. Không suy ra chỉ số từ dữ liệu chưa gán.
+
+Để kiểm tra lại ETL trên dữ liệu đợt này, đặt `$env:POSTGRES_DB="htkdtm_v4_raw_20261216"` trong phiên PowerShell riêng ở `src/backend`, rồi chạy `.\.venv\Scripts\python.exe -m etl.audit_owner_leads`. Công cụ chỉ đọc và báo lỗi nếu thiếu điểm, lệch nhóm, có ứng viên không còn tin hoặc trùng cụm. Bản sửa view đã áp dụng cho database riêng. Với database cũ, cần cập nhật định nghĩa `ops.v_lead_candidates` ở cuối `src/database/05_ops.sql` khi triển khai. Không xóa volume để cập nhật view.

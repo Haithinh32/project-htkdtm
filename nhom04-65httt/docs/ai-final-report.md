@@ -261,3 +261,26 @@ Bộ kiểm chứng cục bộ nghiêm ngặt loại 322/330 cụm ứng viên r
 Tập 100 đoạn đang chờ gán nhãn thủ công. Chưa thể báo cáo Precision, Recall, F1 từng trường hoặc so sánh chất lượng Gemini trên cùng nhãn. Chương trình chặn đánh giá khi còn `UNREVIEWED`.
 
 Kết quả hồi quy gồm 426 kiểm thử AI, 125 kiểm thử backend, 6/6 kiểm thử HTTP trên LR2 và 6/6 trên baseline. ETL tích hợp PostgreSQL chạy lại sau khi build API và rollback thành công.
+
+## 13. Đối chiếu trên đợt RAW mới ngày 16/12/2026
+
+Đợt mới chạy trong database riêng. Không thay đổi kho 9.630 tin hay đưa liên hệ thật vào CRM. Crawler lấy 64 tin Chợ Tốt và 59 tin Phongtro123, trong đó có 52 trang chi tiết Phongtro123. Cả hai nguồn báo thành công và không có lỗi HTTP.
+
+Sau khi thu thập xong, ETL chạy lại toàn bộ 123 tin, nạp 122 tin, loại một tin Phongtro123 vì thiếu giá, gọi bóc tách cho 6 tin và chấm 91 người đăng bằng LR2. Không có lỗi API. Lượt tăng dần tiếp theo nạp 0 tin và ghi 0 điểm mới. Có 182 dòng lịch sử điểm do đã chạy một lượt khi crawler đang bổ sung trang chi tiết và một lượt đầy đủ. Không cộng hai lượt để đếm số người đăng.
+
+Cả 91 danh tính đang gắn với tin đều có điểm và khớp nhóm mới nhất trong DW. Khi bổ sung chi tiết, một số tin chuyển sang tài khoản có mã người đăng. Có 5 danh tính cũ còn điểm chính chủ dù không còn tin. Sau khi thêm điều kiện kiểm tra tin hiện hữu trong `ops.v_lead_candidates`, số ứng viên giảm từ 25 xuống 20. Truy vấn đẩy CRM chọn 19 cụm đủ điều kiện, không trùng owner_key. Không chạy job gửi liên hệ.
+
+### Bóc tách trên 100 tin có tiêu đề và mô tả cùng nguồn
+
+Lấy mẫu theo seed 42 từ phiên bản mới nhất, 50 tin mỗi nguồn. Với Phongtro123 chỉ lấy trang có mô tả chi tiết. Các mẫu trong mục này khác 100 đoạn trích ở mục 12. Đã đối chiếu đủ 100 văn bản với bản xuất Label Studio và xác nhận không có dự đoán kèm theo.
+
+| Số tin có kết quả | Regex | Regex + Underthesea | Kiểm chứng cục bộ |
+|---|---:|---:|---:|
+| Giá | 53 | 53 | 53 |
+| Diện tích | 48 | 48 | 48 |
+| Loại hình | 83 | 83 | 83 |
+| Phòng ngủ | 17 | 17 | 17 |
+| Tên người đăng | 0 | 3 | 3 |
+| Địa chỉ | 0 | 10 | 10 |
+
+Sau tầng 2, có 91/100 tin thiếu ít nhất một trường API. Bộ kiểm chứng cục bộ loại 308/316 cụm ứng viên. Có 21 tin đủ điều kiện gửi Gemini, số cuộc gọi thật là 0 vì chưa có khóa. Các số trên đo độ phủ và điều kiện gọi dịch vụ. Chưa có nhãn thủ công nên chưa tính được P/R/F1 bóc tách.
