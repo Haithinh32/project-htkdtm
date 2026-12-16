@@ -511,3 +511,38 @@ Container PostgreSQL thử nghiệm đã được dừng và biến môi trườ
 Báo cáo tổng kết chi tiết tại docs/ai-final-report.md.
 
 Trạng thái bàn giao: hoàn thành kiểm thử tích hợp kỹ thuật trong phạm vi hiện tại; việc huấn luyện và đánh giá Logistic Regression thực tế vẫn phụ thuộc vào dữ liệu Gold đủ điều kiện.
+## Bàn giao V4 sau Commit 36
+
+API hiện chạy LR2. Các kết quả mới thay thế trạng thái triển khai ở Commit 30. Xem [báo cáo mục 9–12](ai-final-report.md) và [cấu hình API](api-ai.md).
+
+### Dữ liệu riêng
+
+Các đường dẫn dưới đây nằm trong `%LOCALAPPDATA%\htkdtm-ai` của tài khoản Windows chạy dự án. Giữ các tệp này ngoài Git.
+
+- `owner_score_v4` chứa manifest, nhãn thủ công, 180 mẫu Gold và `weak_v4.json` gồm 262 nhãn yếu.
+- `owner_model_v4` chứa LR1, LR1B, LR2, thông tin chia tập, báo cáo huấn luyện và `evaluation.json`.
+- `extraction_review_v4.json` chứa 100 đoạn RAW trích từ V4. Trường `title` của định dạng cũ chứa toàn bộ đoạn cần đọc. Tệp `extraction_gold.json` cũ chỉ có tiêu đề và chưa được gán nhãn.
+
+### Hoàn tất phần gán tay
+
+Đã tạo bản sao riêng `extraction_labeled_v4.json` để gán nhãn. Trên máy mới, sao chép tệp review sang tên này nếu chưa có. Giữ nguyên sample_id, source và nội dung. Thay từng giá trị UNREVIEWED trong labels bằng giá thuê tháng tính theo đồng, diện tích m², mã loại hình, số phòng ngủ, tên người đăng và địa chỉ tương ứng. Dùng số cho giá, diện tích và phòng ngủ. Loại hình nhận một trong bốn mã `nha_nguyen_can`, `chung_cu`, `can_ho_mini`, `phong_tro`. Dùng JSON null khi không nêu, chuỗi "SKIP" nếu không thể đánh giá. Không chép nhãn từ DW hoặc dự đoán mô hình.
+
+Chạy trong `src/ai` với môi trường đã cài requirements. Lệnh cuối chỉ dùng khi đã cấu hình GEMINI_API_KEY trong biến môi trường và muốn gọi dịch vụ thật. Chương trình chỉ chuyển các cụm bằng chứng được phép và chia tối đa 25 mẫu mỗi lô.
+
+```powershell
+$dir = "$env:LOCALAPPDATA\htkdtm-ai"
+python audit_price_differences.py
+python audit_extraction_v4.py --input "$dir/extraction_review_v4.json"
+python evaluate_extraction.py evaluate --input "$dir/extraction_labeled_v4.json"
+python evaluate_extraction.py evaluate --input "$dir/extraction_labeled_v4.json" --gemini
+```
+
+Để lấy lại mẫu từ manifest, thêm `--manifest "$dir/owner_score_v4/manifest.json"` vào lệnh audit_extraction_v4 và chỉ định đường dẫn mới cho `--input`. Công cụ từ chối ghi đè tệp đã có.
+
+### Kiểm thử vận hành
+
+Chạy `docker compose exec -T api python -m pytest -p no:cacheprovider -q tests` tại thư mục nhóm. Tại `src/backend`, chạy `python -m etl.ai_smoke --url http://127.0.0.1:8001` và `python -m pytest -q`. Một số bài tích hợp cần dịch vụ thử riêng.
+
+- `etl.ai_e2e` dùng PostgreSQL cổng 55432, database `htkdtm_ai_e2e`, user `ai_e2e`, biến `AI_E2E_PASSWORD`, schema 01–06 không nạp snapshot.
+- `tests/test_owner_crm_e2e.py` cần thêm EspoCRM 9.0 riêng tại 127.0.0.1 cổng 18080 với trường tùy chỉnh của nhóm, tài khoản admin và biến `AI_E2E_CRM_PASSWORD`. Kịch bản có tạo, cập nhật và dọn Lead thử.
+- `tests/test_crm_bi.py` dùng `DW_TEST_DSN` trỏ tới kho thử khác có snapshot. Bộ kiểm thử này làm sạch các bảng thử nên chỉ dùng database riêng có chữ test trong tên.

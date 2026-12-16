@@ -8,6 +8,8 @@
 
 **Ngày cập nhật:** 16/12/2026
 
+**Cập nhật V4.** Xem mục 9–12 về so sánh mô hình, triển khai LR2, kiểm thử EspoCRM và kết quả bóc tách. Các bảng ở mục 2, 4, 5 và 6 ghi lại lần bàn giao trước V4.
+
 ## 1. Phạm vi thực hiện
 
 Phân hệ AI được phát triển nhằm hỗ trợ bóc tách thông tin bất động sản, bổ sung các trường dữ liệu còn thiếu, phân loại người đăng và cung cấp Owner Score cho pipeline ETL, Data Warehouse và CRM.
@@ -135,13 +137,13 @@ V4 đã bổ sung mô tả từ RAW và 50 nhãn môi giới. Mỗi mẫu chỉ 
 Các công việc còn lại:
 
 - Kiểm chứng độc lập dữ liệu đánh giá.
-- Triển khai Logistic Regression nếu đáp ứng yêu cầu.
-- Tích hợp Gemini và Instructor thực tế nếu đủ điều kiện.
+- Gán nhãn thủ công tập bóc tách và đo P/R/F1.
+- Đánh giá Gemini với khóa hợp lệ trên cùng tập đã gán nhãn.
 - Đánh giá hiệu năng dưới tải vận hành.
 
 Không sử dụng Weak Label thay thế Gold Label chưa được xác minh.
 
-## 8. Kết luận
+## 8. Kết luận tại lần bàn giao ban đầu
 
 Phân hệ AI đã hoàn thành các thành phần kỹ thuật, API, quy trình chuẩn bị dữ liệu và kiểm thử tích hợp trong phạm vi dữ liệu hiện có.
 
@@ -203,3 +205,59 @@ python train_owner_model.py train @inputs --out $out --seed 42
 python select_owner_model.py @inputs --models $out
 python evaluate_owner_models.py evaluate @inputs --models $out --output "$out/evaluation.json"
 ```
+
+## 10. Triển khai và kiểm thử Lead (Commit 34–35)
+
+API cục bộ tải LR2 phiên bản `0.1-LR2-4a5132a7d99a` từ thư mục chỉ đọc. ETL thử trên PostgreSQL tách biệt ghi một dòng `dw.dim_model` có tên `owner_score` và hai dòng `dw.fact_owner_score`. Lần chạy thứ hai không có tin mới nên không ghi thêm điểm. Cả hai dự đoán đều để trống nhãn xác minh. Sau rollback, số bản ghi thử tồn tại là 0.
+
+Trên hai tin giả lập, LR2 chấm 80,59 điểm cho mẫu chính chủ và 24,02 cho mẫu môi giới. Điều kiện xét Lead dựa vào nhóm dự đoán chính chủ của mô hình ưu tiên, liên hệ chưa yêu cầu xóa và độ mới của tin còn hoạt động. Hệ thống không áp dụng ngưỡng 80 điểm. Job gộp danh tính theo cụm và tìm lại Lead theo phoneHash nếu mất ánh xạ.
+
+Kiểm thử với EspoCRM 9.0 và MariaDB 11.4 riêng tạo đúng một Lead, cập nhật và nối lại cùng bản ghi mà vẫn giữ trạng thái đang liên hệ. Khi mô phỏng đổi nhóm sang môi giới, ứng viên biến mất nhưng Lead trước đó vẫn được giữ. Phản hồi từ chối được giả lập tại biên HTTP vì LR2 hiện luôn chọn một lớp. ETL bỏ qua lần chấm đó, nên điểm cũ vẫn có thể được dùng nếu đã tồn tại. Chưa chấm lại toàn bộ kho và chưa gửi liên hệ tới người thật.
+
+## 11. Đối chiếu giá trên 9.630 tiêu đề
+
+Dùng `audit_price_differences.py` để phân nhóm theo dấu hiệu trong tiêu đề và độ lệch. Mỗi dòng thuộc một nhóm. Các nhóm là giả thuyết để rà soát vì giá lưu trong kho cũng có thể sai.
+
+| Dấu hiệu trước khi sửa | Số tin |
+|---|---:|
+| Chênh lệch tối đa 10% so với DW | 37 |
+| Khuyến mãi, hỗ trợ hoặc tiền cọc | 25 |
+| Dấu phân cách hàng nghìn trước đơn vị k | 6 |
+| Số địa chỉ đi cùng Đ. hoặc Đồng | 3 |
+| Ký hiệu bố cục phòng 1K | 3 |
+| Đơn giá điện | 1 |
+| Giá DW dưới 1.000 đồng | 1 |
+| Chưa xác định | 13 |
+| **Tổng** | **89** |
+
+Không phát hiện trường hợp có đơn vị ngày/năm rõ ràng trong nhóm lệch theo quy tắc này. Thiếu nội dung đầy đủ để kết luận giá từng phòng hay cả căn ở các tin mơ hồ. Regex đã xử lý các mẫu như 3.300k, loại ngữ cảnh tặng tiền, hỗ trợ, địa chỉ và đơn giá điện.
+
+| Chỉ tiêu | Trước | Sau |
+|---|---:|---:|
+| Có giá cố định để đối chiếu | 2.158 | 2.135 |
+| Khớp DW | 2.069 | 2.081 |
+| Lệch DW | 89 | 54 |
+| Tỷ lệ khớp trên số đã so | 95,88% | 97,47% |
+
+Số khớp tăng 12 và số so sánh giảm 23. Việc giảm 35 trường hợp lệch bao gồm cả các trường hợp ngừng đưa ra giá. Tỷ lệ khớp DW không đo độ chính xác trên nhãn thủ công.
+
+## 12. Đánh giá bóc tách và hồi quy (Commit 36)
+
+Kho cục bộ không có bản ghi trong `raw.listing_raw`. Thay vào đó, lấy 50 đoạn mô tả Chợ Tốt và 50 đoạn Phongtro123 đã che liên hệ từ manifest V4, seed 42. Mỗi đoạn dài tối đa 700 ký tự. Các đoạn thuộc mẫu chọn theo nhóm người đăng nên kết quả không đại diện toàn kho. Không ghép tiêu đề với mô tả khi chưa xác định được chúng thuộc cùng một tin.
+
+| Trường có dự đoán trên 100 đoạn | Regex | Regex + Underthesea | Sau kiểm chứng cục bộ |
+|---|---:|---:|---:|
+| Giá | 31 | 31 | 31 |
+| Diện tích | 49 | 49 | 49 |
+| Loại hình | 63 | 63 | 63 |
+| Phòng ngủ | 17 | 17 | 17 |
+| Tên người đăng | 0 | 3 | 3 |
+| Địa chỉ | 0 | 21 | 21 |
+
+Sau tầng 2 có 95/100 đoạn thiếu ít nhất một trong bốn trường API. Sau bước kiểm chứng cục bộ, 31/100 đoạn còn trường thiếu có bằng chứng đủ điều kiện gửi Gemini. Chưa có khóa Gemini trên máy nên số lượt gọi thật của lần đánh giá này bằng 0. Tích hợp dùng schema phản hồi Gemini, Pydantic và bộ kiểm chứng sẵn có. Không cần thêm Instructor để thực hiện lại các bước kiểm tra kiểu, thử lại và kiểm tra ngữ cảnh đã có.
+
+Bộ kiểm chứng cục bộ nghiêm ngặt loại 322/330 cụm ứng viên riêng biệt tính theo từng trường trong từng đoạn, gồm 162/163 cụm giá, 60/65 diện tích, 68/68 loại hình và 32/34 phòng ngủ. Nhiều ứng viên trong một mệnh đề, giá trị mâu thuẫn hoặc ngữ cảnh không phù hợp đều có thể khiến cả trường bị loại. Số này không phải số lỗi Gemini hay số dự đoán sai. Tầng cục bộ không bổ sung thêm trường nào trên tập này.
+
+Tập 100 đoạn đang chờ gán nhãn thủ công. Chưa thể báo cáo Precision, Recall, F1 từng trường hoặc so sánh chất lượng Gemini trên cùng nhãn. Chương trình chặn đánh giá khi còn `UNREVIEWED`.
+
+Kết quả hồi quy gồm 426 kiểm thử AI, 125 kiểm thử backend, 6/6 kiểm thử HTTP trên LR2 và 6/6 trên baseline. ETL tích hợp PostgreSQL chạy lại sau khi build API và rollback thành công.

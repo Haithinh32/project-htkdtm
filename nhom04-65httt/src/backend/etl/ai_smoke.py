@@ -261,7 +261,8 @@ def test_complete_listing(client):
     record = make_listing(
         price_vnd=4000000,
         area_m2=30.0,
-        property_type_key=2
+        property_type_key=2,
+        bedrooms=1
     )
 
     require(
@@ -272,7 +273,8 @@ def test_complete_listing(client):
     require(
         record.price_vnd == 4000000
         and record.area_m2 == 30.0
-        and record.property_type_key == 2,
+        and record.property_type_key == 2
+        and record.bedrooms == 1,
         "Complete listing was modified"
     )
 
@@ -299,76 +301,33 @@ def test_score_posters(client):
         "Unexpected number of SELECT statements"
     )
 
-    require(
-        scored == 1,
-        "Only one poster should be classified"
+    health = client._client.get("/health")
+    health.raise_for_status()
+    metadata = health.json()
+    lr = metadata["score_mode"] == "logistic_regression"
+    expected = ("owner_score", metadata["model_version"]) if lr else (
+        "keyword_baseline", "owner_score_baseline@0.1"
     )
-
-    require(
-        len(connection.writes) == 3,
-        "Unexpected number of simulated writes"
-    )
-
-    model_table, model_params = connection.writes[0]
-    fact_table, fact_params = connection.writes[1]
-    poster_table, poster_params = connection.writes[2]
-
-    require(
-        model_table == "dim_model",
-        "Missing model registration"
-    )
-
-    require(
-         model_params == (
-            "keyword_baseline",
-            "owner_score_baseline@0.1"
-        ),
-        "Incorrect model metadata"
-    )
-
-    require(
-        fact_table == "fact_owner_score",
-        "Missing score fact"
-    )
-
-    require(
-        fact_params[0] == 12,
-        "Incorrect scored poster"
-    )
-
-    require(
-        fact_params[1] == 1,
-        "Incorrect model key"
-    )
-
-    require(
-        fact_params[2] == 90.0,
-        "Incorrect owner score"
-    )
-
-    require(
-        fact_params[3] == "chinh_chu",
-        "Incorrect predicted group"
-    )
-
-    reasons = json.loads(fact_params[4])
-
-    require(
-        isinstance(reasons, list) and bool(reasons),
-        "Missing prediction reasons"
-    )
-
-    require(
-        poster_table == "dim_poster"
-        and poster_params == ("chinh_chu", 12),
-        "Incorrect poster update"
-    )
+    require(scored == (2 if lr else 1), "Unexpected classified count")
+    require(len(connection.writes) == 3 * scored, "Unexpected number of writes")
+    for i in range(scored):
+        model, fact, poster = connection.writes[3 * i:3 * i + 3]
+        require(model == ("dim_model", expected), "Incorrect model metadata")
+        require(fact[0] == "fact_owner_score", "Missing score fact")
+        key, model_key, score, group, reasons = fact[1]
+        require(key == 12 + i and model_key == 1, "Incorrect poster or model")
+        require(0 <= score <= 100, "Invalid score")
+        if not lr:
+            require(score == 90 and group == "chinh_chu", "Incorrect baseline")
+        parsed = json.loads(reasons)
+        require(isinstance(parsed, list) and parsed, "Missing prediction reasons")
+        require(poster == ("dim_poster", (group, key)), "Incorrect poster update")
 
     return {
         "posters_requested": 2,
         "posters_classified": scored,
-        "posters_abstained": 1,
-        "simulated_database_writes": 3,
+        "posters_abstained": 2 - scored,
+        "simulated_database_writes": len(connection.writes),
         "actual_database_writes": 0
     }
 

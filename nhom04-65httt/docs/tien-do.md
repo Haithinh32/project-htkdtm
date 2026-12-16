@@ -106,7 +106,7 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Xây dựng evaluate_price.py để đánh giá kết quả
 - [x] Đối chiếu kết quả bóc tách với giá trong DW
 - [x] Kiểm thử hồi quy toàn bộ module AI sau commit 09
-- [ ] Phân tích 89 trường hợp giá không khớp với DW
+- [x] Phân tích 89 trường hợp giá không khớp với DW (mục 11 báo cáo AI)
 - [x] Chuẩn hóa đầu ra theo hợp đồng API AI - ETL
   - [x] Xây dựng module api_contract.py
   - [x] Chuẩn hóa 4 mã loại hình bất động sản
@@ -276,7 +276,7 @@ Do đó, mục tích hợp Gemini API và Instructor vẫn để chưa hoàn th�
   - [ ] So sánh chất lượng ba cấu hình trên tập gán nhãn
 
 - [x] Bổ sung bộ kiểm thử cho extraction_metrics.py
-- [ ] Xác nhận lại kiểm thử hồi quy toàn bộ module AI bằng log pytest
+- [x] Kiểm thử hồi quy toàn bộ module AI tại Commit 36, 426/426 đạt
 - [x] Tổng hợp kết quả thực nghiệm trên DW
 
 **Lưu ý:** Độ bao phủ và tỷ lệ khớp với DW chỉ là chỉ số đối chiếu tham khảo, không thay thế Precision, Recall và F1 trên tập gán nhãn thủ công.
@@ -1448,6 +1448,15 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] Mô phỏng điểm mới đổi nhóm sang môi giới. Người đăng rời danh sách ứng viên, Lead cũ được giữ để bảo toàn lịch sử CRM.
 - [x] Mô phỏng API từ chối phân loại có và không có lịch sử. ETL bỏ qua phản hồi, không ghi điểm mới. Kết quả hợp lệ trước đó vẫn còn hiệu lực. LR2 hiện chọn lớp có xác suất lớn nhất, chưa có ngưỡng từ chối.
 - [x] 15 kiểm thử đạt, gồm kịch bản tích hợp trên EspoCRM 9.0 riêng, 7 kiểm thử CRM/BI với kho thử và 7 kiểm thử AIClient. Lead thử đã được dọn và giao dịch PostgreSQL đã rollback.
+
+### Commit 36 – Đánh giá bóc tách và bàn giao
+
+- [x] Chuẩn bị 100 đoạn mô tả trích từ RAW V4, 50 mỗi nguồn, lưu riêng ngoài Git. Đã đo độ phủ Regex và Underthesea.
+- [x] Kiểm tra bằng chứng trên 100 đoạn. Bộ kiểm chứng cục bộ loại 322/330 cụm ứng viên. 31 đoạn đủ điều kiện xem xét Gemini.
+- [x] Phân nhóm 89 chênh lệch giá. Sau sửa có 2.081/2.135 giá khớp và 54 giá lệch.
+- [x] Hồi quy đạt 426 kiểm thử AI, 125 backend, 6 HTTP cho mỗi chế độ và ETL PostgreSQL. Xem [báo cáo](ai-final-report.md) và [bàn giao](ai-handover.md).
+- [ ] Gán tay và rà soát các trường của 100 mẫu. Chưa có nhãn bóc tách để tính P/R/F1.
+- [ ] Đo Gemini thật trên cùng bộ nhãn khi có khóa API. Cần RAW đầy đủ để đánh giá trên tin nguyên vẹn.
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
