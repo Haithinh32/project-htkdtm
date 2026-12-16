@@ -53,13 +53,15 @@ class ModelRegistry:
         self,
         source,
         features,
-        texts
+        texts,
+        description=None
     ):
 
         if self.artifact is None:
 
             return predict_owner(
                 texts=texts,
+                description=description,
                 source=source,
                 features=features
             )
@@ -72,7 +74,8 @@ class ModelRegistry:
         result = predict_owner_model(
             self.artifact,
             features=features,
-            texts=texts
+            texts=texts,
+            description=description
         )
 
         # Identify the exact deployed model run.

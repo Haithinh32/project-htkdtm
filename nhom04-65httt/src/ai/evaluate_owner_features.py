@@ -392,7 +392,7 @@ def evaluate_features(
 
             row["features"],
 
-            row["texts"]
+            row["texts"], row.get("description")
         )
 
         if (

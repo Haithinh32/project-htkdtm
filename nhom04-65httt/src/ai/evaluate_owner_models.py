@@ -587,6 +587,7 @@ def evaluate_models(
 
         predict_owner(
             texts=row["texts"],
+            description=row.get("description"),
             source=row["source"],
             features=row["features"]
         )
@@ -632,7 +633,7 @@ def evaluate_models(
             predict_owner_model(
                 artifact,
                 row["features"],
-                row["texts"]
+                row["texts"], row.get("description")
             )
 
             for row in test_rows

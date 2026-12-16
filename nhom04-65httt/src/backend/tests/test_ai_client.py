@@ -74,3 +74,21 @@ def test_ten_mo_hinh_theo_de_cuong():
         "keyword_baseline", "owner_score_baseline@0.1")
     assert dw_model({"model_name": "owner_score", "model_version": 2}) == ("owner_score", "2")
     assert dw_model({}) == ("owner_score", "unknown")
+
+
+def test_score_masks_description_and_skips_abstention():
+    from unittest.mock import Mock
+
+    def handler(request):
+        body = json.loads(request.content)
+        assert body["description"] == "Liên hệ [SĐT]"
+        return httpx.Response(200, json={"predicted_group": None, "owner_score": None})
+
+    conn = Mock()
+    conn.execute.return_value.fetchall.return_value = [dict(
+        poster_key=1, source="chotot", n_listings=1, n_locations=1,
+        n_property_types=1, source_active_ads=None, is_company_ad=False,
+        titles=["Cho thuê"], description="Liên hệ 0912345678",
+    )]
+    assert make_client(handler).score_posters(conn, [1]) == 0
+    assert conn.execute.call_count == 1

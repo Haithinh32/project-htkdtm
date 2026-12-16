@@ -232,10 +232,10 @@ COMPILED_RULES = {
 # 7. CHUAN HOA DANH SACH TIEU DE
 # ============================================================
 
-def normalize_texts(texts):
+def normalize_texts(texts, description=None):
 
     if texts is None:
-        return []
+        texts = []
 
     if isinstance(texts, str):
         texts = [texts]
@@ -244,7 +244,11 @@ def normalize_texts(texts):
 
     seen = set()
 
-    for text in texts[:MAX_TEXTS]:
+    inputs = list(texts[:MAX_TEXTS])
+    if description:
+        inputs.append(description[:700])
+
+    for text in inputs:
 
         if not isinstance(text, str):
             continue
@@ -284,11 +288,9 @@ def is_negated(clause, start):
 # 9. NHAN DIEN TIN HIEU CUA BON NHOM
 # ============================================================
 
-def detect_signals(texts):
+def detect_signals(texts, description=None):
 
-    normalized = normalize_texts(
-        texts
-    )
+    normalized = normalize_texts(texts, description)
 
     signals = {
 
@@ -374,7 +376,8 @@ def detect_signals(texts):
 def predict_owner(
     texts,
     source=None,
-    features=None
+    features=None,
+    description=None
 ):
 
     # source va features duoc giu de tuong thich
@@ -382,9 +385,7 @@ def predict_owner(
     #
     # Baseline chi su dung noi dung tu khoa.
 
-    detected = detect_signals(
-        texts
-    )
+    detected = detect_signals(texts, description)
 
     signals = detected["signals"]
 

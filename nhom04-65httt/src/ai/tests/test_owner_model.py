@@ -603,3 +603,11 @@ def test_dataset_digest():
     assert dataset_digest(first) != (
         dataset_digest({"a": 3, "b": 2})
     )
+
+
+def test_description_cannot_be_replaced_in_gold():
+    manifest, gold, _ = documents()
+    manifest["rows"][0]["description"] = "Original"
+    gold["rows"][0]["description"] = "Changed"
+    with pytest.raises(ValueError, match="differs"):
+        validate_gold_document(gold, manifest)

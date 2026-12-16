@@ -61,7 +61,8 @@ IMMUTABLE_FIELDS = (
 
     "features",
 
-    "texts"
+    "texts",
+    "description"
 )
 
 
@@ -218,6 +219,10 @@ def validate_gold_document(
         original = by_id[sid]
 
         for field in IMMUTABLE_FIELDS:
+            if field == "description" and not (field in row or field in original):
+                continue
+            if field not in row or field not in original:
+                raise ValueError("Gold data differs from manifest")
 
             if dataset_digest(
                 row[field]

@@ -73,7 +73,7 @@ def manual_vector(row, names):
 
     values = build_features(
         row["features"],
-        row["texts"]
+        row["texts"], row.get("description")
     )
 
     return vector_from_values(
@@ -595,7 +595,8 @@ def prediction_reasons(
 def predict_owner_model(
     artifact,
     features=None,
-    texts=None
+    texts=None,
+    description=None
 ):
 
     if artifact.get(
@@ -623,7 +624,8 @@ def predict_owner_model(
 
     values = build_features(
         features,
-        texts
+        texts,
+        description
     )
 
     vector = vector_from_values(

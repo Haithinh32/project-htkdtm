@@ -1422,6 +1422,13 @@ Báo cáo tổng kết: docs/ai-final-report.md.
 
 Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, mục 3.1](ai-final-report.md).
 
+### Commit 32 – Đặc trưng và nhãn yếu V4
+
+- [x] Dùng mô tả cho từ khóa ở bước huấn luyện, đánh giá và API. Giữ riêng thống kê tiêu đề. Phiên bản đặc trưng 1.1.
+- [x] Tạo 262 nhãn yếu môi giới từ company_ad. Không trùng poster_key hoặc split_group với 200 mẫu dành cho gán tay. LR1B và LR2 bỏ cả cờ company_ad và cờ thiếu tương ứng.
+- [x] 411 kiểm thử AI và 7 kiểm thử AIClient đạt. Dữ liệu đặt ngoài Git.
+- Kho cục bộ thiếu RAW nên các mẫu yếu chỉ có tiêu đề và đặc trưng hành vi. Kiểm tra ID không loại trừ được khả năng cùng người dùng nhiều tài khoản ở hai bản dữ liệu.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu

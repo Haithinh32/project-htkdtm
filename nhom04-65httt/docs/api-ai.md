@@ -70,7 +70,7 @@ Yêu cầu:
   "texts": ["Chính chủ cho thuê phòng"]
 }
 ```
-`n_*` tính trên cả cụm chủ nhà (`owner_cluster_id`). `texts`: tối đa 5 tiêu đề mới nhất.
+`n_*` tính trên cả cụm chủ nhà (`owner_cluster_id`). `texts`: tối đa 5 tiêu đề mới nhất. Trường tùy chọn `description` chứa tối đa 700 ký tự từ mô tả RAW gần nhất đã che SĐT. Cả baseline và LR dùng mô tả để tìm từ khóa. Độ dài và độ tương đồng tiêu đề chỉ tính trên `texts`.
 
 Phản hồi:
 ```json
