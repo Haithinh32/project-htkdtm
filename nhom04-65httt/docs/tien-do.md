@@ -1435,6 +1435,12 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] Báo cáo P/R/F1 và ma trận nhầm lẫn ở mục 9 của báo cáo AI. Macro F1 trên test đạt 40% với baseline, 59,02% với LR1, 57,27% với LR1B và 56,31% với LR2.
 - [x] Chọn LR2 theo kiểm tra chéo 5 phần trên tập train. 39 kiểm thử mô hình và đánh giá đạt.
 
+### Commit 34 – Triển khai LR2 và tích hợp ETL
+
+- [x] Gắn thư mục mô hình chỉ đọc. FastAPI trả owner_score phiên bản 0.1-LR2-4a5132a7d99a. Cả 41 kiểm thử API đạt.
+- [x] ETL chạy trên PostgreSQL cô lập với hai tin giả lập. Xác nhận một dim_model, hai fact_owner_score, không ghi true_group, không phát sinh thêm điểm khi chạy lại và không còn dữ liệu thử sau rollback.
+- Chưa chấm lại toàn kho. Cấu hình triển khai và cách quay về baseline nằm trong [hợp đồng API](api-ai.md).
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu

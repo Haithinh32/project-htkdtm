@@ -163,8 +163,8 @@ def check_api_health():
     )
 
     require(
-        health.get("score_mode") == "baseline",
-        "This test requires baseline mode"
+        health.get("score_mode") in ("baseline", "logistic_regression"),
+        "Unsupported score mode"
     )
 
     require(
@@ -174,7 +174,7 @@ def check_api_health():
     )
 
     require(
-        health.get("trained_model_loaded") is False,
+        health.get("trained_model_loaded") == (health["score_mode"] == "logistic_regression"),
         "Unexpected deployed ML artifact"
     )
 
@@ -407,7 +407,7 @@ def verify_listings(conn):
 # 7. VERIFY OWNER SCORE AND MODEL METADATA
 # ============================================================
 
-def verify_owner_scores(conn):
+def verify_owner_scores(conn, health):
 
     rows = conn.execute(
         """
@@ -427,6 +427,19 @@ def verify_owner_scores(conn):
             ON m.model_key = s.model_key
         """
     ).fetchall()
+
+    if health["score_mode"] == "logistic_regression":
+        require(len(rows) == 2 and {r["source_poster_id"] for r in rows} == {"900001", "900002"},
+                "Expected one LR score per test poster")
+        for row in rows:
+            require(row["model_name"] == "owner_score" and row["model_version"] == health["model_version"],
+                    "Incorrect deployed model metadata")
+            require(row["predicted_group"] == row["poster_group"] and row["true_group"] is None,
+                    "Invalid LR group or ground truth")
+            require(0 <= row["owner_score"] <= 100, "Invalid owner score")
+        return {"posters_classified": len(rows), "model_name": rows[0]["model_name"],
+                "model_version": rows[0]["model_version"],
+                "scores": [float(r["owner_score"]) for r in rows]}
 
     require(
         len(rows) == 1,
@@ -647,8 +660,8 @@ def run_e2e():
         )
 
         require(
-            first_run["scored"] == 1,
-            "Expected one scored poster"
+            first_run["scored"] == (2 if health["trained_model_loaded"] else 1),
+            "Unexpected scored poster count"
         )
 
         require(
@@ -658,7 +671,7 @@ def run_e2e():
 
         listings = verify_listings(conn)
 
-        scores = verify_owner_scores(conn)
+        scores = verify_owner_scores(conn, health)
 
         metadata = verify_etl_metadata(conn)
 

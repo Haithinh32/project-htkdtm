@@ -265,7 +265,7 @@ def load_registry(
 
         mode="logistic_regression",
 
-        model_name=artifact["model_name"],
+        model_name="owner_score",
 
         model_version=deployed_version,
 

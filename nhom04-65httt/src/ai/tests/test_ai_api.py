@@ -866,7 +866,7 @@ def test_trained_model_integration(
         assert 0 <= result["owner_score"] <= 100
 
         assert result["model_name"] == (
-            "owner_score_logistic"
+            "owner_score"
         )
 
         assert result["model_version"].startswith(
