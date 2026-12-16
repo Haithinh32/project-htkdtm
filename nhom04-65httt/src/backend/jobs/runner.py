@@ -36,6 +36,9 @@ ADMIN_SQL = ROOT_DIR / "src" / "database" / "08_admin.sql"
 # View lead (ops.v_lead_candidates) và bảng ops.*: file chạy lại được, áp lại khi khởi động để kho
 # đã tạo từ trước cũng nhận thay đổi (initdb chỉ chạy file SQL một lần khi tạo volume)
 OPS_SQL = ROOT_DIR / "src" / "database" / "05_ops.sql"
+# View BI cho Superset (chỉ CREATE OR REPLACE): áp lại để dashboard có view mới trên kho cũ
+FACTS_SQL = ROOT_DIR / "src" / "database" / "04_dw_facts.sql"
+BI_SQL = ROOT_DIR / "src" / "database" / "07_bi_views.sql"
 STEP_TIMEOUT = int(os.getenv("SCHEDULE_STEP_TIMEOUT", str(6 * 3600)))   # giây
 LOCK_KEY = 4_065_004             # khóa advisory chung cho mọi job
 OUTPUT_LINES = 400               # số dòng output cuối giữ trong ops.job_run
@@ -199,6 +202,14 @@ def ensure_schema() -> None:
     with connect() as conn:
         conn.execute(ADMIN_SQL.read_text(encoding="utf-8"))
         conn.execute(OPS_SQL.read_text(encoding="utf-8"))
+    # View BI phụ thuộc cột kho; lỗi (vd kho quá cũ) không được chặn cổng quản trị khởi động
+    try:
+        with connect() as conn:
+            # 04 chạy lại được (IF NOT EXISTS): kho cũ nhận cột mới trước khi tạo lại view
+            conn.execute(FACTS_SQL.read_text(encoding="utf-8"))
+            conn.execute(BI_SQL.read_text(encoding="utf-8"))
+    except psycopg.Error as e:
+        log.warning("Không áp lại được 04_dw_facts.sql / 07_bi_views.sql: %s", e)
 
 
 def get_setting(conn: psycopg.Connection, key: str) -> str | None:

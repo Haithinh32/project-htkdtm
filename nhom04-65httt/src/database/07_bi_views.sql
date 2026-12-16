@@ -89,7 +89,17 @@ SELECT f.listing_key,
        f.url,
        -- trong 90 ngày tính đến ngày có dữ liệu mới nhất; Superset không cho subquery trong
        -- bộ lọc SQL của chart nên tính sẵn ở đây (cột mới luôn để cuối để CREATE OR REPLACE chạy được)
-       (coalesce(tp.full_date, tf.full_date) > c.ref_date - 90) AS is_recent
+       (coalesce(tp.full_date, tf.full_date) > c.ref_date - 90) AS is_recent,
+       -- Bảng tỉ lệ bóc tách (dashboard 1): tin lấy dữ liệu bằng cách nào, và có đủ trường cần không
+       -- (giá, diện tích, loại hình; thêm số phòng ngủ với nhà nguyên căn, chung cư)
+       CASE f.extract_method WHEN 'cho_san' THEN 'Trang nguồn cho sẵn'
+                             WHEN 'tu_khoa' THEN 'Từ khóa, regex'
+                             WHEN 'ai'      THEN 'AI (/extract, Gemini)'
+                             ELSE '(chưa tính)' END AS extract_method,
+       (f.price_vnd IS NOT NULL AND f.area_m2 IS NOT NULL AND f.property_type_key IS NOT NULL
+        AND (f.bedrooms IS NOT NULL OR pt.code NOT IN ('nha_nguyen_can', 'chung_cu')))::INT AS is_complete,
+       -- ngày hệ thống thu thập được tin lần đầu (khác ngày đăng: Phongtro123 còn hiện tin đăng từ nhiều năm trước)
+       tf.full_date                                    AS collected_date
 FROM dw.fact_listing f
 CROSS JOIN dw.v_kpi_config c
 JOIN dw.dim_source s               ON s.source_key = f.source_key
@@ -288,3 +298,36 @@ SELECT lc.espo_lead_id, lc.broker_key, lc.broker_name, lc.team_name, lc.ward_nam
        lc.property_type, lc.owner_score, lc.created_at, lc.created_date, lc.days_in_status
 FROM dw.v_lead_current lc, dw.v_kpi_config c
 WHERE lc.status_code = 'moi' AND lc.days_in_status > c.stale_lead_days;
+
+-- ------------------------------------------------------------------------
+-- Owner Score so với tìm kiếm từ khóa. 1 dòng = 1 người đăng đã được AI chấm.
+-- AI = mô hình có quyền quyết định cao nhất đã chấm (owner_score > gemini_owner,
+-- xem src/backend/etl/owner_decision.py); kw = baseline từ khóa (NULL nếu từ khóa không xếp).
+--   Owner Score             = AVG(is_ai_owner): tỉ lệ người đăng AI dự đoán là chính chủ
+--   Độ chính xác (AI/từ khóa) = trong số người từ khóa gán chính chủ, bao nhiêu % AI cũng cho là chính chủ
+CREATE OR REPLACE VIEW dw.v_owner_ai_vs_keyword AS
+WITH ai AS (
+    SELECT DISTINCT ON (s.poster_key) s.poster_key, m.name AS ai_model, s.predicted_group, s.scored_at
+    FROM dw.fact_owner_score s
+    JOIN dw.dim_model m ON m.model_key = s.model_key
+    WHERE m.name IN ('owner_score', 'gemini_owner')
+    ORDER BY s.poster_key, (m.name = 'owner_score') DESC, s.scored_at DESC
+), kw AS (
+    SELECT DISTINCT ON (s.poster_key) s.poster_key, s.predicted_group
+    FROM dw.fact_owner_score s
+    JOIN dw.dim_model m ON m.model_key = s.model_key
+    WHERE m.name = 'keyword_baseline'
+    ORDER BY s.poster_key, s.scored_at DESC
+)
+SELECT ai.poster_key,
+       ai.ai_model,
+       dw.poster_group_label(ai.predicted_group)            AS ai_group,
+       (ai.predicted_group = 'chinh_chu')::INT               AS is_ai_owner,
+       CASE WHEN kw.poster_key IS NULL THEN 'Từ khóa không xếp'
+            ELSE dw.poster_group_label(kw.predicted_group) END AS keyword_group,
+       (kw.predicted_group = 'chinh_chu')::INT               AS is_keyword_owner,
+       ai.scored_at,
+       ai.scored_at::DATE                                     AS scored_date
+FROM ai
+LEFT JOIN kw ON kw.poster_key = ai.poster_key
+WHERE EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = ai.poster_key);

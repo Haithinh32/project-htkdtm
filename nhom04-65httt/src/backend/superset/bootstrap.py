@@ -42,6 +42,7 @@ DATASETS = {
     "v_lead_current": "created_date",
     "v_lead_funnel": "created_date",
     "v_owner_score_eval": "verified_at",
+    "v_owner_ai_vs_keyword": "scored_date",
     "v_status_duration": None,
     "v_reco_stale_leads": "created_date",
 }
@@ -57,21 +58,35 @@ def M(sql: str, label: str) -> dict:
 
 
 COUNT = M("COUNT(*)", "Số tin")
+POSTERS = M("COUNT(*)", "Số người đăng")
 OWNER_COUNT = M("SUM(is_owner)", "Tin chính chủ")
 OWNER_RATIO = M("AVG(is_owner)", "Tỉ lệ chính chủ")
 MEDIAN_PRICE = M("percentile_cont(0.5) WITHIN GROUP (ORDER BY price_vnd)", "Giá thuê trung vị")
 MEDIAN_PPM = M("percentile_cont(0.5) WITHIN GROUP (ORDER BY price_per_m2)", "Giá/m² trung vị")
+# Bảng tỉ lệ bóc tách (dashboard 1): extract_method, is_complete trong dw.v_listing_enriched
+BY_GIVEN = M("SUM((extract_method = 'Trang nguồn cho sẵn')::INT)", "Trang nguồn cho sẵn")
+BY_KEYWORD = M("SUM((extract_method = 'Từ khóa, regex')::INT)", "Từ khóa, regex")
+BY_AI = M("SUM((extract_method = 'AI (/extract, Gemini)')::INT)", "AI (/extract, Gemini)")
+COMPLETE = M("SUM(is_complete)", "Lấy đủ dữ liệu")
+INCOMPLETE = M("COUNT(*) - SUM(is_complete)", "Không lấy đủ dữ liệu")
+COMPLETE_RATE = M("AVG(is_complete)", "Tỉ lệ bóc tách thành công")
 MEDIAN_DAYS = M("percentile_cont(0.5) WITHIN GROUP (ORDER BY days_visible)", "Số ngày hiển thị trung vị")
 LEADS = M("COUNT(DISTINCT espo_lead_id)", "Số lead")
 CONV_RATE = M("SUM(is_converted)::float / NULLIF(SUM(is_contacted), 0)", "Tỉ lệ chuyển đổi")
 ACCURACY = M("AVG(is_correct)", "Độ chính xác")
-# Tên mô hình theo dw.dim_model (ETL đổi owner_score_logistic -> owner_score,
-# owner_score_baseline -> keyword_baseline). Chưa có mô hình Logistic thì lead lấy điểm Gemini
-# (gemini_owner, etl/owner_gemini.py) nên ô "Owner Score" đo cả hai, so với baseline từ khóa.
-MAIN_ACCURACY = M("AVG(is_correct) FILTER (WHERE model_name IN ('owner_score', 'gemini_owner'))",
-                  "Độ chính xác Owner Score")
-BASELINE_ACCURACY = M("AVG(is_correct) FILTER (WHERE model_name = 'keyword_baseline')",
-                      "Độ chính xác baseline từ khóa")
+# Owner Score so với tìm kiếm từ khóa (dw.v_owner_ai_vs_keyword). AI = Logistic Regression nếu đã
+# triển khai, chưa có thì Gemini (etl/owner_decision.py).
+OWNER_SCORE_RATE = M("AVG(is_ai_owner)", "Owner Score (tỉ lệ AI dự đoán chính chủ)")
+AI_VS_KEYWORD = M("SUM(is_ai_owner * is_keyword_owner)::float / NULLIF(SUM(is_keyword_owner), 0)",
+                  "Độ chính xác Owner Score (AI / từ khóa)")
+# Chart đã đổi tên hoặc bỏ: xóa khỏi Superset khi chạy lại (upsert theo tên nên tên cũ sẽ còn sót)
+RETIRED_CHARTS = (
+    "Số tin mới", "Số tin mới theo ngày",                    # đổi tên cho đúng nghĩa (đếm tin đã thu thập / theo ngày đăng)
+    "Số tin mới thu thập theo ngày (ngày hệ thống lấy về)",  # bản thử, tin mới tính theo ngày đăng trên trang nguồn
+    # đo theo lead đã xác minh -> đổi sang so AI với từ khóa
+    "Độ chính xác Owner Score", "Độ chính xác baseline từ khóa",
+    "Độ chính xác Owner Score theo tuần (so với baseline từ khóa)",
+)
 AVG_HOURS = M("SUM(avg_hours * transitions) / NULLIF(SUM(transitions), 0)", "Số giờ trung bình")
 
 GONE_ONLY = {"expressionType": "SQL", "clause": "WHERE", "sqlExpression": "NOT is_active"}
@@ -139,11 +154,11 @@ def dashboards() -> list[Dashboard]:
     tn = os.environ.get("SUPERSET_ROLE_TRUONGNHOM", "TruongNhom")
     return [
         Dashboard("thi-truong", "1. Tổng quan thị trường cho thuê", [
-            [big("kpi_new", "Số tin mới", L, COUNT, ",d"),
+            [big("kpi_new", "Số tin đã thu thập", L, COUNT, ",d"),
              big("kpi_owner", "Tỉ lệ chính chủ", L, OWNER_RATIO, ".1%"),
              big("kpi_price", "Giá thuê trung vị (VNĐ)", L, MEDIAN_PRICE, ",.0f"),
              big("kpi_ppm", "Giá/m² trung vị (VNĐ)", L, MEDIAN_PPM, ",.0f")],
-            [line("new_by_day", "Số tin mới theo ngày", L, "posted_date", "P1D", [COUNT], ["source_name"], width=8,
+            [line("new_by_day", "Số tin theo ngày đăng (90 ngày gần nhất)", L, "posted_date", "P1D", [COUNT], ["source_name"], width=8,
                   adhoc_filters=[RECENT]),
              Chart("poster_mix", "Cơ cấu người đăng", "pie", L,
                    {"groupby": ["poster_group"], "metric": COUNT, "show_labels": True,
@@ -152,6 +167,18 @@ def dashboards() -> list[Dashboard]:
              line("owner_by_week", "Tin chính chủ theo tuần và loại hình", L, "posted_date", "P1W",
                   [OWNER_COUNT], ["property_type"], viz="echarts_timeseries_bar", stack="Stack",
                   adhoc_filters=[RECENT])],
+            [bar("by_source", "Số tin thu thập theo nguồn và cách lấy dữ liệu", L, "source_name", [COUNT],
+                 ["extract_method"], width=5, stack="Stack"),
+             Chart("extract_rate", "Tỉ lệ bóc tách theo nguồn (đủ giá, diện tích, loại hình, số phòng ngủ)",
+                   "table", L,
+                   {"query_mode": "aggregate",
+                    "groupby": [{"expressionType": "SQL", "sqlExpression": "source_name", "label": "Nguồn"}],
+                    "metrics": [COUNT, BY_GIVEN, BY_KEYWORD, BY_AI, COMPLETE, INCOMPLETE, COMPLETE_RATE],
+                    "show_totals": True, "order_desc": True, "timeseries_limit_metric": COUNT,
+                    "column_config": {**{m["label"]: {"d3NumberFormat": ",d"} for m in
+                                         (COUNT, BY_GIVEN, BY_KEYWORD, BY_AI, COMPLETE, INCOMPLETE)},
+                                      "Tỉ lệ bóc tách thành công": {"d3NumberFormat": ".1%"}},
+                    "row_limit": 100}, 7)],
         ], MARKET_FILTERS, [mg, tn]),
 
         Dashboard("nguon-cung", "2. Nguồn cung theo khu vực", [
@@ -192,18 +219,18 @@ def dashboards() -> list[Dashboard]:
         Dashboard("lead-hieu-suat", "4. Lead và hiệu suất môi giới", [
             [big("kpi_leads", "Số lead", "v_lead_current", LEADS, ",d", width=2),
              big("kpi_conv", "Tỉ lệ chuyển đổi", "v_lead_current", CONV_RATE, ".1%", width=2),
-             big("kpi_acc", "Độ chính xác Owner Score", "v_owner_score_eval", MAIN_ACCURACY, ".1%"),
-             big("kpi_acc_base", "Độ chính xác baseline từ khóa", "v_owner_score_eval", BASELINE_ACCURACY,
-                 ".1%"),
+             big("kpi_owner_rate", "Owner Score (tỉ lệ AI dự đoán chính chủ)", "v_owner_ai_vs_keyword",
+                 OWNER_SCORE_RATE, ".1%"),
+             big("kpi_acc", "Độ chính xác Owner Score (AI / từ khóa)", "v_owner_ai_vs_keyword",
+                 AI_VS_KEYWORD, ".1%"),
              big("kpi_stale", "Lead Mới quá 3 ngày", "v_reco_stale_leads", LEADS, ",d", width=2)],
             [Chart("funnel", "Phễu trạng thái lead", "funnel", "v_lead_funnel",
                    {"groupby": ["stage_name"], "metric": LEADS, "sort_by_metric": True, "show_labels": True,
                     "label_type": "key_value_percent"}, 6),
              bar("conv_by_broker", "Tỉ lệ chuyển đổi theo môi giới", "v_lead_current", "broker_name",
                  [CONV_RATE], fmt=".0%")],
-            [line("acc_by_week", "Độ chính xác Owner Score theo tuần (so với baseline từ khóa)",
-                  "v_owner_score_eval", "verified_at", "P1W", [ACCURACY], ["model_label"], y_axis_format=".0%",
-                  markerEnabled=True, markerSize=8),  # tuần chỉ có 1 điểm vẫn nhìn thấy
+            [bar("ai_vs_keyword", "Từ khóa xếp → AI xếp (số người đăng)", "v_owner_ai_vs_keyword",
+                 "keyword_group", [POSTERS], ["ai_group"], stack="Stack"),
              bar("bottleneck", "Số giờ ở mỗi trạng thái trước khi chuyển (tìm chỗ nghẽn)", "v_status_duration",
                  "from_status", [AVG_HOURS], ["broker_name"])],
             [raw_table("stale", "Lead ở trạng thái Mới quá 3 ngày", "v_reco_stale_leads",
@@ -408,6 +435,11 @@ def run(export: bool = False) -> None:
         for role in dash.roles:
             role_datasets.setdefault(role, set()).update(c.dataset for c in dash.charts())
     ss.ensure_roles(role_datasets, ds_ids)
+
+    for name in RETIRED_CHARTS:
+        if old := ss.find("chart", "slice_name", name):
+            ss.call("DELETE", f"chart/{old['id']}")
+            print(f"Xóa chart cũ: {name}")
 
     for dash in dashboards():
         dash_id = ss.upsert("dashboard", "slug", dash.slug,

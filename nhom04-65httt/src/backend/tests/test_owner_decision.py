@@ -49,3 +49,18 @@ def test_refresh_bo_qua_danh_sach_rong():
         def execute(self, *a, **k):
             raise AssertionError("không được gọi DB")
     assert owner_decision.refresh_poster_group(NoConn(), []) == 0
+
+
+def test_dashboard_owner_score_so_voi_tu_khoa():
+    from superset import bootstrap as b
+    bi = (ROOT_DIR / "src" / "database" / "07_bi_views.sql").read_text(encoding="utf-8")
+    assert "CREATE OR REPLACE VIEW dw.v_owner_ai_vs_keyword" in bi
+    assert b.OWNER_SCORE_RATE["sqlExpression"] == "AVG(is_ai_owner)"
+    # độ chính xác = trong số người từ khóa gán chính chủ, tỉ lệ AI cũng cho là chính chủ
+    assert b.AI_VS_KEYWORD["sqlExpression"].startswith("SUM(is_ai_owner * is_keyword_owner)")
+    lead = next(d for d in b.dashboards() if d.slug == "lead-hieu-suat")
+    names = {c.name for c in lead.charts()}
+    assert {"Owner Score (tỉ lệ AI dự đoán chính chủ)", "Độ chính xác Owner Score (AI / từ khóa)"} <= names
+    assert not names & set(b.RETIRED_CHARTS)
+    assert b.DATASETS["v_owner_ai_vs_keyword"] == "scored_date"
+    assert runner.BI_SQL.exists()
