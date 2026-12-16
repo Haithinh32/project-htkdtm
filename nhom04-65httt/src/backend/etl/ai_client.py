@@ -31,6 +31,16 @@ API_MODEL_NAMES = {
 }
 
 
+# Loại hình mà thiếu số phòng ngủ là thiếu thật (dim_property_type: 1 nhà nguyên căn, 2 chung cư)
+BEDROOM_TYPE_KEYS = {PROPERTY_TYPE_CODES["nha_nguyen_can"], PROPERTY_TYPE_CODES["chung_cu"]}
+
+
+def needs_extract(rec: ListingRecord) -> bool:
+    if not (rec.price_vnd and rec.area_m2 and rec.property_type_key):
+        return True
+    return rec.bedrooms is None and rec.property_type_key in BEDROOM_TYPE_KEYS
+
+
 def dw_model(out: dict) -> tuple[str, str]:
     """(name, version) ghi vào dw.dim_model từ phản hồi /score."""
     api_name = str(out.get("model_name") or MAIN_MODEL)
@@ -65,8 +75,9 @@ class AIClient:
 
     # ------------------------------------------------------------ /extract
     def fill_missing(self, rec: ListingRecord) -> bool:
-        """Chỉ gọi khi tin thiếu giá, diện tích hoặc loại hình; chỉ điền trường còn trống."""
-        if not self.enabled or (rec.price_vnd and rec.area_m2 and rec.property_type_key):
+        """Chỉ gọi khi tin thiếu giá, diện tích, loại hình, hoặc số phòng ngủ (nhà nguyên căn /
+        chung cư; phòng trọ, căn hộ mini không có phòng ngủ là bình thường). Chỉ điền trường trống."""
+        if not self.enabled or not needs_extract(rec):
             return False
         out = self._post("/extract", {
             "source": rec.source,
