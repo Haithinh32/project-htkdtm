@@ -93,8 +93,11 @@ và thêm mô hình vào `dw.dim_model` nếu chưa có. Tên trong kho theo đ�
 | `owner_score_baseline` | `keyword_baseline` (baseline từ khóa) | `owner_score_baseline@<model_version>` |
 | tên khác | giữ nguyên | `<model_version>` |
 
-Lead (`ops.v_lead_candidates`) lấy theo `owner_score`. Người đăng chưa được mô hình chính chấm
-thì tạm dùng `keyword_baseline`.
+Chỉ AI quyết định lead (`ops.v_lead_candidates`, xem `src/backend/etl/owner_decision.py`):
+`owner_score` (Logistic Regression) trước, chưa có thì `gemini_owner`. `keyword_baseline` không bao giờ
+quyết định lead vì chỉ dò từ khóa, không xét hành vi; nó chỉ dùng làm mốc so sánh. Người đăng có từ 10 tin
+hoặc ở từ 4 phường không thành lead chính chủ dù mô hình nào xếp. Mô hình quyền thấp hơn chấm sau không
+đè `dim_poster.poster_group` của mô hình quyền cao hơn.
 
 ## Triển khai Owner Score V4
 

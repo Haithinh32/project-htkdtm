@@ -1465,6 +1465,21 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] Nạp 100 mẫu độc lập vào Label Studio, đối chiếu nội dung và đo độ phủ. 438 kiểm thử AI và 7 kiểm thử AIClient đạt.
 - [ ] Chờ nhãn thủ công và khóa Gemini để đo chất lượng bóc tách. Chi tiết ở [báo cáo mục 13](ai-final-report.md).
 
+### Sửa quyền quyết định Owner Score (Thịnh, 16/12)
+- [x] Baseline từ khóa không còn quyết định lead. Trước đó baseline xếp 571 người là chính chủ chỉ vì có chữ
+  "chính chủ", kể cả người đăng 309 tin. Gemini xem thêm hành vi đăng tin đã đổi 51 người trong số đó (9%) sang
+  môi giới (25) và vận hành mini (26).
+- [x] Thứ tự quyền: Logistic Regression > Gemini > baseline (`etl/owner_decision.py`). Mô hình thấp hơn chấm
+  sau không đè nhóm của mô hình cao hơn. Trước đó mỗi lượt ETL baseline chấm lại và đè kết quả Gemini.
+- [x] Gemini hỏi mọi người đăng chưa có kết quả AI, kể cả người baseline đã xếp; người baseline xếp chính chủ
+  được hỏi trước. Kho thật: chấm lại 728 người, 42 lượt gọi.
+- [x] Chặn theo hành vi trong view lead: từ 10 tin hoặc ở từ 4 phường thì không thành lead chính chủ. Trên kho
+  thật Gemini chưa từng xếp chính chủ cho ai vượt ngưỡng này.
+- [x] Cổng quản trị tự áp lại `05_ops.sql` khi khởi động: database cũ nhận view mới, không cần xóa volume.
+- [x] Công cụ đo trên Gold V4 theo mục tiêu đề tài (precision chính chủ > 80%): `python -m etl.owner_gemini_eval`
+  so sánh API hiện tại (baseline hoặc LR), Gemini và Gemini + chặn hành vi trên cùng mẫu test của Hiếu.
+- [ ] Chạy công cụ đo khi có `owner_gold.json` và `owner_model_v4` của Hiếu; triển khai LR2 trên máy chạy thật.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
@@ -1483,7 +1498,7 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] Bộ lọc dùng chung
 - [x] Nhúng dashboard vào EspoCRM
 - [x] Sinh khuyến nghị hằng tuần (4 loại)
-- [ ] Viết 3–5 insight có số liệu
+- [x] Viết 3–5 insight có số liệu (`docs/insights.md`, 4 insight thị trường + 1 giả lập; còn thiếu 5 ảnh `docs/img/insights/*.png`)
 
 ## Phase 7 – Tự động hóa và bảo vệ dữ liệu (Thịnh, Lộc)
 - [x] `scheduler.py`: crawl → ETL → chấm điểm → tạo lead vài lần/ngày (APScheduler, lỗi thì gửi email)
@@ -1494,6 +1509,9 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [ ] Hỏi giảng viên trước khi bật chạy định kỳ
 - [x] Bật lịch chạy tự động trên cổng 8090 (16/12/2026 11:13, admin): thu thập 6h/12h/18h, cảnh báo 15 phút,
   đồng bộ lead 23:30, xóa quá hạn 02:00, khuyến nghị thứ Hai 07:00
+- [x] 16/12 21:12: chạy lại "Khởi tạo hệ thống" trên máy chạy thật. Volume EspoCRM và Superset bị tạo mới lúc
+  11:08 nên mất API user, tài khoản demo và dashboard; lượt pipeline 12h và 18h lỗi ở bước tạo lead. Sau khi
+  khởi tạo: 30 lead, 4 dashboard, API key lưu mã hóa trong `ops.app_setting` cho các lượt sau.
 - [x] Đóng gói scheduler vào Docker Compose (profile `scheduler`, chỉ chạy khi bật)
 - [x] Cổng quản trị web (`src/frontend` + `src/backend/admin`, cổng 8090): khởi tạo hệ thống, chạy mọi job, xem log,
   nhật ký thu thập / chất lượng, yêu cầu xóa, bật/tắt lịch, không cần dòng lệnh (đề cương 12.2, mục 16)

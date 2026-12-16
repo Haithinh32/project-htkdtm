@@ -75,7 +75,7 @@ Cần ghi vào `docs/ai-final-report.md`:
 3. Kiểm tra `dw.dim_model` có `owner_score` và `fact_owner_score` có điểm của mô hình này.
 4. Thêm test xác nhận `/score` trả về `model_name = owner_score`.
 
-Hiện tại người đăng mà baseline chưa xếp được đang do **Gemini** (`gemini_owner`) phân loại tạm. Sau khi LR chạy, LR là mô hình chính; Gemini chỉ để so sánh trong báo cáo. Thịnh sẽ sửa thứ tự ưu tiên trong ETL khi Hiếu báo xong.
+**Cập nhật 16/12 tối (Thịnh):** thứ tự ưu tiên đã sửa xong (`src/backend/etl/owner_decision.py`): LR > Gemini > baseline, baseline không bao giờ quyết định lead, người đăng từ 10 tin hoặc 4 phường không thành lead. Compose đã mount sẵn (`AI_OWNER_MODEL_HOST`, `AI_OWNER_MODEL_CONFIG`). LR2 mới chạy trên máy Hiếu, máy chạy thật vẫn dùng Gemini vì **chưa có thư mục mô hình**.
 
 ### H4. Mô hình bóc tách (đề cương mục 9.1)
 
@@ -139,3 +139,24 @@ Lộc:  L1 insight thị trường (làm ngay) ──> L3 xác minh lead ──>
 ```
 
 **Không đưa lên GitHub:** `tasks.json`, `manifest.json`, `annotations.json`, `owner_gold.json`, thư mục mô hình có dữ liệu thật, ảnh chụp màn hình có tên hoặc SĐT, file `.env`.
+
+---
+
+## Cập nhật sau khi kiểm tra bài nộp (16/12 tối)
+
+**Hiếu**
+1. Gửi riêng cho Thịnh (không qua GitHub, không gửi nhóm chung): thư mục `owner_model_v4` (LR1/LR1B/LR2 `.joblib`, `split.json`, `evaluation.json`) và `owner_gold.json`.
+2. Thịnh sẽ triển khai LR2 trên máy chạy thật rồi đo trên đúng 37 mẫu test của Hiếu:
+   ```powershell
+   python -m etl.owner_gemini_eval --manifest <v4>\manifest.json --gold <v4>\owner_gold.json `
+       --split <owner_model_v4>\split.json --out <ngoài repo>\gemini_eval.json
+   ```
+   Kết quả so sánh LR2, Gemini và Gemini + chặn hành vi theo mục tiêu đề tài (precision chính chủ > 80%). Hiếu đưa bảng này vào `ai-final-report.md`.
+3. H4 còn thiếu: gán nhãn tay 100 tin bóc tách để có P/R/F1. Báo cáo mục 12–13 ghi "chưa có khóa Gemini, 0 lượt gọi", nhưng tầng 3 đã chạy thật (xem `tien-do.md`), cần sửa lại.
+
+**Lộc**
+1. `docs/insights.md` trỏ tới 5 ảnh `docs/img/insights/*.png` nhưng ảnh chưa được commit, nên tất cả ảnh đang hỏng. Ảnh chỉ chụp dashboard, không chụp danh sách lead hay tên người.
+2. `docs/l3-gia-lap.csv` đã lên GitHub kèm tên người liên hệ trong tiêu đề tin. Thịnh đã thay bằng `<tên>`; lần sau xuất CSV nhớ che tên giống như đã che SĐT.
+3. `python -m crm.simulate_l3` không chạy được trong container admin (thiếu `/app/docs/l3-gia-lap.csv`), chỉ chạy được trên máy host. Ghi rõ điều này trong hướng dẫn, hoặc chuyển file CSV vào `src/`.
+4. Gemini đã chấm lại 728 người đăng trước đây chỉ có baseline xếp (51 người từ "chính chủ" đổi sang môi giới hoặc vận hành mini). Chạy lại `insights.sql` và cập nhật số trong Insight 1–3 và 5.
+
