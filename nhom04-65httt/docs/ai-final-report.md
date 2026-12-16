@@ -6,7 +6,7 @@
 
 **Người thực hiện:** Nguyễn Văn Hiếu
 
-**Ngày tổng kết:** 15/12/2026
+**Ngày cập nhật:** 16/12/2026
 
 ## 1. Phạm vi thực hiện
 
@@ -29,7 +29,7 @@ Các thành phần đã xây dựng:
 - Backend Integration.
 - PostgreSQL End-to-End Integration.
 
-## 2. Kết quả kiểm thử tổng thể
+## 2. Kết quả kiểm thử tổng thể tại Commit 30
 
 | Hạng mục | Kết quả | Thời gian |
 |---|---|---:|
@@ -43,7 +43,25 @@ Các thành phần đã xây dựng:
 
 Tổng cộng: 394 Unit Test và 6 HTTP Smoke Test đều PASS, cùng một bài kiểm thử End-to-End thành công.
 
-## 3. Kết quả xây dựng dữ liệu Owner Score
+## 3. Dữ liệu Owner Score
+
+### 3.1. Tập Gold V4 (Commit 31)
+
+Nhập lại 200 mẫu từ `annotations_hieu.json` theo `manifest.json` cho kết quả trùng khớp với `owner_gold.json` đã lưu. Mỗi mẫu có một lượt gán nhãn và không có dự đoán đính kèm trong bản xuất Label Studio. Có 20 mẫu không đủ căn cứ nên được giữ ngoài tập Gold.
+
+| Nhóm | Số nhãn hợp lệ |
+|---|---:|
+| Chính chủ | 58 |
+| Môi giới | 50 |
+| Pass phòng | 23 |
+| Vận hành mini | 49 |
+| **Tổng** | **180** |
+
+Cả bốn nhóm đều đạt ngưỡng 20 nhãn của V4. Bộ mẫu được chọn theo nhóm dự đoán trước để tăng số ví dụ ở các lớp hiếm. Tỷ lệ các lớp trong bảng không đại diện cho toàn bộ người đăng trong kho. Khi đánh giá, cần chia theo `split_group` và dùng chung tập kiểm thử cho Logistic Regression và baseline.
+
+Chạy thử `split_manual_rows` với seed 42 cho 143 mẫu huấn luyện và 37 mẫu kiểm thử, không có `split_group` trùng giữa hai tập. Tập kiểm thử gồm 12 chính chủ, 10 môi giới, 5 pass phòng và 10 vận hành mini. Với chỉ 5 mẫu pass phòng, một dự đoán sai làm recall của nhóm này giảm 20 điểm phần trăm.
+
+### 3.2. Tập tham chiếu V1–V3
 
 | Chỉ tiêu | Kết quả |
 |---|---:|
@@ -62,7 +80,7 @@ Tổng cộng: 394 Unit Test và 6 HTTP Smoke Test đều PASS, cùng một bài
 
 Quy trình gán nhãn sử dụng phương pháp AI-assisted annotation và người dùng xác nhận trên Label Studio. Chưa có tập kiểm thử được đánh giá độc lập.
 
-## 4. Kết quả Keyword Baseline
+## 4. Kết quả Keyword Baseline trên tập tham chiếu V1–V3
 
 | Chỉ tiêu | Kết quả |
 |---|---:|
@@ -96,7 +114,7 @@ Bài kiểm thử sử dụng PostgreSQL độc lập và dữ liệu giả lậ
 
 Không sử dụng database vận hành chính.
 
-## 6. Trạng thái triển khai
+## 6. Trạng thái triển khai tại Commit 30
 
 - AI Service: FastAPI.
 - Docker image: htkdtm-ai:local.
@@ -112,12 +130,10 @@ Không sử dụng database vận hành chính.
 
 Tại lần kiểm tra Commit 28, RAW listing và RAW poster đều không có bản ghi. Việc thiếu mô tả tin đăng hạn chế khả năng xác minh nhãn người đăng.
 
-Tập Gold Dataset V3 chưa có nhãn lớp môi giới nên chưa đủ điều kiện huấn luyện Logistic Regression bốn lớp.
+V4 đã bổ sung mô tả từ RAW và 50 nhãn môi giới. Mỗi mẫu chỉ có một lượt gán nhãn nên chưa đo được mức độ đồng thuận giữa những người gán nhãn.
 
 Các công việc còn lại:
 
-- Bổ sung dữ liệu RAW hoặc nguồn bằng chứng hợp lệ.
-- Bổ sung tối thiểu 5 Gold Label lớp môi giới để đạt ngưỡng thử nghiệm.
 - Kiểm chứng độc lập dữ liệu đánh giá.
 - Huấn luyện LR1, LR1B và LR2 trên dữ liệu thực tế.
 - Đánh giá và so sánh mô hình trên tập kiểm thử độc lập.
@@ -133,6 +149,6 @@ Phân hệ AI đã hoàn thành các thành phần kỹ thuật, API, quy trình
 
 Toàn bộ 400 Unit Test và HTTP Smoke Test đã thành công. Kiểm thử PostgreSQL End-to-End đạt yêu cầu.
 
-Hệ thống hiện sử dụng Keyword Baseline. Pipeline Logistic Regression đã được xây dựng nhưng chưa huấn luyện trên dữ liệu thực tế do thiếu dữ liệu gán nhãn đủ điều kiện.
+Hệ thống tại Commit 30 sử dụng Keyword Baseline. Tập Gold V4 đã đủ số nhãn để thử huấn luyện Logistic Regression bốn lớp. Chưa có kết quả so sánh hai mô hình trên tập kiểm thử V4.
 
 Phân hệ AI sẵn sàng bàn giao cho nhóm để tích hợp và tiếp tục phát triển, không đồng nghĩa với việc đã hoàn thành toàn bộ mục tiêu huấn luyện và đánh giá mô hình.

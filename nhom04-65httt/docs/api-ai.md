@@ -61,13 +61,13 @@ Yêu cầu:
   "poster_key": 12,
   "source": "chotot",
   "features": {
-    "n_listings": 3,
-    "n_locations": 2,
+    "n_listings": 1,
+    "n_locations": 1,
     "n_property_types": 1,
-    "source_active_ads": 28,
-    "is_company_ad": true
+    "source_active_ads": null,
+    "is_company_ad": false
   },
-  "texts": ["Tiêu đề tin 1", "Tiêu đề tin 2"]
+  "texts": ["Chính chủ cho thuê phòng"]
 }
 ```
 `n_*` tính trên cả cụm chủ nhà (`owner_cluster_id`). `texts`: tối đa 5 tiêu đề mới nhất.

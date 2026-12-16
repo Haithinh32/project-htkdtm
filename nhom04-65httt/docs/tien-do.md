@@ -1412,6 +1412,16 @@ Các nhiệm vụ chưa hoàn thành do giới hạn dữ liệu và điều ki�
 
 Báo cáo tổng kết: docs/ai-final-report.md.
 
+### Commit 31 – Kiểm tra tập Gold Owner Score V4
+
+- [x] Nhập lại 200 mẫu từ bản xuất Label Studio của Hiếu và đối chiếu với tập Gold đã lưu.
+- [x] Xác nhận 180 nhãn hợp lệ, 20 mẫu không đủ căn cứ và 0 nhãn xung đột.
+- [x] Kiểm tra ngưỡng 20 nhãn mỗi nhóm. Có 58 chính chủ, 50 môi giới, 23 pass phòng và 49 vận hành mini.
+- [x] Đồng bộ ví dụ `POST /score` với Keyword Baseline 0.1.
+- [ ] Huấn luyện Logistic Regression và so sánh với baseline trên cùng tập kiểm thử V4.
+
+Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, mục 3.1](ai-final-report.md).
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu
