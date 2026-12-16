@@ -1478,7 +1478,18 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] Cổng quản trị tự áp lại `05_ops.sql` khi khởi động: database cũ nhận view mới, không cần xóa volume.
 - [x] Công cụ đo trên Gold V4 theo mục tiêu đề tài (precision chính chủ > 80%): `python -m etl.owner_gemini_eval`
   so sánh API hiện tại (baseline hoặc LR), Gemini và Gemini + chặn hành vi trên cùng mẫu test của Hiếu.
+- [x] Trang Phân tích AI (cổng 8090) chấm Owner Score theo cùng thứ tự: API đã nạp LR thì dùng API, chưa có thì
+  Gemini (cùng prompt pipeline chấm lead), kèm ghi chú khi người đăng bị chặn hành vi. Trước đây trang này
+  gọi thẳng API AI nên trên máy chưa có LR chỉ trả baseline từ khóa (90/20).
+- [x] Dashboard 1 thêm "Số tin thu thập theo nguồn và cách lấy dữ liệu" và bảng "Tỉ lệ bóc tách theo nguồn":
+  cột mới `dw.fact_listing.extract_method` (cho_san / tu_khoa / ai) do ETL ghi, tầng 3 đánh dấu `ai`; tin cũ ghi bù
+  bằng `python -m etl.extract_method`. Tỉ lệ bóc tách thành công 7.759/9.700 = 80,0%. Đổi tên "Số tin mới" thành
+  "Số tin đã thu thập", "Số tin mới theo ngày" thành "Số tin theo ngày đăng (90 ngày gần nhất)" cho đúng nghĩa.
 - [ ] Chạy công cụ đo khi có `owner_gold.json` và `owner_model_v4` của Hiếu; triển khai LR2 trên máy chạy thật.
+- [x] Dashboard 4 đổi chỉ số: **Owner Score** = tỉ lệ người đăng AI dự đoán chính chủ (70,3%); **Độ chính xác
+  Owner Score** = trong số người từ khóa gán chính chủ, tỉ lệ AI cũng cho là chính chủ (90,9% = 519/571); thêm
+  biểu đồ "Từ khóa xếp → AI xếp". View `dw.v_owner_ai_vs_keyword`; cổng quản trị tự áp lại `07_bi_views.sql`.
+- [x] Báo cáo kết quả đối chiếu kết quả dự kiến, số liệu lấy theo dashboard: `docs/bao-cao-ket-qua.md`.
 
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
