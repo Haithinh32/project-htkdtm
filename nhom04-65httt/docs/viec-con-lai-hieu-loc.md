@@ -82,8 +82,8 @@ Hiện tại người đăng mà baseline chưa xếp được đang do **Gemini
 | Việc | Cách làm |
 |---|---|
 | Tập đánh giá khoảng 100 tin gán tay | `python src\ai\evaluate_extraction.py export --output <ngoài repo> --per-source 50`. Gán giá, diện tích, loại hình, số phòng, địa chỉ bằng tay, rồi chạy `evaluate --input ...` để có **F1 từng trường**. Dùng dữ liệu RAW (đã có mô tả), không dùng tin giả lập |
-| Tầng 3 Gemini thật | Thay mock bằng gọi thật. Có thể dùng lại cách gọi trong `src/backend/etl/owner_gemini.py`: key gửi qua header, `responseSchema`, model dự phòng khi gặp 503, che SĐT/tên trước khi gửi. Nếu dùng `instructor` thì thêm vào `src/ai/requirements.txt`; nếu không dùng thì ghi rõ lý do trong báo cáo |
-| Tỉ lệ tin phải gọi Gemini | Đếm trên tập RAW: số tin regex + underthesea còn thiếu trường / tổng số tin |
+| Tầng 3 Gemini thật | **Đã xong (Thịnh, 16/12)**: `POST /extract/llm` + bước ETL `etl/extract_gemini.py`. Hiếu chỉ cần đưa kết quả vào báo cáo (xem mục Tầng 3 trong `tien-do.md`) |
+| Tỉ lệ tin phải gọi Gemini | **Đã có**: 1/9.630 tin (0,01%), số liệu trong `ops.llm_extract_log` |
 | Kiểm tra giá trị có trong văn bản gốc | Đã có `evidence_validator.py`. Chạy trên tập 100 tin, ghi số giá trị bị loại, rồi tích mục này trong `tien-do.md` |
 | 89 tin giá không khớp với kho | Phân loại nguyên nhân (giá theo ngày/năm, giá cả căn hay giá một phòng, lỗi regex…) và sửa những gì sửa được |
 
@@ -113,7 +113,7 @@ Viết vào `docs/insights.md`; Thịnh sẽ đưa vào báo cáo.
 
 KPI này cần tin **đã biến mất** khỏi nguồn. Hiện mới thu thập trong 1 ngày nên chưa có tin nào biến mất. Không cần sửa code, chỉ cần dữ liệu từ nhiều ngày:
 
-- Thịnh sẽ hỏi giảng viên rồi bật lịch chạy, có chạy thử 24 giờ liên tục.
+- Lịch chạy đã được bật từ 16/12/2026 (thu thập 6h, 12h, 18h).
 - Sau khoảng 3–5 ngày, Lộc mở dashboard **Giá thuê / Thị trường** kiểm tra chart "Số ngày hiển thị trung vị" đã có số chưa. Nếu sau một tuần vẫn trống thì kiểm tra view `dw.v_days_on_market`.
 
 ### L3. Độ chính xác Owner Score theo tuần trên kho thật
