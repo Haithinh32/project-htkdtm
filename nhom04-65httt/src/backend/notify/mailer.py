@@ -81,8 +81,10 @@ def send(settings, to: list[str], subject: str, html_body: str) -> bool:
     msg["To"] = ", ".join(to)
     msg.set_content("Email này cần trình đọc hỗ trợ HTML.")
     msg.add_alternative(html_body, subtype="html")
-    with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
-        if settings.smtp_starttls:
+    # 465 = SSL ngay từ đầu (SMTPS); 587 = STARTTLS (mặc định, vd smtp.gmail.com)
+    smtp_cls = smtplib.SMTP_SSL if settings.smtp_port == 465 else smtplib.SMTP
+    with smtp_cls(settings.smtp_host, settings.smtp_port, timeout=30) as smtp:
+        if settings.smtp_starttls and smtp_cls is smtplib.SMTP:
             smtp.starttls()
         if settings.smtp_user:
             smtp.login(settings.smtp_user, settings.smtp_password or "")

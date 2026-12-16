@@ -69,6 +69,21 @@ class Settings:
     new_lead_max_age_days: int = 14
     lead_retention_days: int = 90
     timezone: str = "Asia/Ho_Chi_Minh"
+    # Địa chỉ người dùng mở trên trình duyệt (link trong email, khung dashboard nhúng).
+    # Trong Docker, espo_url / superset_url là tên service (http://espocrm), trình duyệt không mở được.
+    espo_public_url: str = ""
+    superset_public_url: str = ""
+    report_url: str = ""
+
+
+def _public_urls(espo_url: str, superset_url: str) -> dict[str, str]:
+    """ESPOCRM_SITE_URL (cổng 8090, .../crm) > ESPOCRM_PUBLIC_URL > espo_url; tương tự cho Superset.
+    report_url: trang Báo cáo của cổng nếu chạy qua cổng, không thì Superset."""
+    site = (_env("ESPOCRM_SITE_URL") or "").rstrip("/")
+    espo_public = site or (_env("ESPOCRM_PUBLIC_URL") or espo_url).rstrip("/")
+    superset_public = (_env("SUPERSET_PUBLIC_URL") or superset_url).rstrip("/")
+    report = site[:-len("/crm")] + "/bao-cao" if site.endswith("/crm") else superset_public
+    return {"espo_public_url": espo_public, "superset_public_url": superset_public, "report_url": report}
 
 
 def load_settings() -> Settings:
@@ -78,14 +93,16 @@ def load_settings() -> Settings:
         f"@{_env('POSTGRES_HOST', 'localhost')}:{_env('POSTGRES_PORT', '5432')}/{_env('POSTGRES_DB', 'htkdtm')}"
     )
     smtp_port = int(_env("SMTP_PORT", "587"))
+    espo_url = _env("ESPO_URL", f"http://localhost:{_env('ESPOCRM_PORT', '8080')}").rstrip("/")
+    superset_url = _env("SUPERSET_URL", f"http://localhost:{_env('SUPERSET_PORT', '8088')}").rstrip("/")
     return Settings(
         dsn=dsn,
         phone_enc_key=_env("PHONE_ENC_KEY"),
-        espo_url=_env("ESPO_URL", f"http://localhost:{_env('ESPOCRM_PORT', '8080')}").rstrip("/"),
+        espo_url=espo_url,
         espo_api_key=_env_any("ESPOCRM_API_KEY", "ESPO_API_KEY"),
         espo_admin_user=_env_any("ESPOCRM_ADMIN_USERNAME", "ESPO_ADMIN_USER"),
         espo_admin_password=_env_any("ESPOCRM_ADMIN_PASSWORD", "ESPO_ADMIN_PASSWORD"),
-        superset_url=_env("SUPERSET_URL", f"http://localhost:{_env('SUPERSET_PORT', '8088')}").rstrip("/"),
+        superset_url=superset_url,
         superset_admin_user=_env_any("SUPERSET_ADMIN_USERNAME", "SUPERSET_ADMIN_USER", default="admin"),
         superset_admin_password=_env("SUPERSET_ADMIN_PASSWORD"),
         # Superset chạy trong Docker nên gọi kho qua tên dịch vụ "postgres", cổng trong mạng compose
@@ -103,4 +120,5 @@ def load_settings() -> Settings:
         mail_preview_dir=_env("MAIL_PREVIEW_DIR"),
         new_lead_max_age_days=int(_env("NEW_LEAD_MAX_AGE_DAYS", "14")),
         lead_retention_days=int(_env("LEAD_RETENTION_DAYS", "90")),
+        **_public_urls(espo_url, superset_url),
     )

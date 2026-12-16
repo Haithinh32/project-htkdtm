@@ -197,10 +197,10 @@ def run(settings: Settings | None = None, demo_users: bool = False) -> None:
     print(f"API user {API_USER}: ESPOCRM_API_KEY={espo.get(f'User/{api_id}').get('apiKey')}")
 
     templates = {name: upsert(espo, "DashboardTemplate", "name", f"HTKDTM - {name}",
-                              dashboard_template(settings.superset_url, dashboards))
+                              dashboard_template(settings.superset_public_url or settings.superset_url, dashboards))
                  for name, dashboards in DASHBOARD_TEMPLATES.items()}
     print("Dashboard Template:", ", ".join(f"HTKDTM - {n}" for n in templates),
-          f"(dashboard Superset tại {settings.superset_url})")
+          f"(dashboard Superset tại {settings.superset_public_url or settings.superset_url})")
 
     if demo_users:
         # Mật khẩu demo: lấy từ ESPO_DEMO_PASSWORD hoặc sinh ngẫu nhiên, in ra 1 lần

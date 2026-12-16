@@ -57,10 +57,13 @@ UPDATE dw.dim_poster SET poster_group = 'chua_xac_dinh' WHERE poster_group <> 'c
 SEED_PICK_SQL = """
 SELECT p.poster_key, p.phone_hash
 FROM dw.dim_poster p
-WHERE p.phone_hash IS NOT NULL
-  AND EXISTS (SELECT 1 FROM dw.fact_listing f JOIN dw.dim_location l USING (location_key)
-              WHERE f.poster_key = p.poster_key AND f.is_active AND l.district_old IS NOT NULL)
-ORDER BY p.poster_key
+JOIN LATERAL (SELECT max(t.full_date) AS last_active
+              FROM dw.fact_listing f
+              JOIN dw.dim_location l USING (location_key)
+              JOIN dw.dim_time t ON t.date_key = coalesce(f.posted_date_key, f.first_seen_date_key)
+              WHERE f.poster_key = p.poster_key AND f.is_active AND l.district_old IS NOT NULL) a ON TRUE
+WHERE p.phone_hash IS NOT NULL AND a.last_active IS NOT NULL
+ORDER BY a.last_active DESC, p.poster_key
 LIMIT %(n)s
 """
 
@@ -289,8 +292,12 @@ class CrmBiTest(unittest.TestCase):
         reco = weekly.run(self.settings, self.espo)          # mốc = ngày có dữ liệu mới nhất
         with db.connect(DSN) as conn:
             self.assertEqual(reco.ref_date, weekly.data_ref_date(conn))
+            # số tin bất thường 7 ngày tùy bản kho (có bản không có tin nào): so với chính kho
+            expected = db.fetch_one(conn, "SELECT count(*) AS n FROM dw.v_price_anomaly WHERE is_active "
+                                          "AND posted_date > %(r)s::DATE - 7 AND posted_date <= %(r)s::DATE",
+                                    {"r": reco.ref_date})["n"]
         self.assertTrue(reco.all_call_first())
-        self.assertTrue(reco.anomalies, "kho thật phải có tin giá thấp bất thường trong 7 ngày")
+        self.assertEqual(len(reco.anomalies), min(expected, 10))
         self.assertIn(stale_id, [s["espo_lead_id"] for s in reco.stale_leads])
         self.assertTrue(all(float(a["pct_of_median"]) < 40 for a in reco.anomalies))
         ranked = [l for l in self.espo.records["Lead"].values() if l.get("callPriority")]
