@@ -611,3 +611,14 @@ def test_description_cannot_be_replaced_in_gold():
     gold["rows"][0]["description"] = "Changed"
     with pytest.raises(ValueError, match="differs"):
         validate_gold_document(gold, manifest)
+
+
+def test_select_configuration_on_training_groups_only():
+    from select_owner_model import select_configuration
+
+    train, _, weak = demo_train()
+    result = select_configuration(train, weak)
+    assert result["manual_rows"] == len(train)
+    assert set(result["macro_f1_percent"]) == {"LR1", "LR1B", "LR2"}
+    with pytest.raises(ValueError, match="Overlapping"):
+        select_configuration(train, [train[0]])

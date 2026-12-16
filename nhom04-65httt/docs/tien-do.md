@@ -1429,6 +1429,12 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] 411 kiểm thử AI và 7 kiểm thử AIClient đạt. Dữ liệu đặt ngoài Git.
 - Kho cục bộ thiếu RAW nên các mẫu yếu chỉ có tiêu đề và đặc trưng hành vi. Kiểm tra ID không loại trừ được khả năng cùng người dùng nhiều tài khoản ở hai bản dữ liệu.
 
+### Commit 33 – Huấn luyện và đánh giá Logistic Regression
+
+- [x] Chia 143/37 theo nhóm, seed 42. Huấn luyện LR1, LR1B, LR2. Không có nhãn yếu trong tập test.
+- [x] Báo cáo P/R/F1 và ma trận nhầm lẫn ở mục 9 của báo cáo AI. Macro F1 trên test đạt 40% với baseline, 59,02% với LR1, 57,27% với LR1B và 56,31% với LR2.
+- [x] Chọn LR2 theo kiểm tra chéo 5 phần trên tập train. 39 kiểm thử mô hình và đánh giá đạt.
+
 ## Phase 5 – CRM EspoCRM (Lộc)
 - [x] Cấu hình trường lead và 6 trạng thái
 - [x] Phân quyền 3 vai trò, tạo tài khoản mẫu

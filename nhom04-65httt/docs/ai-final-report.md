@@ -135,8 +135,6 @@ V4 đã bổ sung mô tả từ RAW và 50 nhãn môi giới. Mỗi mẫu chỉ 
 Các công việc còn lại:
 
 - Kiểm chứng độc lập dữ liệu đánh giá.
-- Huấn luyện LR1, LR1B và LR2 trên dữ liệu thực tế.
-- Đánh giá và so sánh mô hình trên tập kiểm thử độc lập.
 - Triển khai Logistic Regression nếu đáp ứng yêu cầu.
 - Tích hợp Gemini và Instructor thực tế nếu đủ điều kiện.
 - Đánh giá hiệu năng dưới tải vận hành.
@@ -149,6 +147,59 @@ Phân hệ AI đã hoàn thành các thành phần kỹ thuật, API, quy trình
 
 Toàn bộ 400 Unit Test và HTTP Smoke Test đã thành công. Kiểm thử PostgreSQL End-to-End đạt yêu cầu.
 
-Hệ thống tại Commit 30 sử dụng Keyword Baseline. Tập Gold V4 đã đủ số nhãn để thử huấn luyện Logistic Regression bốn lớp. Chưa có kết quả so sánh hai mô hình trên tập kiểm thử V4.
+Hệ thống tại Commit 30 sử dụng Keyword Baseline. Tập Gold V4 đã đủ số nhãn để thử huấn luyện Logistic Regression bốn lớp. Kết quả V4 được trình bày ở mục 9.
 
 Phân hệ AI sẵn sàng bàn giao cho nhóm để tích hợp và tiếp tục phát triển, không đồng nghĩa với việc đã hoàn thành toàn bộ mục tiêu huấn luyện và đánh giá mô hình.
+
+## 9. Thử nghiệm Owner Score V4 (Commit 32–33)
+
+Cả bốn phương pháp dùng cùng 37 mẫu kiểm thử và cùng nội dung gồm tối đa năm tiêu đề cùng mô tả đã che thông tin liên hệ. Baseline chỉ xét từ khóa. Mẫu từ chối phân loại tính là một lần bỏ sót lớp thật. Các chỉ số dưới đây tính theo phần trăm.
+
+| Mô hình | Độ phủ | Accuracy | Macro P | Macro R | Macro F1 |
+|---|---:|---:|---:|---:|---:|
+| Baseline | 35.14 | 32.43 | 45.00 | 36.67 | 40.00 |
+| LR1 | 100.00 | 54.05 | 62.42 | 56.67 | 59.02 |
+| LR1B | 100.00 | 54.05 | 58.33 | 56.67 | 57.27 |
+| LR2 | 100.00 | 56.76 | 57.94 | 59.17 | 56.31 |
+
+Baseline trả kết quả cho 13/37 mẫu và đúng 12/13 lần. LR2 đúng 21/37 khi chấm toàn bộ. LR1 đạt macro F1 cao nhất trên tập test. So với LR1B cùng 22 đặc trưng, thêm 262 nhãn yếu môi giới vào LR2 làm macro F1 giảm 0,96 điểm phần trăm. LR1 sử dụng thêm hai đặc trưng liên quan đến company_ad nên không thể quy toàn bộ chênh lệch LR1 và LR2 cho nhãn yếu.
+
+### Precision / Recall / F1 theo lớp
+
+Dấu — biểu thị precision không xác định do không có dự đoán cho lớp đó. Khi tính macro precision, các lớp này đóng góp 0.
+
+| Nhóm | Số mẫu | Baseline | LR1 | LR1B | LR2 |
+|---|---:|---:|---:|---:|---:|
+| chinh_chu | 12 | 100.0 / 66.67 / 80.0 | 80.0 / 66.67 / 72.73 | 80.0 / 66.67 / 72.73 | 88.89 / 66.67 / 76.19 |
+| moi_gioi | 10 | — / 0.0 / 0.0 | 36.36 / 40.0 / 38.1 | 40.0 / 40.0 / 40.0 | 50.0 / 30.0 / 37.5 |
+| pass_phong | 5 | 80.0 / 80.0 / 80.0 | 100.0 / 80.0 / 88.89 | 80.0 / 80.0 / 80.0 | 50.0 / 80.0 / 61.54 |
+| van_hanh_mini | 10 | — / 0.0 / 0.0 | 33.33 / 40.0 / 36.36 | 33.33 / 40.0 / 36.36 | 42.86 / 60.0 / 50.0 |
+
+### Chọn cấu hình triển khai thử
+
+Chạy kiểm tra chéo phân tầng 5 phần theo nhóm trên 143 mẫu huấn luyện, seed 42, với nhãn yếu chỉ đưa vào huấn luyện LR2. Macro F1 gộp các dự đoán ngoài phần huấn luyện lần lượt là 48,24% (LR1), 49,61% (LR1B) và 49,91% (LR2). Chọn LR2 theo kết quả này. Chênh lệch 0,30 điểm với LR1B quá nhỏ để kết luận nhãn yếu cải thiện hiệu quả ổn định. Tập test đã được xem khi lập báo cáo, cần đánh giá thêm trên đợt dữ liệu mới trước khi áp dụng rộng rãi.
+
+### Ma trận nhầm lẫn LR2
+
+Hàng là nhãn thật, cột là dự đoán.
+
+| Nhóm | Chính chủ | Môi giới | Pass phòng | Vận hành mini |
+|---|---:|---:|---:|---:|
+| chinh_chu | 8 | 1 | 0 | 3 |
+| moi_gioi | 0 | 3 | 3 | 4 |
+| pass_phong | 0 | 0 | 4 | 1 |
+| van_hanh_mini | 1 | 2 | 1 | 6 |
+
+LR2 bỏ sót 7/10 môi giới, gồm 4 trường hợp xếp sang vận hành mini và 3 sang pass phòng. Trong 9 dự đoán chính chủ có 1 trường hợp vận hành mini. Nếu dùng dự đoán để tạo Lead, cần xác minh trước khi liên hệ. Cả 200 mẫu V4 có mô tả nhưng dữ liệu nhà kho trên máy thiếu RAW. Hiệu quả khi chỉ có tiêu đề có thể khác đáng kể.
+
+### Tái lập
+
+Từ thư mục `src/ai`, đặt `$v` là thư mục V4 và `$out` là đường dẫn mới ngoài Git. Dùng cùng phiên bản scikit-learn 1.9.1 khi tạo và nạp mô hình.
+
+```powershell
+python evaluate_owner_features.py --manifest "$v/manifest.json" --weak-output "$v/weak_v4.json"
+$inputs = @("--manifest", "$v/manifest.json", "--gold", "$v/owner_gold.json", "--weak", "$v/weak_v4.json")
+python train_owner_model.py train @inputs --out $out --seed 42
+python select_owner_model.py @inputs --models $out
+python evaluate_owner_models.py evaluate @inputs --models $out --output "$out/evaluation.json"
+```
