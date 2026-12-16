@@ -322,6 +322,10 @@ Ví dụ: "Phòng trọ mới, sạch sẽ, gần chợ…, phòng tầng 3 30m2
 
 ### Chia việc: mỗi mẫu 2 người gán
 
+> **Cập nhật 16/12/2026:** nhóm trưởng chốt để **Hiếu gán toàn bộ 200 mẫu** (`setup` không dùng `--member`).
+> Phương án chia 3 phần dưới đây giữ lại làm tùy chọn, nếu cần tính độ đồng thuận (kappa) trên một phần mẫu.
+> Xem [viec-con-lai-hieu-loc.md](viec-con-lai-hieu-loc.md).
+
 200 mẫu được chia đều thành 3 phần (cột `phan` trong Label Studio, mỗi phần khoảng 67 mẫu):
 
 | Người | Phần | Số mẫu |
