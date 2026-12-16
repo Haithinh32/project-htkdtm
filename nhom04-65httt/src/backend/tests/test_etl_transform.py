@@ -95,3 +95,17 @@ def test_tin_ha_noi_chi_co_ten_duong_khong_bi_loai():
     rec = transform("phongtro123", "3", [{"jsonld": jl, "detail": detail}])
     assert rec.location.ward_new == "Chưa xác định"
     assert rec.location.district_old == "Quận Thanh Xuân"
+
+
+def test_cach_lay_du_lieu():
+    # Chợ Tốt ghi sẵn diện tích, số phòng, danh mục -> cho sẵn
+    rec = transform("chotot", "1", [CT_AD])
+    assert rec.extract_method == "cho_san" and rec.text_fields == set()
+    # Thiếu số phòng và diện tích ở trường cấu trúc, mô tả có ghi -> từ khóa / regex
+    rec = transform("chotot", "2", [{**CT_AD, "rooms": None, "size": None, "body": "Nhà 45m2, 3pn"}])
+    assert rec.extract_method == "tu_khoa" and rec.text_fields == {"area", "bedrooms"}
+    # Phongtro123: diện tích, số phòng ngủ lấy từ mô tả
+    rec = transform("phongtro123", "3", [{"jsonld": PT_JSONLD, "detail": PT_DETAIL}])
+    assert rec.extract_method == "tu_khoa" and {"area", "bedrooms"} <= rec.text_fields
+    rec.ai_filled = True
+    assert rec.extract_method == "ai"

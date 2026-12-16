@@ -87,6 +87,7 @@ class AIClient:
         })
         if not out:
             return False
+        before = (rec.price_vnd, rec.area_m2, rec.property_type_key, rec.bedrooms)
         if rec.price_vnd is None:
             rec.price_vnd = parse_price(out.get("price_vnd"))
         if rec.area_m2 is None:
@@ -97,6 +98,8 @@ class AIClient:
             rec.bedrooms = out["bedrooms"]
         if rec.price_vnd and rec.area_m2:
             rec.price_per_m2 = round(rec.price_vnd / rec.area_m2, 2)
+        after = (rec.price_vnd, rec.area_m2, rec.property_type_key, rec.bedrooms)
+        rec.ai_filled = any(b is None and a is not None for b, a in zip(before, after))
         return True
 
     # ------------------------------------------------------------ /score

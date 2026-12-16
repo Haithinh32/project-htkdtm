@@ -12,6 +12,7 @@ from etl.normalize import (area_from_description, classify_property_type, parse_
                            parse_posted_at, parse_price, price_per_m2)
 from etl.phone import extract_phones, normalize_phone
 
+EXTRACT_GIVEN, EXTRACT_KEYWORD, EXTRACT_AI = "cho_san", "tu_khoa", "ai"
 BEDROOM_RE = re.compile(r"(\d{1,2})\s*(?:pn|phong ngu)\b")
 
 # Lý do loại tin (ghi vào ops.quality_log)
@@ -86,10 +87,27 @@ class ListingRecord:
     phones: list[str] = field(default_factory=list)   # E.164, CHỈ dùng để băm/mã hóa
     poster: PosterInfo = field(default_factory=PosterInfo)
     reject_reason: str | None = None
+    # Cách lấy dữ liệu (dashboard 1, bảng tỉ lệ bóc tách): trường nào bóc từ văn bản tự do bằng từ khóa/regex,
+    # và API AI /extract có điền thêm trường nào không
+    text_fields: set[str] = field(default_factory=set)
+    ai_filled: bool = False
+
+    @property
+    def extract_method(self) -> str:
+        """cho_san: trang nguồn cho sẵn; tu_khoa: có trường bóc bằng từ khóa/regex; ai: API AI điền thêm."""
+        if self.ai_filled:
+            return EXTRACT_AI
+        return EXTRACT_KEYWORD if self.text_fields else EXTRACT_GIVEN
 
     @property
     def primary_phone(self) -> str | None:
         return self.phones[0] if self.phones else None
+
+
+def _mark_type_from_text(rec: ListingRecord, category_hint) -> None:
+    """Loại hình khác với danh mục trang nguồn (hoặc nguồn không có) -> đã bóc từ tiêu đề / mô tả."""
+    if rec.property_type_key is not None and classify_property_type("", "", category_hint) != rec.property_type_key:
+        rec.text_fields.add("property_type")
 
 
 def _bedrooms(*texts: str | None) -> int | None:
@@ -106,6 +124,8 @@ def _finish(rec: ListingRecord, area_raw, extra_text_for_area: str | None,
     if rec.area_m2 is None:
         rec.area_m2 = area_from_description(f"{rec.title or ''}\n{extra_text_for_area or ''}")
         rec.area_from_text = rec.area_m2 is not None
+        if rec.area_from_text:
+            rec.text_fields.add("area")
     rec.price_per_m2 = price_per_m2(rec.price_vnd, rec.area_m2)
     if rec.price_vnd is None:
         rec.reject_reason = MISSING_PRICE
@@ -135,6 +155,9 @@ def from_phongtro123(source_id: str, versions: list[dict]) -> ListingRecord:
     )
     rec.posted_at = parse_posted_at(detail.get("posted_at_text") or detail.get("date_published"))
     rec.bedrooms = _bedrooms(rec.title, rec.description)
+    if rec.bedrooms is not None:
+        rec.text_fields.add("bedrooms")
+    _mark_type_from_text(rec, breadcrumb[0] if breadcrumb else rec.url)
 
     in_hanoi = is_hanoi(address, jsonld.get("addressLocality"))
     if in_hanoi:
@@ -162,6 +185,9 @@ def from_chotot(source_id: str, versions: list[dict]) -> ListingRecord:
     rec.property_type_key = classify_property_type(rec.title, rec.description, p.get("category"))
     rec.posted_at = parse_posted_at(p.get("list_time"))
     rec.bedrooms = p.get("rooms") or _bedrooms(rec.title, rec.description)
+    if not p.get("rooms") and rec.bedrooms is not None:
+        rec.text_fields.add("bedrooms")
+    _mark_type_from_text(rec, p.get("category"))
     rec.n_images = p.get("number_of_images")
 
     in_hanoi = is_hanoi(p.get("region_name"))

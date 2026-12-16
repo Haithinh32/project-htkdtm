@@ -33,6 +33,7 @@ def test_fill_missing_chi_dien_truong_trong_va_che_sdt():
     assert rec.price_per_m2 == 100_000
     assert "0912345678" not in json.dumps(sent) and "[SĐT]" in sent["title"]
     assert sent["text"] == "Gọi [SĐT]"
+    assert rec.ai_filled and rec.extract_method == "ai"
 
 
 def test_khong_goi_khi_du_truong():
@@ -92,3 +93,9 @@ def test_score_masks_description_and_skips_abstention():
     )]
     assert make_client(handler).score_posters(conn, [1]) == 0
     assert conn.execute.call_count == 1
+
+
+def test_api_khong_dien_duoc_thi_khong_tinh_la_ai():
+    rec = ListingRecord(source="chotot", source_id="1", price_vnd=1, property_type_key=4)
+    assert make_client(lambda request: httpx.Response(200, json={"area_m2": None})).fill_missing(rec)
+    assert not rec.ai_filled and rec.extract_method == "cho_san"

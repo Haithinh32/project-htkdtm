@@ -75,6 +75,7 @@ UPDATE dw.fact_listing f SET
     property_type_key = coalesce(f.property_type_key, l.property_type_key),
     price_per_m2 = coalesce(f.price_per_m2,
                             round(f.price_vnd / nullif(coalesce(f.area_m2, l.area_m2), 0), 2)),
+    extract_method = 'ai',                     -- bảng tỉ lệ bóc tách (dashboard 1)
     updated_at = now()
 FROM ops.llm_extract_log l
 WHERE l.source_key = f.source_key AND l.source_listing_id = f.source_listing_id
