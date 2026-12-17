@@ -55,13 +55,13 @@ WITH grp AS (
     SELECT location_key, property_type_key,
            percentile_cont(0.5) WITHIN GROUP (ORDER BY price_vnd) AS med, count(*) AS n
     FROM dw.fact_listing
-    WHERE price_vnd IS NOT NULL
+    WHERE price_vnd IS NOT NULL AND is_active      -- trung vị tham chiếu chỉ từ tin còn hạn
     GROUP BY location_key, property_type_key
 ), city AS (
     SELECT property_type_key,
            percentile_cont(0.5) WITHIN GROUP (ORDER BY price_vnd) AS med, count(*) AS n
     FROM dw.fact_listing
-    WHERE price_vnd IS NOT NULL
+    WHERE price_vnd IS NOT NULL AND is_active
     GROUP BY property_type_key
 ), ref AS (
     -- Trung vị tham chiếu: cùng phường × loại hình; nhóm quá nhỏ thì dùng toàn thành phố

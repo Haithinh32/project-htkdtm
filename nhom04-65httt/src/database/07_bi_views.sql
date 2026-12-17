@@ -118,6 +118,7 @@ SELECT e.ward_name, e.old_district, e.property_type,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY e.price_per_m2) AS median_price_per_m2
 FROM dw.v_listing_enriched e, dw.v_kpi_config c
 WHERE e.price_vnd IS NOT NULL
+  AND e.is_active                  -- chỉ tin còn hạn (Phongtro123 còn liệt kê tin hết hạn nhiều năm)
   AND NOT e.is_price_anomaly
   AND e.ward_name <> '(không rõ)' AND e.property_type <> '(không rõ)'
   AND e.posted_date > c.ref_date - c.median_window_days
@@ -137,13 +138,14 @@ CROSS JOIN dw.v_kpi_config c
 WHERE m.n_listings >= c.anomaly_min_peers
   AND e.price_vnd < m.median_price * c.anomaly_ratio;
 
--- Số ngày hiển thị (chỉ tin đã biến mất khỏi nguồn)
+-- Số ngày hiển thị (chỉ tin đã biến mất khỏi nguồn). days_visible > 1: bỏ tin hết hạn ngay từ lần đầu thấy
+-- (lần thu thập toàn bộ gặp tin hết hạn nhiều năm trên Phongtro123), vì chúng không phải tin "biến mất".
 CREATE OR REPLACE VIEW dw.v_days_on_market AS
 SELECT ward_name, old_district, property_type, source_name,
        count(*)                                                   AS n_gone,
        percentile_cont(0.5) WITHIN GROUP (ORDER BY days_visible)  AS median_days_visible
 FROM dw.v_listing_enriched
-WHERE NOT is_active AND days_visible IS NOT NULL
+WHERE NOT is_active AND days_visible > 1
 GROUP BY ward_name, old_district, property_type, source_name;
 
 -- ------------------------------------------------------------------------
