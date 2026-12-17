@@ -5,3 +5,6 @@ src/database/data/
 
 # Mô hình Owner Score huấn luyện (joblib) - chia sẻ riêng, không commit
 src/ai/models/
+
+# Ảnh chụp màn hình làm slide / báo cáo - giữ trên máy, không commit
+docs/anh-ket-qua/
