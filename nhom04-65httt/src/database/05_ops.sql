@@ -83,6 +83,14 @@ CREATE TABLE IF NOT EXISTS ops.llm_extract_log (
     PRIMARY KEY (source_key, source_listing_id)
 );
 
+-- Người đăng nạp từ kho ẩn danh dự phòng (etl/dw_snapshot.py). Khi nguồn thu thập được dữ liệu thật,
+-- tin dự phòng của nguồn bị xóa và người đăng dự phòng không còn tin nào được dọn (dw_snapshot cleanup),
+-- để dữ liệu cũ không trộn lâu dài với dữ liệu thật.
+CREATE TABLE IF NOT EXISTS ops.fallback_poster (
+    poster_key  INT PRIMARY KEY,
+    loaded_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 CREATE OR REPLACE VIEW ops.v_lead_candidates AS
 WITH latest_score AS (
     SELECT DISTINCT ON (s.poster_key)

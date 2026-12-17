@@ -86,15 +86,24 @@ RETIRED_CHARTS = (
     # đo theo lead đã xác minh -> đổi sang so AI với từ khóa
     "Độ chính xác Owner Score", "Độ chính xác baseline từ khóa",
     "Độ chính xác Owner Score theo tuần (so với baseline từ khóa)",
+    "Số tin đã thu thập",                                    # thị trường chỉ tính tin còn hạn -> đổi tên KPI
+    "Số tin thu thập theo nguồn và cách lấy dữ liệu",        # ghi rõ là mọi tin đã thu thập
 )
 AVG_HOURS = M("SUM(avg_hours * transitions) / NULLIF(SUM(transitions), 0)", "Số giờ trung bình")
 
-GONE_ONLY = {"expressionType": "SQL", "clause": "WHERE", "sqlExpression": "NOT is_active"}
+# Tin đã biến mất sau khi được thấy ít nhất 2 ngày (bỏ tin hết hạn ngay từ lần đầu thấy, như dw.v_days_on_market)
+GONE_ONLY = {"expressionType": "SQL", "clause": "WHERE", "sqlExpression": "NOT is_active AND days_visible > 1"}
 HAS_LATLON = {"expressionType": "SQL", "clause": "WHERE", "sqlExpression": "lat IS NOT NULL"}
 # Biểu đồ theo thời gian: chỉ 90 ngày tính đến ngày có dữ liệu mới nhất (vài tin có ngày đăng
 # từ nhiều năm trước sẽ kéo giãn trục thời gian). Đổi khoảng khác bằng bộ lọc "Thời gian".
 # Cột is_recent tính sẵn trong dw.v_listing_enriched: Superset không cho subquery trong bộ lọc SQL.
 RECENT = {"expressionType": "SQL", "clause": "WHERE", "sqlExpression": "is_recent"}
+# Số liệu thị trường chỉ tính tin còn hạn: danh mục Phongtro123 vẫn liệt kê tin hết hạn từ nhiều năm trước
+# (is_active do etl/owner_merge.py tính theo "Ngày hết hạn" và ngày đăng). Tự thêm cho mọi chart trên
+# dataset tin đăng, trừ chart về quá trình thu thập (COLLECTED_CHARTS) và chart đã lọc theo is_active.
+ACTIVE_ONLY = {"expressionType": "SQL", "clause": "WHERE", "sqlExpression": "is_active"}
+LISTING_DATASETS = ("v_listing_enriched", "v_price_anomaly")
+COLLECTED_CHARTS = {"by_source", "extract_rate"}
 
 
 # ------------------------------- specs ---------------------------------
@@ -154,7 +163,7 @@ def dashboards() -> list[Dashboard]:
     tn = os.environ.get("SUPERSET_ROLE_TRUONGNHOM", "TruongNhom")
     return [
         Dashboard("thi-truong", "1. Tổng quan thị trường cho thuê", [
-            [big("kpi_new", "Số tin đã thu thập", L, COUNT, ",d"),
+            [big("kpi_new", "Số tin đang cho thuê (còn hạn)", L, COUNT, ",d"),
              big("kpi_owner", "Tỉ lệ chính chủ", L, OWNER_RATIO, ".1%"),
              big("kpi_price", "Giá thuê trung vị (VNĐ)", L, MEDIAN_PRICE, ",.0f"),
              big("kpi_ppm", "Giá/m² trung vị (VNĐ)", L, MEDIAN_PPM, ",.0f")],
@@ -167,7 +176,7 @@ def dashboards() -> list[Dashboard]:
              line("owner_by_week", "Tin chính chủ theo tuần và loại hình", L, "posted_date", "P1W",
                   [OWNER_COUNT], ["property_type"], viz="echarts_timeseries_bar", stack="Stack",
                   adhoc_filters=[RECENT])],
-            [bar("by_source", "Số tin thu thập theo nguồn và cách lấy dữ liệu", L, "source_name", [COUNT],
+            [bar("by_source", "Số tin thu thập theo nguồn và cách lấy dữ liệu (mọi tin đã thu thập)", L, "source_name", [COUNT],
                  ["extract_method"], width=5, stack="Stack"),
              Chart("extract_rate", "Tỉ lệ bóc tách theo nguồn (đủ giá, diện tích, loại hình, số phòng ngủ)",
                    "table", L,
@@ -245,6 +254,10 @@ def dashboards() -> list[Dashboard]:
 def chart_params(chart: Chart, ds_id: int) -> dict:
     params = {"datasource": f"{ds_id}__table", "viz_type": chart.viz, "time_range": "No filter",
               "adhoc_filters": [], "row_limit": 10000, **chart.params}
+    filters = params["adhoc_filters"]
+    if (chart.dataset in LISTING_DATASETS and chart.key not in COLLECTED_CHARTS
+            and not any("is_active" in f.get("sqlExpression", "") for f in filters)):
+        params["adhoc_filters"] = [*filters, ACTIVE_ONLY]
     if DATASETS.get(chart.dataset):
         params.setdefault("granularity_sqla", DATASETS[chart.dataset])
     return params

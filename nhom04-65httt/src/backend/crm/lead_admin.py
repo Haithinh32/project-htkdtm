@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 PII_BLANK = {
     "firstName": None, "lastName": "(đã xóa)", "phoneNumber": None, "emailAddress": None,
-    "phoneHash": None, "listingUrls": None, "description": None, "ownerReason": None,
+    "phoneHash": None, "listingUrls": None, "expiredListingUrls": None, "description": None, "ownerReason": None,
     "recommendationNote": None,
 }
 

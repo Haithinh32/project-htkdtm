@@ -63,7 +63,8 @@ Tích `[x]` khi xong. Chi tiết từng phase xem trong [phases/](phases/).
 - [x] Unit test chuẩn hóa giá, diện tích, SĐT
 - [x] Câu SQL mẫu OLAP và 3 câu hỏi nghiệp vụ
 - [x] Chạy ETL trên dữ liệu thật: 9.630 tin trong `dw` (4.631 Chợ Tốt + 4.999 Phongtro123)
-- [x] Chia sẻ kho `dw` ẩn danh qua GitHub (`src/database/06_dw_snapshot.sql.gz`, tự nạp khi khởi tạo)
+- [x] Chia sẻ kho `dw` ẩn danh qua GitHub (`src/database/fallback/dw_snapshot.sql.gz`, chỉ dự phòng khi không thu thập được)
+- [x] Khởi tạo hệ thống thu thập toàn bộ dữ liệu thô lần đầu; mất mạng / nguồn lỗi mới dùng bản lưu, rồi kho ẩn danh
 - [x] Bổ sung trang chi tiết Phongtro123 cho toàn bộ tin, xuất lại `dw` snapshot
 ## Phase 4 – Mô hình AI (Hiếu)
 
