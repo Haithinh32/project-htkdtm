@@ -30,7 +30,7 @@ TEAM_MAP_FILE = Path(__file__).with_name("team_map.json")
 
 # Trường do hệ thống ghi: môi giới chỉ được xem
 SYSTEM_FIELDS = ["ownerScore", "ownerReason", "ward", "oldDistrict", "propertyType", "rentPrice", "areaM2",
-                 "listingCount", "listingUrls", "firstPostedAt", "lastPostedAt", "callPriority",
+                 "listingCount", "listingUrls", "expiredListingUrls", "firstPostedAt", "lastPostedAt", "callPriority",
                  "recommendationNote"]
 HIDDEN_FIELDS = ["phoneHash", "ownerKey"]
 # Module CRM không dùng tới
@@ -114,10 +114,12 @@ def dashboard_template(superset_url: str, dashboards: list[tuple[str, str]]) -> 
     return {"layout": layout, "dashletsOptions": options}
 
 
-def ensure_superset_users(settings: Settings, users: list[tuple[str, str, str]], password: str) -> None:
+def ensure_superset_users(settings: Settings, users: list[tuple[str, str, str]], password: str,
+                          reset_existing: bool = True) -> None:
     """users: (username, họ tên, vai trò). Cần FAB_ADD_SECURITY_API = True (src/superset/superset_config.py).
 
-    User đã có thì đặt lại role và mật khẩu theo mật khẩu demo. Superset không chạy thì bỏ qua, không làm hỏng setup.
+    User đã có: reset_existing=True thì đặt lại role và mật khẩu theo mật khẩu demo; False thì giữ nguyên
+    (khớp với EspoCRM, nơi user đã có cũng giữ mật khẩu cũ). Superset không chạy thì bỏ qua, không làm hỏng setup.
     """
     url = settings.superset_url
     try:
@@ -152,7 +154,9 @@ def ensure_superset_users(settings: Settings, users: list[tuple[str, str, str]],
             # (pre_update), user không đăng nhập được nữa
             data = {"roles": [roles[role]], "active": True, "password": password}
             if user_name in existing:
-                call("PUT", f"users/{existing[user_name]}", json=data)
+                # PUT bắt buộc kèm password (ghi chú trên), nên không đặt lại mật khẩu thì không PUT
+                if reset_existing:
+                    call("PUT", f"users/{existing[user_name]}", json=data)
             else:
                 call("POST", "users/", json={**data, "username": user_name, "first_name": full_name,
                                              "last_name": "HTKDTM", "email": f"{user_name}@htkdtm.local",
@@ -172,14 +176,19 @@ def upsert(espo: EspoClient, entity: str, key_attr: str, key: str, data: dict) -
     return espo.create(entity, {key_attr: key, **data})["id"]
 
 
-def ensure_user(espo: EspoClient, user_name: str, data: dict, password: str | None = None) -> str:
+def ensure_user(espo: EspoClient, user_name: str, data: dict, password: str | None = None,
+                reset_password: bool = False) -> str:
+    """Tạo user (đặt mật khẩu nếu có) hoặc cập nhật user đã có.
+
+    User đã có chỉ đổi mật khẩu khi reset_password=True (người chạy chủ động nhập mật khẩu demo),
+    để chạy lại Khởi tạo mà không nhập gì thì không làm mất mật khẩu đang dùng.
+    """
+    with_password = {**data, "password": password, "passwordConfirm": password} if password else data
     found = espo.find_by("User", "userName", user_name, select=["id"])
     if found:
-        espo.update("User", found["id"], data)
+        espo.update("User", found["id"], with_password if reset_password else data)
         return found["id"]
-    if password:
-        data = {**data, "password": password, "passwordConfirm": password}
-    return espo.create("User", {"userName": user_name, **data})["id"]
+    return espo.create("User", {"userName": user_name, **with_password})["id"]
 
 
 def run(settings: Settings | None = None, demo_users: bool = False) -> None:
@@ -203,8 +212,12 @@ def run(settings: Settings | None = None, demo_users: bool = False) -> None:
           f"(dashboard Superset tại {settings.superset_public_url or settings.superset_url})")
 
     if demo_users:
-        # Mật khẩu demo: lấy từ ESPO_DEMO_PASSWORD hoặc sinh ngẫu nhiên, in ra 1 lần
-        password = os.environ.get("ESPO_DEMO_PASSWORD") or secrets.token_urlsafe(9)
+        # Mật khẩu demo: ESPO_DEMO_PASSWORD (trong .env hoặc ô "Mật khẩu tài khoản demo" khi chạy Khởi tạo)
+        # thì đặt cho mọi tài khoản demo, kể cả tài khoản đã có. Để trống thì sinh ngẫu nhiên, chỉ dùng cho
+        # tài khoản mới tạo; tài khoản đã có giữ nguyên mật khẩu (cả EspoCRM lẫn Superset, để hai bên khớp).
+        explicit = os.environ.get("ESPO_DEMO_PASSWORD") or ""
+        password = explicit or secrets.token_urlsafe(9)
+        reset = bool(explicit)
         team_ids = list(teams.values())
         demo: list[tuple[str, str, str]] = []          # (username, họ tên, vai trò dashboard)
         user_ids: dict[str, list[str]] = {"Môi giới": [], "Trưởng nhóm": []}
@@ -213,20 +226,23 @@ def run(settings: Settings | None = None, demo_users: bool = False) -> None:
             user_ids["Môi giới"].append(ensure_user(espo, f"moigioi{i}", {
                 "type": "regular", "lastName": f"Môi giới {i}", "emailAddress": f"moigioi{i}@htkdtm.local",
                 "rolesIds": [roles["Môi giới"]], "teamsIds": [team_id], "defaultTeamId": team_id,
-            }, password))
+            }, password, reset))
             demo.append((f"moigioi{i}", f"Môi giới {i}", "Môi giới"))
         user_ids["Trưởng nhóm"].append(ensure_user(espo, "truongnhom1", {
             "type": "regular", "lastName": "Trưởng nhóm 1", "emailAddress": "truongnhom1@htkdtm.local",
             "rolesIds": [roles["Trưởng nhóm môi giới"]], "teamsIds": team_ids, "defaultTeamId": team_ids[0],
-        }, password))
+        }, password, reset))
         demo.append(("truongnhom1", "Trưởng nhóm 1", "Trưởng nhóm"))
         # Ghi đè trang chủ của user demo bằng template (dashlet Superset theo vai trò)
         for name, ids in user_ids.items():
             espo.request("POST", "DashboardTemplate/action/deployToUsers",
                          json={"id": templates[name], "userIdList": ids, "append": False})
-        ensure_superset_users(settings, demo, password)
+        ensure_superset_users(settings, demo, password, reset_existing=reset)
         ensure_user(espo, "quantri1", {
             "type": "admin", "lastName": "Quản trị 1", "emailAddress": "quantri1@htkdtm.local",
-        }, password)
+        }, password, reset)
         print(f"User demo: moigioi1..4 (Môi giới), truongnhom1 (Trưởng nhóm), quantri1 (Quản trị) "
               f"- mật khẩu: {password}")
+        if not reset:
+            print("  (Không nhập mật khẩu demo: tài khoản đã có giữ mật khẩu cũ. Muốn đặt lại mật khẩu đã biết, "
+                  "chạy lại Khởi tạo và nhập ô 'Mật khẩu tài khoản demo', hoặc đặt ESPO_DEMO_PASSWORD trong .env)")
