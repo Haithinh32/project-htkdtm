@@ -1,6 +1,6 @@
 """Kiểm thử tích hợp phần của Lộc (phase 5, 6, 7) trên kho dữ liệu thật + EspoCRM giả lập.
 
-Cần một CSDL RIÊNG (tên có chữ "test") đã nạp src/database/01..07 và fallback/dw_snapshot.sql.gz
+Cần một CSDL RIÊNG (tên có chữ "test") đã nạp src/database/01..07 và 06_dw_snapshot.sql.gz
 (cách tạo: xem src/backend/crm/README.md, mục Kiểm thử):
     cd src/backend
     set DW_TEST_DSN=postgresql://htkdtm:***@localhost:5432/htkdtm_test
@@ -74,7 +74,7 @@ def seed_test_fixtures(conn) -> list[dict]:
     if "test" not in name.lower() and os.environ.get("DW_TEST_ALLOW_DB") != name:
         raise RuntimeError(f"DW_TEST_DSN phải trỏ tới CSDL thử (tên có chữ 'test'), không phải '{name}'")
     if not db.fetch_one(conn, "SELECT count(*) AS n FROM dw.fact_listing")["n"]:
-        raise RuntimeError("CSDL thử chưa nạp fallback/dw_snapshot.sql.gz (dw.fact_listing trống)")
+        raise RuntimeError("CSDL thử chưa nạp 06_dw_snapshot.sql.gz (dw.fact_listing trống)")
     for stmt in RESET_SQL.split(";"):
         if stmt.strip():
             db.execute(conn, stmt, {"v": FIXTURE_VERSION} if "%(v)s" in stmt else None)

@@ -36,7 +36,7 @@ const RunJobDialog = ({ job, onSubmit, onClose }) => {
         {needsPassword && (
           <>
             <Alert type="info" showIcon style={{ marginBottom: 12 }}
-              title="Mật khẩu cho các tài khoản demo moigioi1..4, truongnhom1, quantri1 (đặt cho cả tài khoản đã có). Để trống thì dùng ESPO_DEMO_PASSWORD trong .env; .env cũng trống thì chỉ tài khoản mới tạo nhận mật khẩu ngẫu nhiên, không hiện ra, nên hãy nhập ở đây. Mật khẩu không được ghi vào log." />
+              title="Mật khẩu cho các tài khoản demo moigioi1..4, truongnhom1, quantri1. Để trống thì giữ ESPO_DEMO_PASSWORD trong .env (hoặc sinh ngẫu nhiên). Mật khẩu không được ghi vào log." />
             <Form.Item name={THAM_SO_JOB.DEMO_PASSWORD} label="Mật khẩu tài khoản demo"
               rules={[{ min: MAT_KHAU_DEMO_TOI_THIEU, message: `Tối thiểu ${MAT_KHAU_DEMO_TOI_THIEU} ký tự` }]}>
               <Input.Password autoComplete="new-password" />

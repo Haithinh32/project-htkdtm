@@ -2,9 +2,7 @@
 /**
  * POST /api/v1/Lead/:id/revealPhone  (nút "Liên hệ")
  *
- * Số điện thoại bị ẩn với Môi giới / Trưởng nhóm bằng phân quyền theo trường. Admin EspoCRM luôn bỏ qua
- * phân quyền theo trường, nên phoneNumber cũng được bỏ khỏi layout detail / detailSmall: mọi vai trò
- * (kể cả quản trị) xem số qua nút này để lần xem nào cũng được ghi log.
+ * Số điện thoại bị ẩn với Môi giới / Trưởng nhóm bằng phân quyền theo trường.
  * Endpoint kiểm tra người dùng được xem lead này, ghi PhoneRevealLog
  * (job đồng bộ chép sang ops.phone_view_log) rồi mới trả số.
  */

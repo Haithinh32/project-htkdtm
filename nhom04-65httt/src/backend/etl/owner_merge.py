@@ -8,10 +8,6 @@ gộp chủ nhà, đặc trưng hành vi, cờ bất thường, tin biến mất
 # Crawler nạp tăng dần và tin được "đẩy"/gia hạn sẽ lên lại đầu danh sách,
 # nên tin còn sống thường được thấy lại trong vòng vài ngày.
 DISAPPEAR_DAYS = 14
-# Phongtro123 vẫn liệt kê tin hết hạn trong danh mục (kể cả tin nhiều năm trước), nên "còn thấy trên nguồn"
-# không có nghĩa là còn hiệu lực. Tin Phongtro123 chỉ còn hiển thị khi chưa qua "Ngày hết hạn", và nếu chưa
-# biết ngày hết hạn thì phải có ngày đăng / cập nhật trong số ngày này (tin thường hết hạn sau 2–4 tuần).
-P123_MAX_AGE_DAYS = 30
 
 # Cờ giá: so với trung vị cùng phường × loại hình (cần ít nhất MIN_GROUP tin để so)
 MIN_GROUP = 5
@@ -92,7 +88,7 @@ WHERE fl.listing_key = f.listing_key
 ACTIVITY_SQL = f"""
 -- Bảo đảm dim_time có ngày thấy tin, rồi cập nhật lần cuối thấy, số ngày hiển thị, còn hiển thị
 WITH seen AS (
-    SELECT ds.source_key, ds.code, s.source_id,
+    SELECT ds.source_key, s.source_id,
            (s.first_seen_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS first_d,
            (s.last_seen_at  AT TIME ZONE 'Asia/Ho_Chi_Minh')::date AS last_d,
            s.last_seen_at
@@ -103,12 +99,7 @@ WITH seen AS (
            to_char(se.first_d, 'YYYYMMDD')::int AS first_key,
            to_char(se.last_d,  'YYYYMMDD')::int AS last_key,
            (se.last_d - se.first_d + 1)          AS days_visible,
-           se.last_seen_at >= now() - interval '{DISAPPEAR_DAYS} days'
-           AND (f.expires_at IS NULL OR f.expires_at > now())
-           AND NOT (se.code = 'phongtro123' AND f.expires_at IS NULL
-                    AND (f.posted_date_key IS NULL
-                         OR f.posted_date_key < to_char(current_date - {P123_MAX_AGE_DAYS}, 'YYYYMMDD')::int))
-               AS is_active
+           se.last_seen_at >= now() - interval '{DISAPPEAR_DAYS} days' AS is_active
     FROM dw.fact_listing f
     JOIN seen se ON se.source_key = f.source_key AND se.source_id = f.source_listing_id
 )

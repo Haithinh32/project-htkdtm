@@ -5,11 +5,7 @@ SECRET_KEY = os.environ["SUPERSET_SECRET_KEY"]
 # Metadata của Superset lưu bằng SQLite trong volume superset_home (đủ cho đồ án)
 SQLALCHEMY_DATABASE_URI = "sqlite:////app/superset_home/superset.db"
 
-# Không đặt BABEL_DEFAULT_LOCALE = "vi": Superset 6.1 không có bản dịch tiếng Việt và mặc định LANGUAGES = {},
-# nên giao diện đầy đủ (trang đăng nhập, dashlet trong EspoCRM) đọc LANGUAGES["vi"].flag -> lỗi
-# "Cannot read properties of undefined (reading 'flag')" và chỉ hiện trang trắng. Tên chart, dashboard
-# vẫn là tiếng Việt do superset/bootstrap.py đặt; dashboard nhúng trên cổng 8090 không bị ảnh hưởng.
-BABEL_DEFAULT_LOCALE = "en"
+BABEL_DEFAULT_LOCALE = "vi"
 
 # Cho phép nhúng dashboard vào EspoCRM (phase 6)
 # DASHBOARD_RBAC: giới hạn từng dashboard theo role (dashboard 4 chỉ Trưởng nhóm xem)
@@ -36,9 +32,3 @@ WTF_CSRF_ENABLED = True
 GUEST_ROLE_NAME = "Gamma"
 GUEST_TOKEN_JWT_SECRET = os.environ.get("SUPERSET_GUEST_TOKEN_SECRET") or SECRET_KEY
 GUEST_TOKEN_JWT_EXP_SECONDS = 300
-
-# Tắt dò định dạng ngày khi refresh dataset (superset/bootstrap.py gọi refresh ở lần Khởi tạo thứ 2 trở đi).
-# Superset 6.1 gọi database.get_df(sql, dataset.schema): schema "dw" bị truyền vào tham số catalog, nên kết
-# nối tới database tên "dw" (không tồn tại) và log lỗi 'database "dw" does not exist' cho mọi cột ngày.
-# Cột ngày trong các view dw.* đều là kiểu DATE/TIMESTAMP thật, không cần dò định dạng chuỗi.
-DATASET_AUTO_DETECT_DATETIME_FORMATS = False

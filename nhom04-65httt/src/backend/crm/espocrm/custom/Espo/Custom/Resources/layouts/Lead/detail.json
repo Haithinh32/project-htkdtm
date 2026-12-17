@@ -12,9 +12,11 @@
             ],
             [
                 {
-                    "name": "verifiedGroup"
+                    "name": "phoneNumber"
                 },
-                false
+                {
+                    "name": "verifiedGroup"
+                }
             ]
         ]
     },
@@ -81,12 +83,6 @@
             [
                 {
                     "name": "listingUrls",
-                    "fullWidth": true
-                }
-            ],
-            [
-                {
-                    "name": "expiredListingUrls",
                     "fullWidth": true
                 }
             ]

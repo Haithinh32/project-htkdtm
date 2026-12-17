@@ -36,10 +36,8 @@ def test_gemini_hoi_ca_nguoi_baseline_da_xep():
     sql = owner_gemini.CANDIDATE_SQL
     assert "poster_group = %(unknown)s" not in sql
     assert "m.name = ANY(%(deciders)s)" in sql
-    # hỏi trước người có thể thành lead (có SĐT + tin còn hiển thị đăng gần đây), rồi người còn tin hiển thị,
-    # rồi người baseline xếp chính chủ
-    order = sql[sql.index("ORDER BY"):]
-    assert order.index("ops.contact") < order.index("f.is_active) DESC") < order.index("(p.poster_group = 'chinh_chu') DESC")
+    # người baseline xếp chính chủ (sắp thành lead) được hỏi trước
+    assert "ORDER BY (p.poster_group = 'chinh_chu') DESC" in sql
 
 
 def test_khoi_dong_ap_lai_view_lead():

@@ -13,28 +13,18 @@ Copy-Item .env.example .env        # chạy thật lâu dài thì đổi mật k
 docker compose up -d --build
 ```
 
-Máy mới (ví dụ máy chấm) không cần file nào gửi riêng: `.env.example` giữ nguyên vẫn chạy được.
-**Khởi tạo hệ thống** lần đầu tự thu thập **toàn bộ tin còn hiệu lực** của Chợ Tốt và Phongtro123 (khoảng 10 phút,
-cần mạng), rồi ETL + AI và tạo lead từ dữ liệu thật. Danh mục Phongtro123 còn liệt kê tin hết hạn từ nhiều năm trước,
-nên crawler dừng ở trang toàn tin cập nhật cũ hơn 60 ngày; tin quá "Ngày hết hạn" hoặc không rõ ngày đăng không được
-tính là đang hiển thị và không tạo lead. Thứ tự dữ liệu:
-
-1. **Dữ liệu thô thu thập trên máy** (nguồn chính).
-2. Nguồn nào mất mạng / lỗi / bị chặn: nạp **bản lưu dữ liệu thô** `src/database/data/` nếu máy có
-   (dữ liệu thô có SĐT, cố ý không đưa lên git).
-3. Không có bản lưu: nạp phần của nguồn đó từ **kho ẩn danh** `src/database/fallback/dw_snapshot.sql.gz`
-   (dự phòng cuối; không có SĐT nên không tạo lead). Chỉ nạp khi kho chưa có tin thật nào của nguồn đó.
-
-Không có `GEMINI_API_KEY` thì các bước gọi Gemini tự bỏ qua. Không cần file mô hình LR. Số liệu dashboard tính trên
-dữ liệu vừa thu thập nên khác các số trong `docs/bao-cao-ket-qua.md` (đo trên bản thu thập ngày 15/12/2026).
+Máy mới (ví dụ máy chấm) không cần file nào gửi riêng: `.env.example` giữ nguyên vẫn chạy được, kho đã có sẵn
+9.700 tin ẩn danh trong `src/database/06_dw_snapshot.sql.gz`. Đã thử: clone mới → chép `.env.example` → `docker compose up`
+→ **Khởi tạo hệ thống** chạy đủ 10 bước, dashboard ra đúng các số trong `docs/bao-cao-ket-qua.md`.
+Không có `GEMINI_API_KEY` thì các bước gọi Gemini tự bỏ qua; kết quả Gemini đã chấm sẵn nằm trong kho.
+Không cần thư mục `src/database/data/` (dữ liệu thô có SĐT, cố ý không đưa lên git) và không cần file mô hình LR.
 
 Sau đó cả hệ thống nằm trong **một website** <http://localhost:8090>, không cần dòng lệnh và không phải
 mở từng địa chỉ riêng:
 
 1. Đăng nhập bằng `ESPOCRM_ADMIN_USERNAME` / `ESPOCRM_ADMIN_PASSWORD` trong `.env`.
-2. Vào **Vận hành → Khởi tạo hệ thống → Chạy** (lần đầu khoảng 15–20 phút, xem log trực tiếp): rebuild EspoCRM,
-   tạo team / role / tài khoản demo, 4 dashboard Superset, thu thập toàn bộ dữ liệu thô, chạy ETL + AI, tạo lead,
-   đồng bộ lead về kho. Nên nhập ô "Mật khẩu tài khoản demo" để biết mật khẩu các tài khoản demo.
+2. Vào **Vận hành → Khởi tạo hệ thống → Chạy** (chỉ lần đầu, khoảng vài phút): rebuild EspoCRM, tạo
+   team / role / tài khoản demo, 4 dashboard Superset, nạp dữ liệu, chạy ETL + AI, tạo lead, đồng bộ lead về kho.
 3. Từ đó mọi người (quản trị, trưởng nhóm, môi giới) đăng nhập **một lần** bằng tài khoản EspoCRM và dùng ngay
    trong trang: **Quản lý lead** (EspoCRM nằm trong cổng, đã đăng nhập sẵn), **Báo cáo** (4 dashboard Superset
    theo vai trò, không cần tài khoản Superset), **Phân tích AI** (bóc tách tin, chấm Owner Score) và các trang
@@ -71,20 +61,21 @@ postgresql://<POSTGRES_USER>:<POSTGRES_PASSWORD>@postgres:5432/<POSTGRES_DB>
 
 ## Dữ liệu có sẵn
 
-`docker compose up` lần đầu chỉ tạo schema, kho `dw` còn trống. Dữ liệu do **Khởi tạo hệ thống** thu thập
-(xem thứ tự dữ liệu ở trên). Chạy tay ngoài cổng quản trị:
+Lần `docker compose up` đầu tiên tự nạp `src/database/06_dw_snapshot.sql.gz`: kho `dw` đã xử lý
+từ dữ liệu thật (~9.600 tin Phongtro123 + Chợ Tốt), **đã ẩn danh** (không SĐT, không tên người đăng).
+Đủ để làm dashboard (phase 6), thử SQL OLAP, huấn luyện/thử Owner Score trên đặc trưng hành vi.
+
+Không có dữ liệu thô (`raw.*`) và SĐT mã hóa (`ops.contact`). Ai cần thì tự thu thập: bấm **Vận hành → Thu thập tin mới** rồi **Chạy ETL** trên cổng quản trị, hoặc chạy tay:
 
 ```powershell
 cd src/backend
 python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
-.venv\Scripts\python -m crawler.run_all --full-if-new   # nguồn chưa có dữ liệu thô thì lấy toàn bộ, kèm dự phòng
+.venv\Scripts\python -m crawler.chotot --all
+.venv\Scripts\python -m crawler.phongtro123 --all --detail-limit 0
 .venv\Scripts\python -m etl.load
 ```
 
-`src/database/fallback/dw_snapshot.sql.gz` là kho ẩn danh (~9.700 tin, không SĐT, không tên người đăng), chỉ dùng
-khi không thu thập được. Nằm trong thư mục con `fallback/` nên PostgreSQL không tự nạp. Nạp tay:
-`python -m etl.dw_snapshot import --if-empty` (cả kho) hoặc `--source phongtro123` (một nguồn).
-Người giữ dữ liệu thô cập nhật file bằng `python -m etl.dw_snapshot` (tự kiểm tra không còn SĐT/tên).
+Người giữ dữ liệu thô cập nhật file chia sẻ bằng `python -m etl.dw_snapshot` (tự kiểm tra không còn SĐT/tên).
 
 ## Chạy tự động (phase 7)
 

@@ -19,7 +19,6 @@ GEMINI_API_KEY trống -> bỏ qua. Hết hạn mức miễn phí -> dừng, lư
 import argparse
 import json
 import logging
-import os
 import re
 import time
 from datetime import datetime
@@ -103,18 +102,9 @@ WHERE EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = p.poster_key)
   AND NOT EXISTS (SELECT 1 FROM dw.fact_owner_score fs
                   JOIN dw.dim_model m ON m.model_key = fs.model_key
                   WHERE fs.poster_key = p.poster_key AND m.name = ANY(%(deciders)s))
--- Mỗi lượt chỉ hỏi được %(limit)s người: ưu tiên người có thể thành lead (có SĐT + tin còn hiển thị đăng trong
--- NEW_LEAD_MAX_AGE_DAYS ngày), rồi người còn tin hiển thị; người chỉ còn tin hết hạn để sau. Không ưu tiên thì
--- lượt đầu sau khi thu thập toàn bộ dùng hết lượt cho người đăng tin cũ, chủ nhà mới chưa được chấm nên chưa có lead.
-ORDER BY (EXISTS (SELECT 1 FROM ops.contact c WHERE c.phone_hash = p.phone_hash)
-          AND EXISTS (SELECT 1 FROM dw.fact_listing f JOIN dw.dim_time t ON t.date_key = f.posted_date_key
-                      WHERE f.poster_key = p.poster_key AND f.is_active
-                        AND t.full_date >= current_date - %(lead_days)s)) DESC,
-         EXISTS (SELECT 1 FROM dw.fact_listing f WHERE f.poster_key = p.poster_key AND f.is_active) DESC,
-         (p.poster_group = 'chinh_chu') DESC, p.n_listings DESC, p.poster_key
+ORDER BY (p.poster_group = 'chinh_chu') DESC, p.n_listings DESC, p.poster_key
 LIMIT %(limit)s
 """
-LEAD_DAYS = int(os.getenv("NEW_LEAD_MAX_AGE_DAYS", "14"))
 
 
 class QuotaExhausted(Exception):
@@ -256,7 +246,7 @@ def run(limit: int | None = None, batch: int = DEFAULT_BATCH, client: GeminiClie
         # Nhóm người đăng theo mô hình quyền cao nhất (sửa dữ liệu cũ: baseline từng đè kết quả Gemini)
         stats["regrouped"] = refresh_all(conn)
         rows = conn.execute(CANDIDATE_SQL, {"k": MAX_TITLES, "deciders": list(LEAD_DECIDERS),
-                                            "limit": limit, "lead_days": LEAD_DAYS}).fetchall()
+                                            "limit": limit}).fetchall()
         model_keys: dict[str, int] = {}
         conn.commit()
         for i in range(0, len(rows), batch):

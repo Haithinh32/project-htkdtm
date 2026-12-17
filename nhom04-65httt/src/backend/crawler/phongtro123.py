@@ -13,7 +13,6 @@ Chạy (từ src/backend):
 import argparse
 import json
 import re
-from datetime import datetime, timedelta, timezone
 
 import scrapy
 from parsel import Selector
@@ -27,21 +26,6 @@ from crawler.storage import BlockedError, CrawlRun, check_blocked, is_known, sav
 SOURCE = "phongtro123"
 LIST_URL = "https://phongtro123.com/tinh-thanh/ha-noi?orderby=moi-nhat"
 ID_RE = re.compile(r"pr(\d+)\.html")
-# Danh mục giữ cả tin hết hạn từ nhiều năm trước (trang ~300 còn tin 2019). Thu thập toàn bộ dừng ở trang
-# mà mọi tin đều cập nhật cũ hơn số ngày này: tin Phongtro123 hết hạn sau vài tuần (vd đăng 20/06, hết 10/07).
-FULL_CRAWL_MAX_AGE_DAYS = 60
-LIST_TIME_KEY = "_list_time"           # crawler thêm vào JSON-LD: <time title> của tin trên trang danh sách
-VN_TIME_RE = re.compile(r"(\d{1,2}):(\d{2})\s+(\d{1,2})/(\d{1,2})/(\d{4})")
-VN_TZ = timezone(timedelta(hours=7))
-
-
-def parse_vn_time(text: str | None) -> datetime | None:
-    """'Thứ 5, 15:11 17/12/2026' -> datetime (giờ Việt Nam)."""
-    m = VN_TIME_RE.search(text or "")
-    if not m:
-        return None
-    hh, mm, d, mo, y = map(int, m.groups())
-    return datetime(y, mo, d, hh, mm, tzinfo=VN_TZ)
 
 
 def _clean(text: str | None) -> str | None:
@@ -62,26 +46,14 @@ def _jsonld(sel: Selector) -> list[dict]:
 
 
 def parse_list_page(html: str) -> list[dict]:
-    """Trả về danh sách tin (JSON-LD Hostel) kèm source_id.
-
-    JSON-LD không có ngày; thời gian đăng / cập nhật nằm ở <time title="Thứ 5, 15:11 17/12/2026"> cùng
-    khối <li> với thẻ script, nên ghép vào JSON-LD dưới khóa _list_time (ETL dùng làm ngày đăng).
-    """
+    """Trả về danh sách tin (JSON-LD Hostel) kèm source_id."""
     out = []
-    for script in Selector(text=html).xpath('//script[@type="application/ld+json"]'):
-        try:
-            item = json.loads(script.xpath("text()").get() or "")
-        except json.JSONDecodeError:
-            continue
-        if not isinstance(item, dict) or item.get("@type") != "Hostel":
+    for item in _jsonld(Selector(text=html)):
+        if item.get("@type") != "Hostel":
             continue
         m = ID_RE.search(item.get("url", ""))
-        if not m:
-            continue
-        list_time = script.xpath("ancestor::li[1]//time/@title").get()
-        if list_time:
-            item[LIST_TIME_KEY] = _clean(list_time)
-        out.append({"source_id": m.group(1), "jsonld": item})
+        if m:
+            out.append({"source_id": m.group(1), "jsonld": item})
     return out
 
 
@@ -99,12 +71,6 @@ def parse_detail(html: str) -> dict:
             sel.xpath('//tr[td[contains(., "Ngày đăng")]]//time/@title').get()
             or " ".join(sel.xpath('//tr[td[contains(., "Ngày đăng")]]/td[2]//text()').getall())
         ),
-        # Tin hết hạn vẫn mở được (trang báo "tin đăng này đã hết hạn"), nên phải đọc ngày hết hạn
-        "expires_at_text": _clean(
-            sel.xpath('//tr[td[contains(., "Ngày hết hạn")]]//time/@title').get()
-            or " ".join(sel.xpath('//tr[td[contains(., "Ngày hết hạn")]]/td[2]//text()').getall())
-        ),
-        "expired_notice": "đã hết hạn" in (sel.xpath("string(//body)").get() or "")[:20000],
         "vip_label": _clean(header.css("div.badge::text").getall()[-1]) if header.css("div.badge") else None,
         "description": _clean(
             "\n".join(
@@ -169,11 +135,9 @@ class Phongtro123Spider(scrapy.Spider):
         self.details_requested = 0
         self.blocked: BlockedError | None = None
 
-    async def start(self):
-        # Scrapy >= 2.13: start() thay cho start_requests() (đã lỗi thời, sẽ không được gọi ở bản sau)
+    def start_requests(self):
         if self.details_only:
-            for req in self._missing_detail_requests():
-                yield req
+            yield from self._missing_detail_requests()
             return
         yield scrapy.Request(LIST_URL, cb_kwargs={"page": 1})
 
@@ -231,12 +195,6 @@ class Phongtro123Spider(scrapy.Spider):
         if n_new_on_page == 0 and page > 1 and not self.all_pages:
             self.logger.info("Trang %s toàn tin đã có, dừng (nạp tăng dần)", page)
             return
-        times = [t for t in (parse_vn_time(it["jsonld"].get(LIST_TIME_KEY)) for it in items) if t]
-        cutoff = datetime.now(VN_TZ) - timedelta(days=FULL_CRAWL_MAX_AGE_DAYS)
-        if self.all_pages and times and max(times) < cutoff:
-            self.logger.info("Trang %s toàn tin cập nhật trước %s (cũ hơn %s ngày, đã hết hạn), dừng",
-                             page, cutoff.date(), FULL_CRAWL_MAX_AGE_DAYS)
-            return
         if self.max_pages is None or page < self.max_pages:
             yield scrapy.Request(
                 f"{LIST_URL}&page={page + 1}", cb_kwargs={"page": page + 1}
@@ -248,10 +206,7 @@ class Phongtro123Spider(scrapy.Spider):
         if self.details_only:
             self.run.fetched += 1
         payload = {"jsonld": jsonld, "detail": detail}
-        saved = save_listing(self.conn, self.run.run_id, SOURCE, source_id, payload, url=response.url)
-        # Ở chế độ thường tin đã được đếm ở trang danh sách; bản chi tiết chỉ là phiên bản đầy đủ hơn
-        # của cùng tin, đếm lại thì items_new > items_fetched (vd "20 tin, 40 mới")
-        if saved and self.details_only:
+        if save_listing(self.conn, self.run.run_id, SOURCE, source_id, payload, url=response.url):
             self.run.new += 1
         if detail["poster"]:
             save_poster(self.conn, self.run.run_id, SOURCE, detail["poster"]["author_id"], detail["poster"])
