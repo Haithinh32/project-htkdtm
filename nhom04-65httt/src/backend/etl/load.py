@@ -138,10 +138,10 @@ class Loader:
             INSERT INTO dw.fact_listing (
                 source_key, source_listing_id, poster_key, location_key, property_type_key,
                 posted_date_key, title, url, price_vnd, area_m2, price_per_m2, bedrooms, n_images,
-                lat, lon, geo_source, street, extract_method)
+                lat, lon, geo_source, street, extract_method, expires_at)
             VALUES (%(sk)s, %(sid)s, %(poster)s, %(loc)s, %(ptype)s, %(posted)s, %(title)s, %(url)s,
                     %(price)s, %(area)s, %(ppm2)s, %(bed)s, %(img)s,
-                    %(lat)s, %(lon)s, %(geo)s, %(street)s, %(method)s)
+                    %(lat)s, %(lon)s, %(geo)s, %(street)s, %(method)s, %(expires)s)
             ON CONFLICT (source_key, source_listing_id) DO UPDATE SET
                 poster_key        = COALESCE(EXCLUDED.poster_key, dw.fact_listing.poster_key),
                 location_key      = EXCLUDED.location_key,
@@ -159,6 +159,7 @@ class Loader:
                 lat = COALESCE(EXCLUDED.lat, dw.fact_listing.lat),
                 lon = COALESCE(EXCLUDED.lon, dw.fact_listing.lon),
                 geo_source = COALESCE(EXCLUDED.geo_source, dw.fact_listing.geo_source),
+                expires_at = COALESCE(EXCLUDED.expires_at, dw.fact_listing.expires_at),
                 updated_at = now()
             """,
             {
@@ -171,7 +172,7 @@ class Loader:
                 "price": rec.price_vnd, "area": rec.area_m2,
                 "ppm2": rec.price_per_m2, "bed": rec.bedrooms, "img": rec.n_images,
                 "lat": rec.lat, "lon": rec.lon, "geo": GEO_SOURCE if rec.lat is not None else None,
-                "street": rec.street, "method": rec.extract_method,
+                "street": rec.street, "method": rec.extract_method, "expires": rec.expires_at,
             },
         )
         return poster_key
