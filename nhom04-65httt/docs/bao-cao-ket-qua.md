@@ -242,6 +242,22 @@ thông tin đó.
 | LR1 | 100% | 54,1% | **59,0%** | 80,0% |
 | LR2 (chọn triển khai, theo kiểm tra chéo) | 100% | 56,8% | 56,3% | **88,9%** (8/9) |
 
+**Gemini (đang chạy trên hệ thống) so với nhãn tay**, đo bằng `python -m etl.owner_gemini_eval` trên cả 180 nhãn
+(Gemini không học từ tập này nên dùng được toàn bộ):
+
+| Mô hình | Độ phủ | Macro F1 | Precision chính chủ | Recall chính chủ |
+|---|---:|---:|---:|---:|
+| Baseline từ khóa (API `/score`) | 33% | 33,9% | **80,6%** (36 lần đoán) | 50,0% |
+| Gemini | 100% | 54,4–56,7% | 49,2–53,1% (63–64 lần đoán) | 53,4–58,6% |
+| Gemini + luật chặn hành vi | 100% | như Gemini | như Gemini | như Gemini |
+
+- Hai lần chạy cho kết quả hơi khác nhau vì Gemini không cố định đầu ra; bảng ghi khoảng.
+- Gemini phân loại được mọi người đăng và cân bằng hơn giữa 4 nhóm (macro F1 cao hơn từ khóa), nhưng khi đoán
+  "chính chủ" thì chỉ đúng khoảng một nửa. Từ khóa đúng hơn khi đã đoán nhưng bỏ sót 2/3 số người.
+- Luật chặn (từ 10 tin hoặc 4 phường) không đổi kết quả trên tập này vì gần như không có mẫu nào vượt ngưỡng.
+- Nhãn tay cũng có sai sót (ví dụ một người 2.612 tin được gán chính chủ vì mô tả ghi "chính chủ"), nên các số trên
+  là cận dưới; cần rà lại khoảng 10 mẫu nghi sai.
+
 **Hệ thống đang chạy:**
 - Owner Score 70,3%; độ chính xác so với từ khóa 90,9% (mục 3.4).
 - Gemini phân loại 4.394 người đăng còn tin. Gemini đọc tiêu đề đã che SĐT và hành vi đăng: số tin, số phường,
@@ -264,7 +280,8 @@ từ khóa (90,9%), vì nhãn xác minh bắt được cả các ca AI và từ 
 
 **Hướng nâng precision:**
 1. Triển khai LR2: precision 88,9% trên tập test.
-2. Đo LR2, Gemini và Gemini + luật chặn trên cùng tập test bằng `python -m etl.owner_gemini_eval` (đã có công cụ).
+2. Đã đo Gemini và Gemini + luật chặn trên toàn bộ nhãn tay (bảng trên); Gemini thấp hơn LR2 ở precision chính chủ.
+   Còn đo trên đúng 37 mẫu test khi có `split.json` của LR2.
 3. Thêm dấu hiệu nhận diện vận hành chung cư mini.
 
 ---

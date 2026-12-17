@@ -95,7 +95,9 @@ def gemini_predict(rows: list[dict], client: GeminiClient, batch: int) -> list[s
 def api_predict(rows: list[dict], ai: AIClient) -> tuple[list[str], str]:
     preds, model = [], "?"
     for r in rows:
-        out = ai._post("/score", {"source": r["source"], "features": r.get("features") or {},
+        # poster_key bắt buộc trong ScoreRequest (schema strict): thiếu là 422
+        out = ai._post("/score", {"poster_key": int(r.get("poster_key") or 1),
+                                  "source": r["source"], "features": r.get("features") or {},
                                   "texts": (r.get("texts") or [])[:5],
                                   "description": (r.get("description") or "")[:700] or None}) or {}
         model = f"{out.get('model_name', model)}@{out.get('model_version', '')}"
