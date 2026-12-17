@@ -661,7 +661,7 @@ Các nội dung còn phụ thuộc:
 - [x] Cập nhật tiến độ Docker Compose và End-to-End
 - [x] Giải trình Gemini và Instructor; phân biệt Mock API và dịch vụ thật
 - [x] Bổ sung kết quả thực nghiệm tích hợp
-- [ ] Đồng bộ ai-handover.md và api-ai.md với tiến độ mới
+- [ ] Đồng bộ api-ai.md với tiến độ mới
 - [ ] Commit và push tài liệu lên nhánh cá nhân
 
 #### Công việc còn lại của Phase 4
@@ -1454,7 +1454,7 @@ Chi tiết và hạn chế của cách lấy mẫu nằm trong [báo cáo AI, m�
 - [x] Chuẩn bị 100 đoạn mô tả trích từ RAW V4, 50 mỗi nguồn, lưu riêng ngoài Git. Đã đo độ phủ Regex và Underthesea.
 - [x] Kiểm tra bằng chứng trên 100 đoạn. Bộ kiểm chứng cục bộ loại 322/330 cụm ứng viên. 31 đoạn đủ điều kiện xem xét Gemini.
 - [x] Phân nhóm 89 chênh lệch giá. Sau sửa có 2.081/2.135 giá khớp và 54 giá lệch.
-- [x] Hồi quy đạt 426 kiểm thử AI, 125 backend, 6 HTTP cho mỗi chế độ và ETL PostgreSQL. Xem [báo cáo](ai-final-report.md) và [bàn giao](ai-handover.md).
+- [x] Hồi quy đạt 426 kiểm thử AI, 125 backend, 6 HTTP cho mỗi chế độ và ETL PostgreSQL. Xem [báo cáo](ai-final-report.md).
 - [ ] Gán tay và rà soát các trường của 100 mẫu. Chưa có nhãn bóc tách để tính P/R/F1.
 - [ ] Đo Gemini thật trên cùng bộ nhãn khi có khóa API. Cần RAW đầy đủ để đánh giá trên tin nguyên vẹn.
 
