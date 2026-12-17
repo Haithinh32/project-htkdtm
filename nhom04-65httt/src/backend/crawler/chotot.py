@@ -24,9 +24,11 @@ HANOI_REGION = 12000
 # 1010 căn hộ/chung cư, 1020 nhà ở, 1050 phòng trọ (bỏ 1030 văn phòng/mặt bằng, 1040 đất)
 RENTAL_CATEGORIES = {1010, 1020, 1050}
 
-# Chỉ lưu trường cần cho phân tích và liên hệ
+# Chỉ lưu trường cần cho phân tích và liên hệ.
+# Không lưu "date": chữ thời gian tương đối ("5 phút trước") đổi sau mỗi lần gọi API, làm payload_hash đổi
+# nên mỗi lượt thu thập lưu thêm một phiên bản của mọi tin dù tin không đổi. Ngày đăng lấy từ list_time.
 LISTING_FIELDS = (
-    "ad_id", "list_id", "list_time", "date", "subject", "body", "category", "category_name",
+    "ad_id", "list_id", "list_time", "subject", "body", "category", "category_name",
     "type", "price", "price_string", "size", "living_size", "rooms", "toilets", "floors",
     "deposit", "house_type", "furnishing_sell", "region_name", "area_name", "area_v2",
     "ward_name", "ward_name_v3", "street_name", "latitude", "longitude", "number_of_images",

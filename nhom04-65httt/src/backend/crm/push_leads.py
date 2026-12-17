@@ -3,7 +3,8 @@
 - Mỗi chủ nhà (gộp theo dim_poster.owner_cluster_id) = đúng 1 lead. Ánh xạ lưu ở ops.crm_lead_map,
   nên chạy lại không tạo trùng. Nếu mất ánh xạ, tìm lại lead trong CRM theo phoneHash.
 - Lead mới: còn tin đang hiển thị, đăng trong NEW_LEAD_MAX_AGE_DAYS ngày tính đến ngày có dữ liệu
-  mới nhất. Tin không có ngày đăng (phần lớn Phongtro123) lấy ngày crawler thấy tin lần đầu.
+  mới nhất. "Đang hiển thị" (etl/owner_merge.py) đã loại tin quá "Ngày hết hạn" và tin Phongtro123 không rõ
+  ngày đăng / cập nhật (danh mục Phongtro123 còn liệt kê tin hết hạn nhiều năm trước).
 - Lead đã có: chỉ cập nhật điểm và thông tin tin đăng khi có lần chấm hoặc tin mới hơn;
   KHÔNG đụng trạng thái, người phụ trách, ghi chú của môi giới.
 - SĐT chỉ được giải mã (pgp_sym_decrypt) đúng lúc tạo lead mới.
@@ -52,8 +53,12 @@ WITH ref AS (               -- ngày có dữ liệu mới nhất (crawler chạ
            min(t.full_date)                                           AS first_posted,
            max(t.full_date) FILTER (WHERE f.is_active)                AS last_active_posted,
            max(f.updated_at)                                          AS listing_updated_at,
+           -- Link chia 2 mục trên lead: tin còn hạn (đang hiển thị) và tin hết hạn / đã gỡ (lịch sử của chủ nhà),
+           -- để môi giới không tưởng cả lead đã hết hạn khi thấy link cũ
            (array_agg(f.url ORDER BY t.full_date DESC NULLS LAST, f.listing_key DESC)
-                FILTER (WHERE f.url IS NOT NULL))[1:%(max_urls)s]     AS urls
+                FILTER (WHERE f.url IS NOT NULL AND f.is_active))[1:%(max_urls)s]     AS urls,
+           (array_agg(f.url ORDER BY t.full_date DESC NULLS LAST, f.listing_key DESC)
+                FILTER (WHERE f.url IS NOT NULL AND NOT f.is_active))[1:%(max_urls)s] AS expired_urls
     FROM members m
     JOIN dw.fact_listing f ON f.poster_key = m.poster_key
     LEFT JOIN dw.dim_time t ON t.date_key = coalesce(f.posted_date_key, f.first_seen_date_key)
@@ -65,11 +70,12 @@ WITH ref AS (               -- ngày có dữ liệu mới nhất (crawler chạ
     JOIN dw.fact_listing f ON f.poster_key = m.poster_key
     LEFT JOIN dw.dim_location l ON l.location_key = f.location_key
     LEFT JOIN dw.dim_property_type pt ON pt.property_type_key = f.property_type_key
-    ORDER BY m.owner_key, coalesce(f.posted_date_key, f.first_seen_date_key) DESC NULLS LAST,
+    -- Phường, giá, diện tích lấy từ tin còn hiển thị mới nhất (tin hết hạn chỉ dùng khi không còn tin nào)
+    ORDER BY m.owner_key, f.is_active DESC, coalesce(f.posted_date_key, f.first_seen_date_key) DESC NULLS LAST,
              f.listing_key DESC
 )
 SELECT b.owner_key, b.poster_key, b.phone_hash, b.display_name, b.owner_score, b.reasons, b.scored_at,
-       lst.listing_count, lst.first_posted, lst.last_active_posted, lst.urls,
+       lst.listing_count, lst.first_posted, lst.last_active_posted, lst.urls, lst.expired_urls,
        latest.ward_new, latest.district_old, latest.property_type, latest.price_vnd, latest.area_m2,
        map.espo_lead_id
 FROM best b
@@ -132,6 +138,7 @@ def update_payload(row: dict) -> dict:
         "areaM2": float(row["area_m2"]) if row.get("area_m2") is not None else None,
         "listingCount": int(row["listing_count"]),
         "listingUrls": "\n".join(u for u in (row.get("urls") or []) if u) or None,
+        "expiredListingUrls": "\n".join(u for u in (row.get("expired_urls") or []) if u) or None,
         "firstPostedAt": espo_date(row.get("first_posted")),
         "lastPostedAt": espo_date(row.get("last_active_posted")),
     }

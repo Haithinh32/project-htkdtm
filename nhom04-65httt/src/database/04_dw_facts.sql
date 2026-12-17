@@ -38,6 +38,9 @@ ALTER TABLE dw.fact_listing ADD COLUMN IF NOT EXISTS street     TEXT;
 -- Cách lấy dữ liệu của tin: cho_san (trang nguồn cho sẵn), tu_khoa (bóc từ tiêu đề / mô tả bằng từ khóa, regex),
 -- ai (API AI /extract hoặc tầng 3 điền thêm). Trống = tin nạp trước khi có cột, chạy python -m etl.extract_method.
 ALTER TABLE dw.fact_listing ADD COLUMN IF NOT EXISTS extract_method TEXT;
+-- Hạn tin trên trang nguồn (Phongtro123 "Ngày hết hạn"). Đã qua thì tin không còn hiển thị (is_active = FALSE)
+-- dù danh mục nguồn vẫn liệt kê; trống = chưa biết (chưa mở trang chi tiết).
+ALTER TABLE dw.fact_listing ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
 
 -- Grain: 1 dòng = 1 người đăng × 1 lần chấm × 1 mô hình
 CREATE TABLE IF NOT EXISTS dw.fact_owner_score (

@@ -21,9 +21,9 @@ Tài liệu này dành cho cả nhóm 4: mô tả phần CRM, dashboard và emai
 | 7 | Hàm xóa lead phía CRM để `retention.py` gọi | [crm/lead_admin.py](lead_admin.py) |
 | – | Kiểm thử tích hợp | [tests/test_crm_bi.py](../tests/test_crm_bi.py) |
 
-`06_crm.sql` và `07_bi_views.sql` nằm cùng thư mục với `01`–`05`, nên tự chạy khi khởi tạo volume PostgreSQL mới, theo thứ tự `06_crm.sql` → `06_dw_snapshot.sql.gz` (kho dữ liệu thật đã ẩn danh) → `07_bi_views.sql`. Với kho đã có sẵn, chạy tay `06_crm.sql` và `07_bi_views.sql`.
+`06_crm.sql` và `07_bi_views.sql` nằm cùng thư mục với `01`–`05`, nên tự chạy khi khởi tạo volume PostgreSQL mới. Với kho đã có sẵn, chạy tay `06_crm.sql` và `07_bi_views.sql`. Kho ẩn danh `fallback/dw_snapshot.sql.gz` **không** tự nạp nữa: dữ liệu chính do Khởi tạo hệ thống thu thập, kho ẩn danh chỉ là dự phòng khi mất mạng / nguồn lỗi (xem README gốc).
 
-### Dữ liệu thật đang có (bản `06_dw_snapshot.sql.gz`)
+### Dữ liệu thật trong kho ẩn danh dự phòng (`fallback/dw_snapshot.sql.gz`)
 
 Mọi view, dashboard, khuyến nghị đều chạy trên dữ liệu thật, không còn dữ liệu giả. Với bản chia sẻ hiện tại (1 lượt crawl, 9.630 tin Phongtro123 + Chợ Tốt):
 
@@ -122,8 +122,10 @@ Lead mới được gán team theo quận cũ, xem [team_map.json](team_map.json
 1. Cấu hình đã có sẵn trong [src/superset/superset_config.py](../../superset/superset_config.py) của nhóm: cho phép nhúng (`EMBEDDED_SUPERSET`, `TALISMAN_ENABLED = False`), phân quyền từng dashboard theo role (`DASHBOARD_RBAC`), drill-by, API quản lý role và user (`FAB_ADD_SECURITY_API`), nền OpenStreetMap cho bản đồ nhiệt (`DECKGL_BASE_MAP`, Superset 6.1, không cần key). Sửa cấu hình thì chạy lại `docker compose up -d --build superset`.
    - **Key Mapbox (tùy chọn):** có key `pk.…` (đăng ký miễn phí ở https://account.mapbox.com/auth/signup/, mục *Tokens*) thì đặt vào
      `MAPBOX_API_KEY` trong `.env` để có thêm lựa chọn nền Mapbox. Để trống thì bản đồ nhiệt vẫn có nền OpenStreetMap.
-   - **Ngôn ngữ:** Superset 6.1 chưa có bản dịch tiếng Việt, nên nút và menu ("Filters", "EDIT DASHBOARD") vẫn là tiếng Anh
-     dù đã đặt `BABEL_DEFAULT_LOCALE = "vi"`. Tên chart, bộ lọc và nhãn số liệu do `bootstrap.py` đặt đều là tiếng Việt.
+   - **Ngôn ngữ:** Superset 6.1 chưa có bản dịch tiếng Việt, nên nút và menu ("Filters", "EDIT DASHBOARD") là tiếng Anh.
+     Không đặt `BABEL_DEFAULT_LOCALE = "vi"`: `LANGUAGES` mặc định rỗng nên giao diện Superset đọc
+     `LANGUAGES["vi"].flag` bị lỗi, trang đăng nhập và dashlet trong EspoCRM chỉ hiện trang trắng.
+     Tên chart, bộ lọc và nhãn số liệu do `bootstrap.py` đặt đều là tiếng Việt.
 2. Kết nối kho: để trống `SUPERSET_DW_URI` thì Superset dùng `POSTGRES_USER` (đủ cho demo). Nên dùng role chỉ đọc schema `dw` (không thấy `raw`, `ops`, nơi có SĐT mã hóa). Tạo một lần bằng tay, thay `<mat_khau>`:
 
    ```sql

@@ -96,6 +96,10 @@
             "type": "text",
             "isCustom": true
         },
+        "expiredListingUrls": {
+            "type": "text",
+            "isCustom": true
+        },
         "firstPostedAt": {
             "type": "date",
             "isCustom": true

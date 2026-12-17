@@ -4,7 +4,7 @@ Không đụng CSDL: dễ kiểm thử. load.py lo phần ghi vào kho.
 """
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from etl.address import Location, district_from_text, normalize_location
 from etl.clean import clean_text, fold, is_hanoi
@@ -16,6 +16,8 @@ EXTRACT_GIVEN, EXTRACT_KEYWORD, EXTRACT_AI = "cho_san", "tu_khoa", "ai"
 BEDROOM_RE = re.compile(r"(\d{1,2})\s*(?:pn|phong ngu)\b")
 
 # Lý do loại tin (ghi vào ops.quality_log)
+# Trang chi tiết báo "tin đã hết hạn" nhưng không đọc được ngày hết hạn và ngày đăng
+EXPIRED_UNKNOWN_DATE = datetime(2000, 1, 1, tzinfo=timezone(timedelta(hours=7)))
 MISSING_PRICE = "missing_price"
 OUT_OF_HANOI = "out_of_hanoi"
 
@@ -80,6 +82,7 @@ class ListingRecord:
     n_images: int | None = None
     property_type_key: int | None = None
     posted_at: datetime | None = None
+    expires_at: datetime | None = None   # Phongtro123: "Ngày hết hạn" trên trang chi tiết
     location: Location | None = None
     lat: float | None = None             # tọa độ của tin (Chợ Tốt ghi sẵn); trống thì dùng tâm phường
     lon: float | None = None
@@ -153,7 +156,14 @@ def from_phongtro123(source_id: str, versions: list[dict]) -> ListingRecord:
     rec.property_type_key = classify_property_type(
         rec.title, rec.description, breadcrumb[0] if breadcrumb else rec.url
     )
-    rec.posted_at = parse_posted_at(detail.get("posted_at_text") or detail.get("date_published"))
+    # Ngày đăng: trang chi tiết nếu có, không thì <time> trên trang danh sách (crawler ghi vào _list_time).
+    # Không có cả hai thì để trống: KHÔNG lấy ngày crawler thấy tin, vì lần thu thập đầu thấy cả tin cũ
+    # nhiều năm, làm tin hết hạn thành "mới đăng" và tạo lead sai.
+    rec.posted_at = (parse_posted_at(detail.get("posted_at_text") or detail.get("date_published"))
+                     or parse_posted_at(jsonld.get("_list_time")))
+    rec.expires_at = parse_posted_at(detail.get("expires_at_text"))
+    if rec.expires_at is None and detail.get("expired_notice"):
+        rec.expires_at = rec.posted_at or EXPIRED_UNKNOWN_DATE
     rec.bedrooms = _bedrooms(rec.title, rec.description)
     if rec.bedrooms is not None:
         rec.text_fields.add("bedrooms")

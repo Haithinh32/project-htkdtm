@@ -12,19 +12,17 @@
             ],
             [
                 {
-                    "name": "phoneNumber"
+                    "name": "assignedUser"
                 },
                 {
-                    "name": "assignedUser"
+                    "name": "teams"
                 }
             ],
             [
                 {
                     "name": "verifiedGroup"
                 },
-                {
-                    "name": "teams"
-                }
+                false
             ]
         ]
     },
@@ -91,6 +89,12 @@
             [
                 {
                     "name": "listingUrls",
+                    "fullWidth": true
+                }
+            ],
+            [
+                {
+                    "name": "expiredListingUrls",
                     "fullWidth": true
                 }
             ]
