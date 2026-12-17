@@ -114,8 +114,19 @@ class JobSpec:
     hidden: bool = False                  # chỉ gọi từ trang riêng (vd yêu cầu xóa)
 
 
-CRAWL_STEP = Step("Thu thập Chợ Tốt + Phongtro123 (lỗi / bị chặn thì nạp bản lưu)",
-                  ("crawler.run_all", "--max-pages", "{max_pages}"))
+CRAWL_STEP = Step("Thu thập Chợ Tốt + Phongtro123 (nguồn chưa có dữ liệu thô thì lấy toàn bộ; mất mạng / "
+                  "nguồn lỗi thì nạp bản lưu dữ liệu thô, không có thì mới dùng kho ẩn danh)",
+                  ("crawler.run_all", "--full-if-new", "--max-pages", "{max_pages}"))
+# Khởi tạo: lần đầu lấy TOÀN BỘ tin còn hiệu lực của cả hai nguồn (Chợ Tốt ~240 trang ~7 phút; Phongtro123
+# dừng ở trang toàn tin cũ hơn 60 ngày, ~10 trang); chạy lại Khởi tạo thì chỉ lấy tăng dần
+SETUP_CRAWL_STEP = Step("Thu thập dữ liệu thô: lần đầu lấy TOÀN BỘ tin còn hiệu lực Chợ Tốt + Phongtro123 (~10 phút); "
+                        "mất mạng / nguồn lỗi thì nạp bản lưu dữ liệu thô, không có thì mới dùng kho ẩn danh",
+                        ("crawler.run_all", "--full-if-new", "--max-pages", "2"))
+DW_SNAPSHOT_FILE = ROOT_DIR / "src" / "database" / "fallback" / "dw_snapshot.sql.gz"
+GEOCACHE_STEP = Step("Nạp cache tọa độ tên đường (không có dữ liệu cá nhân, đỡ gọi lại OpenStreetMap)",
+                     ("etl.dw_snapshot", "import", "--only", "ops.geocode_cache"), DW_SNAPSHOT_FILE)
+FALLBACK_CLEANUP_STEP = Step("Dọn dữ liệu dự phòng đã được dữ liệu thật thay thế",
+                             ("etl.dw_snapshot", "cleanup"))
 ETL_STEP = Step("ETL: làm sạch, chuẩn hóa, gộp chủ nhà, AI chấm Owner Score, nạp kho", ("etl.load",))
 # Hai bước gọi dịch vụ ngoài có giới hạn mỗi lượt để job không kéo dài; phần còn lại lượt sau làm tiếp
 GEO_STEP = Step("Tra tọa độ theo tên đường cho bản đồ nhiệt (OpenStreetMap, tối đa 300 đường/lượt)",
@@ -133,18 +144,22 @@ SYNC_STEP = Step("Đồng bộ trạng thái lead EspoCRM → kho", ("crm", "syn
 JOB_SPECS: dict[JobName, JobSpec] = {spec.name: spec for spec in (
     JobSpec(JobName.SETUP, "Khởi tạo hệ thống",
             "Chạy một lần sau khi cài: rebuild EspoCRM, tạo team/role/tài khoản demo, tạo 4 dashboard "
-            "Superset, nạp bản lưu dữ liệu thô (nếu có), chạy ETL, tạo lead và đồng bộ lead về kho "
-            "(dashboard lead có số liệu ngay). Chạy lại được.",
+            "Superset, thu thập TOÀN BỘ dữ liệu thô lần đầu (~10 phút; mất mạng / nguồn lỗi thì dùng bản lưu, "
+            "cuối cùng mới là kho ẩn danh), chạy ETL + AI, tạo lead và đồng bộ lead về kho. "
+            "Chạy lại được (lần sau chỉ thu thập tăng dần).",
             JobGroup.SETUP, (
                 Step("Rebuild EspoCRM (nạp trường, quyền, nút Liên hệ)", ("jobs.espo_rebuild",)),
                 Step("Cấu hình EspoCRM: team, role, API user, tài khoản demo", ("crm", "setup", "--demo-users")),
                 Step("Tạo kết nối kho, dataset, 4 dashboard Superset", ("superset.bootstrap",)),
-                Step("Nạp bản lưu dữ liệu thô src/database/data", ("crawler.snapshot", "import"), DATA_MANIFEST),
-                ETL_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP, PUSH_STEP, SYNC_STEP,
+                Step("Nạp bản lưu dữ liệu thô src/database/data (máy có bản lưu)", ("crawler.snapshot", "import"),
+                     DATA_MANIFEST),
+                SETUP_CRAWL_STEP, GEOCACHE_STEP,
+                ETL_STEP, FALLBACK_CLEANUP_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP, PUSH_STEP, SYNC_STEP,
             ), (JobParam.DEMO_PASSWORD,)),
     JobSpec(JobName.PIPELINE, "Thu thập → ETL → lead → cảnh báo",
             "Job chính của lịch tự động: thu thập tin mới, ETL + AI, tạo lead, gửi cảnh báo.",
-            JobGroup.DATA, (CRAWL_STEP, ETL_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP, PUSH_STEP, ALERT_STEP), (JobParam.MAX_PAGES,), scheduled=True),
+            JobGroup.DATA, (CRAWL_STEP, ETL_STEP, FALLBACK_CLEANUP_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP,
+                            PUSH_STEP, ALERT_STEP), (JobParam.MAX_PAGES,), scheduled=True),
     JobSpec(JobName.CRAWL, "Thu thập tin mới", "Chỉ thu thập (tôn trọng robots.txt, giãn cách, dừng khi bị chặn).",
             JobGroup.DATA, (CRAWL_STEP,), (JobParam.MAX_PAGES,)),
     JobSpec(JobName.IMPORT_SNAPSHOT, "Nạp bản lưu dữ liệu thô",
@@ -154,7 +169,8 @@ JOB_SPECS: dict[JobName, JobSpec] = {spec.name: spec for spec in (
             "Gemini phân loại người đăng chưa có kết quả AI và bóc tách trường còn thiếu.",
             JobGroup.DATA, (ETL_STEP, GEO_STEP, GEMINI_STEP, EXTRACT_LLM_STEP)),
     JobSpec(JobName.EXPORT_DW, "Xuất bản kho ẩn danh",
-            "Ghi src/database/06_dw_snapshot.sql.gz (không SĐT, không tên) để chia sẻ cho nhóm.",
+            "Ghi src/database/fallback/dw_snapshot.sql.gz (không SĐT, không tên): kho dự phòng khi máy khác "
+            "không thu thập được.",
             JobGroup.DATA, (Step("Xuất kho ẩn danh", ("etl.dw_snapshot",)),)),
     JobSpec(JobName.PUSH_LEADS, "Tạo lead", "Tạo / cập nhật lead chủ nhà trong EspoCRM từ kho.",
             JobGroup.CRM, (PUSH_STEP,)),
