@@ -9,9 +9,15 @@ Tiến độ: [docs/tien-do.md](docs/tien-do.md) · Sơ đồ kho: [docs/star-sc
 ## Khởi chạy
 
 ```powershell
-Copy-Item .env.example .env        # sửa mật khẩu, khóa, SUPERSET_SECRET_KEY
+Copy-Item .env.example .env        # chạy thật lâu dài thì đổi mật khẩu, khóa, SUPERSET_SECRET_KEY
 docker compose up -d --build
 ```
+
+Máy mới (ví dụ máy chấm) không cần file nào gửi riêng: `.env.example` giữ nguyên vẫn chạy được, kho đã có sẵn
+9.700 tin ẩn danh trong `src/database/06_dw_snapshot.sql.gz`. Đã thử: clone mới → chép `.env.example` → `docker compose up`
+→ **Khởi tạo hệ thống** chạy đủ 10 bước, dashboard ra đúng các số trong `docs/bao-cao-ket-qua.md`.
+Không có `GEMINI_API_KEY` thì các bước gọi Gemini tự bỏ qua; kết quả Gemini đã chấm sẵn nằm trong kho.
+Không cần thư mục `src/database/data/` (dữ liệu thô có SĐT, cố ý không đưa lên git) và không cần file mô hình LR.
 
 Sau đó cả hệ thống nằm trong **một website** <http://localhost:8090>, không cần dòng lệnh và không phải
 mở từng địa chỉ riêng:
